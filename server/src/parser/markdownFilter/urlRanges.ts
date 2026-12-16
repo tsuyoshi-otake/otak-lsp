@@ -27,76 +27,6 @@ export function findUrls(text: string, existingRanges: ExcludedRange[]): Exclude
     });
   };
 
-  const trimPlainUrlEnd = (start: number, endExclusive: number): number => {
-    let openParens = 0;
-    let closeParens = 0;
-    let openBrackets = 0;
-    let closeBrackets = 0;
-    let openBraces = 0;
-    let closeBraces = 0;
-
-    for (let i = start; i < endExclusive; i++) {
-      const ch = text[i];
-      if (ch === '(') {
-        openParens++;
-      } else if (ch === ')') {
-        closeParens++;
-      } else if (ch === '[') {
-        openBrackets++;
-      } else if (ch === ']') {
-        closeBrackets++;
-      } else if (ch === '{') {
-        openBraces++;
-      } else if (ch === '}') {
-        closeBraces++;
-      }
-    }
-
-    let end = endExclusive;
-    while (end > start) {
-      const ch = text[end - 1];
-
-      // 括弧などの「余計な閉じ」を優先して落とす
-      if (ch === ')' && closeParens > openParens) {
-        closeParens--;
-        end--;
-        continue;
-      }
-      if (ch === ']' && closeBrackets > openBrackets) {
-        closeBrackets--;
-        end--;
-        continue;
-      }
-      if (ch === '}' && closeBraces > openBraces) {
-        closeBraces--;
-        end--;
-        continue;
-      }
-
-      // URL末尾に付与されがちな句読点・引用符などは除外
-      if (/[.,;:!?]/.test(ch)) {
-        end--;
-        continue;
-      }
-      if (ch === '"' || ch === '\'' || ch === '`') {
-        end--;
-        continue;
-      }
-      if (ch === '。' || ch === '、' || ch === '，' || ch === '．') {
-        end--;
-        continue;
-      }
-      if (ch === '」' || ch === '』' || ch === '】' || ch === '）') {
-        end--;
-        continue;
-      }
-
-      break;
-    }
-
-    return end;
-  };
-
   // マークダウンリンクのURL/タイトル部分 [text](...)/![alt](...)
   let openBrackets = 0;
   for (let i = 0; i < text.length - 1; i++) {
@@ -129,19 +59,30 @@ export function findUrls(text: string, existingRanges: ExcludedRange[]): Exclude
   }
 
   // 自動リンク <url>
-  const autoLinkPattern = /<(https?:\/\/[^>]+)>/g;
+  const autoLinkPattern = /<(https?:\/\/[^\s<>]+)>/gi;
   let match;
   while ((match = autoLinkPattern.exec(text)) !== null) {
     addUrlRange(match.index, match.index + match[0].length, '自動リンク検出');
   }
 
-  // プレーンテキストURL
-  // NOTE: `()` などを含むURLを取りこぼさないようにしつつ、末尾の句読点はトリムする
-  const plainUrlPattern = /https?:\/\/[^\s<>]+/g;
+  // 裸のURLだけを和文の区切りで切る。リンク先の日本語や対応する括弧は残す。
+  const plainUrlPattern = /https?:\/\//gi;
+  const pairs = new Map([['(', ')'], ['[', ']'], ['{', '}'], ['（', '）']]);
   while ((match = plainUrlPattern.exec(text)) !== null) {
     const start = match.index;
-    const trimmedEnd = trimPlainUrlEnd(start, match.index + match[0].length);
-    addUrlRange(start, trimmedEnd, 'URL検出');
+    const closing: string[] = [];
+    let end = plainUrlPattern.lastIndex;
+    for (; end < text.length; end++) {
+      const ch = text[end];
+      if (/[\s<>`。、，．！？「」『』【】]/.test(ch)) break;
+      const close = pairs.get(ch);
+      if (close) closing.push(close);
+      else if (/[)\]}）]/.test(ch) && closing.pop() !== ch) break;
+    }
+    const bodyStart = plainUrlPattern.lastIndex;
+    plainUrlPattern.lastIndex = end;
+    while (end > bodyStart && /[.,;:!?"']/.test(text[end - 1])) end--;
+    if (end > bodyStart) addUrlRange(start, end, 'URL検出');
   }
 
   return ranges;

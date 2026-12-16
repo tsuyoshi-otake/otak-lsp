@@ -109,6 +109,15 @@ describe('Semantic Token Provider', () => {
     });
   });
 
+  it.each(['\n', '\r\n'])('改行・空白・マスク用の空白は送らず、次の行の相対位置を保つ（%j）', eol => {
+    const gap = eol + '   ' + eol + ' ';
+    const text = '東京' + gap + '大阪';
+    const tokens = [createToken('東京', '名詞', 0), createToken(gap, '記号', 2),
+      createToken('大阪', '名詞', 2 + gap.length)];
+    expect(provider.provideSemanticTokens(tokens, text).data).toEqual(
+      [0, 0, 2, TokenType.Noun, 0, 2, 1, 2, TokenType.Noun, 0]);
+  });
+
   describe('provideSemanticTokens', () => {
     it('should return empty data for empty token list', () => {
       const result = provider.provideSemanticTokens([], '');

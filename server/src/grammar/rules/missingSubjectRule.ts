@@ -14,6 +14,15 @@ import {
   Sentence
 } from '../../../../shared/src/advancedTypes';
 
+// 発話者が明らかなあいさつ・応答・名乗り。文全体が該当するときだけ除外する。
+const FIXED_EXPRESSIONS = [
+  /^(?:いつも|平素より)?お世話になって(?:おります|います)。$/,
+  /^(?:お疲れ(?:さま|様)です|お待たせしました|お手数をおかけします|以上です)。$/,
+  /^(?:承知|了解|失礼)(?:いた)?しました。$/,
+  /^(?:どうぞ|何卒)?よろしくお願い(?:いた|致)?します。$/,
+  /^[\p{L}・]{1,12}と申します。$/u
+];
+
 /**
  * 主語欠如検出ルール
  */
@@ -40,6 +49,10 @@ export class MissingSubjectRule implements AdvancedGrammarRule {
       return false;
     }
     if (trimmed.includes('は') || trimmed.includes('が')) {
+      return false;
+    }
+
+    if (FIXED_EXPRESSIONS.some(expression => expression.test(trimmed))) {
       return false;
     }
 

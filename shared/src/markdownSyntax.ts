@@ -50,6 +50,41 @@ export function stripMarkdownBlockquotePrefix(
   return { strippedLine: line.substring(index), depth, strippedLength: index };
 }
 
+export interface MarkdownFence {
+  startLine: number;
+  endLineExclusive: number;
+  closed: boolean;
+  info: string;
+}
+
+/** フィルターと構造ルールで、引用の終了・未閉鎖・単一行のコードを同じように扱う。 */
+export function findMarkdownFences(lines: readonly string[]): MarkdownFence[] {
+  const fences: MarkdownFence[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const { strippedLine, depth } = stripMarkdownBlockquotePrefix(lines[i]);
+    const opening = strippedLine.trimStart().match(/^(`{3,}|~{3,})([^\r\n]*)/);
+    if (!opening) continue;
+    const marker = opening[1];
+    const info = opening[2].trim();
+    // バッククォートを含む言語指定は不可。単一行の例も次の行まで広げない。
+    if (marker[0] === '`' ? info.includes('`') : info.endsWith(marker)) continue;
+    const startLine = i;
+    let closed = false;
+    while (i + 1 < lines.length) {
+      const next = stripMarkdownBlockquotePrefix(lines[i + 1], depth);
+      if (next.depth < depth) break;
+      i++;
+      const candidate = next.strippedLine.trim();
+      if (candidate.startsWith(marker) && /^`+$|^~+$/.test(candidate)) {
+        closed = true;
+        break;
+      }
+    }
+    fences.push({ startLine, endLineExclusive: i + 1, closed, info });
+  }
+  return fences;
+}
+
 /**
  * 先頭 `|` 形式の Markdown テーブル行かどうか（候補）。
  * - blockquote（>）は無視する

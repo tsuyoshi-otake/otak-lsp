@@ -67,6 +67,8 @@ export interface ExcludedRange {
   content: string;
   /** 除外理由 */
   reason: string;
+  /** 複数行コードブロックの本文範囲。開始・終了記号と言語指定は含めない。 */
+  codeBody?: { start: number; end: number; hasJapanese: boolean };
 }
 
 /**

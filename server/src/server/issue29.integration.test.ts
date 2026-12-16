@@ -37,6 +37,81 @@ describe('Issue #29: Markdown文書の診断', () => {
     return result.diagnostics.filter(d => d.code === code);
   }
 
+  it('移動経路や起点の「を」と不自然な目的地の「を」を区別する', async () => {
+    const text = [
+      '私は公園を歩きます。彼は川沿いを走った。空を飛ぶ鳥を見た。海を泳いだ。',
+      '午前八時に家を出た。私は駅を出ました。席を立ちました。私は道を行く。',
+      '彼は学校を行く。私は家を帰る。プールを泳ぐ。'
+    ].join('\n');
+    const doc = TextDocument.create('file:///sample.txt', 'plaintext', 1, text);
+    const errors = await diagnostics(text, 'verb-particle-mismatch', 120, false, 'plaintext');
+    expect(errors.map(d => doc.getText(d.range))).toEqual(['を行く', 'を帰る', 'を泳ぐ']);
+  }, 20000);
+
+  it('動詞と助動詞をインラインコードの手前の助詞につなげない', async () => {
+    const text = '車を`サンプル`行く。私は学校を行く。';
+    const errors = await diagnostics(text, 'verb-particle-mismatch');
+    expect(errors.map(d => d.range.start.character)).toEqual([text.lastIndexOf('を')]);
+    const copula = '電車で`移動`です。私は学校でです。';
+    expect((await diagnostics(copula, 'redundant-copula')).map(d => d.range.start.character))
+      .toEqual([copula.lastIndexOf('でです')]);
+  });
+
+  it('定型のあいさつ・名乗り・応答に主語の追記を提案しない', async () => {
+    const text = [
+      'いつもお世話になっております。田中と申します。よろしくお願いします。',
+      'お疲れさまです。お待たせしました。承知しました。了解しました。',
+      'お手数をおかけします。どうぞよろしくお願いいたします。以上です。',
+      '昨日、買いました。とても嬉しかったです。'
+    ].join('\r\n');
+    const errors = await diagnostics(text, 'missing-subject', 120, false, 'plaintext');
+    expect(errors.map(d => d.range.start.line)).toEqual([3, 3]);
+  });
+
+  it.each(['\n', '\r\n'])('手順の箇条書きで主語を補わせず、別項目の語尾を連結しない %j', async eol => {
+    const text = [
+      '# 手順', '1. 設定を開きます。項目を選択します。', '2. 変更を保存します。',
+      '- [ ] ファイルを閉じます。', '', '昨日、買いました。', '本文です。本文です。本文です。'
+    ].join(eol);
+    const subjects = await diagnostics(text, 'missing-subject');
+    expect(subjects.map(d => d.range.start.line)).toEqual([5, 6, 6, 6]);
+    expect((await diagnostics(text, 'monotonous-ending')).map(d => d.range.start.line)).toEqual([6]);
+  });
+
+  it('年月日や時分秒の区切りに助詞を挿入させず、読みにくい名詞列は残す', async () => {
+    const text = '日時は2026年12月16日（水）12時30分15秒です。令和8年12月16日です。2027年1月1日午前9時30分です。\n品質管理体制強化計画書を確認する。';
+    expect((await diagnostics(text, 'noun-chain')).map(d => d.range.start.line)).toEqual([1]);
+  });
+
+  it.each(['\n', '\r\n'])('URLの後に続く本文と未完成の自動リンクの次行を診断する %j', async eol => {
+    const url = 'https://example.org/資料（説明）';
+    const text = [
+      '😀' + url + '。私はは学生です。', '「' + url + '」私はは学生です。',
+      '(' + url + ')私はは学生です。', '（' + url + '）私はは学生です。',
+      url + '、' + url + '！私はは学生です。', '<' + url, '私はは学生です。', '> 引用'
+    ].join(eol);
+    const doc = TextDocument.create('file:///sample.md', 'markdown', 1, text);
+    const errors = await diagnostics(text, 'double-particle');
+    expect(errors.map(d => d.range.start.line)).toEqual([0, 1, 2, 3, 4, 6]);
+    expect(errors.every(d => doc.getText(d.range) === 'はは')).toBe(true);
+    expect(await diagnostics(text, 'bracket-quote-mismatch')).toEqual([]);
+  });
+
+  it.each([true, false])('analyzeTables=%s を表内の校正にも適用し、表外の位置とハイライトを維持する', async analyzeTables => {
+    const row = '私はは行きます。令和1年です。なぜ？次です。\uE000';
+    const text = ['| 説明 | 例 |', '|---|---|', `| 表 | ${row} |`, '', row].join('\r\n');
+    const doc = TextDocument.create('file:///tables.md', 'markdown', 1, text);
+    const config = resolveConfiguration({ markdown: { analyzeTables } });
+    const result = await analyzer.analyze(doc, config.config, config.advancedConfig, false,
+      undefined, undefined, config.proofreadingConfig);
+    expect(result.tokens.some(t => t.surface === '私' && t.start === text.indexOf('私'))).toBe(true);
+    for (const code of ['double-particle', 'era-first-year', 'space-after-question-exclamation', 'private-use-character']) {
+      const matches = result.diagnostics.filter(d => d.code === code);
+      expect(matches.map(d => d.range.start.line)).toEqual(analyzeTables ? [2, 4] : [4]);
+      expect(doc.getText(matches[matches.length - 1].range)).toBeTruthy();
+    }
+  }, 20000);
+
   it('evalsと実文書の文複雑度は既定閾値の前後で一致する', async () => {
     const runner = new EvalsRunner();
     const legal = '本契約に基づき甲が乙に対して負担する債務の履行に関連して生じた損害については、甲は乙に対して、その損害の発生原因の如何を問わず、一切の責任を負わないものとする。';

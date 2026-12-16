@@ -223,6 +223,14 @@ describe('Issue #26: 無効コード・本文言及を全抑制に拡大しな�
 });
 
 describe('Issue #26: 言語別スコープ（文字列・コードサンプルの誤爆防止）', () => {
+  it('説明文中の言及が多数あっても末尾の実際の指示だけを採用する', () => {
+    const line = '説明 otak-lsp-disable '.repeat(24000) + '// otak-lsp-disable-line term-notation';
+    const scan = parseSuppressionDirectives(line);
+    expect(scan.isSuppressed(0, 'term-notation')).toBe(true);
+    expect(scan.isSuppressed(0, 'double-particle')).toBe(false);
+    expect(scan.invalidDirectives).toHaveLength(0);
+  });
+
   it('コード言語: 文字列リテラル内の類似表記はディレクティブにしない', () => {
     const text = 'const example = "// otak-lsp-disable -- example";\n対象';
     // CommentExtractor のコメント範囲に含まれない（文字列内の // はコメントでない）

@@ -16,6 +16,10 @@ import {
 import { isBlank } from '../../utils/stringUtils';
 import { isNotEmpty } from '../../utils/arrayUtils';
 
+// 数字と単位が別々の名詞になる日時を、表記全体が一致するときだけ除外する。
+const DATE = /^(?:明治|大正|昭和|平成|令和)?(?:元|[0-9０-９]{1,4})年[0-9０-９]{1,2}月[0-9０-９]{1,2}日/;
+const TIME = /^(?:午前|午後)?[0-9０-９]{1,2}時[0-9０-９]{1,2}分(?:[0-9０-９]{1,2}秒)?$/;
+
 /**
  * 名詞連続パターン（読みにくい例）
  */
@@ -276,6 +280,10 @@ export class NounChainRule implements AdvancedGrammarRule {
     for (const error of errors) {
       const startOffset = error.range.start.character;
       const endOffset = error.range.end.character;
+      const afterDate = context.documentText.slice(startOffset, endOffset).replace(DATE, '');
+      if (afterDate === '' || TIME.test(afterDate)) {
+        continue;
+      }
       if (this.shouldIgnoreAsLabel(context.documentText, startOffset, endOffset)) {
         continue;
       }

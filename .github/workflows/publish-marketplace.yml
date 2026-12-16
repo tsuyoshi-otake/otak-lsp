@@ -1,0 +1,53 @@
+name: Publish verified VSIX
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha256:
+        description: SHA-256 of the tested GitHub release asset
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: marketplace
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install the locked Marketplace CLI
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check the release commit, package identity and digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA256: ${{ inputs.sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA256" =~ ^[[:xdigit:]]{64}$ ]]
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          asset="otak-lsp-$version.vsix"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          gh release download "$tag" --pattern "$asset"
+          echo "$EXPECTED_SHA256  $asset" | sha256sum --check -
+          unzip -p "$asset" extension/package.json | jq -e --arg v "$version" \
+            '.publisher == "odangoo" and .name == "otak-lsp" and .version == $v'
+          echo "VSIX=$asset" >> "$GITHUB_ENV"
+      - name: Publish the tested package without rebuilding
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          set -euo pipefail
+          test -n "$VSCE_PAT"
+          node node_modules/@vscode/vsce/vsce verify-pat odangoo
+          node node_modules/@vscode/vsce/vsce publish --packagePath "$VSIX"

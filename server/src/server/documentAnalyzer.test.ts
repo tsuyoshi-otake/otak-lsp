@@ -196,6 +196,58 @@ describe('documentAnalyzer', () => {
       expect(result.diagnostics.length).toBeGreaterThan(0);
     }, 10000);
 
+    it.each(['\n', '\r\n'])('コード範囲と本文を分け、英語のみのフェンス・言語指定をハイライトしない（%j）', async eol => {
+      const text = ['東京', '```typescript', 'const x = 1;', '```', '~~~text', '京都', '~~~', '大阪'].join(eol);
+      const doc = TextDocument.create('file:///tokens.md', 'markdown', 1, text);
+      const result = await documentAnalyzer.analyze(doc, { ...defaultConfig,
+        markdown: { analyzeCodeBlocks: true, analyzeTables: true } }, DEFAULT_ADVANCED_RULES_CONFIG, false);
+      expect(result.tokens.filter(t => t.surface.trim()).map(t => t.surface)).toEqual(['東京', '京都', '大阪']);
+    }, 20000);
+
+    it.each(['```', '~~~'])('未終了の %s で最終行まで設定を反映し、行頭の単一行コードは後続本文を隠さない', async marker => {
+      const sentence = '私はは学校に行きます。';
+      for (const eol of ['\n', '\r\n']) {
+        for (const tail of ['', eol]) {
+          const text = ['```code```', sentence, marker + 'text', 'sample', sentence].join(eol) + tail;
+          const doc = TextDocument.create('file:///draft.md', 'markdown', 1, text);
+          for (const analyzeCodeBlocks of [false, true]) {
+            const result = await documentAnalyzer.analyze(doc, { ...defaultConfig, markdown: {
+              analyzeCodeBlocks, analyzeTables: true } }, DEFAULT_ADVANCED_RULES_CONFIG, false);
+            const lines = result.diagnostics.filter(d => d.code === 'double-particle').map(d => d.range.start.line);
+            expect(lines).toEqual(analyzeCodeBlocks ? [1, 4] : [1]);
+            expect(result.tokens.filter(t => t.surface === '私').map(t => doc.positionAt(t.start).line)).toEqual(lines);
+          }
+        }
+      }
+    }, 20000);
+
+    it('単一行コードと後方の閉じフェンスの間にある本文だけを残す', async () => {
+      const text = ['```code```', '私はは学生です。', '```js', '私はは学生です。', '```'].join('\n');
+      const doc = TextDocument.create('file:///inline.md', 'markdown', 1, text);
+      const result = await documentAnalyzer.analyze(doc, { ...defaultConfig, markdown: {
+        analyzeCodeBlocks: false, analyzeTables: true } }, DEFAULT_ADVANCED_RULES_CONFIG, false);
+      expect(result.diagnostics.filter(d => d.code === 'double-particle').map(d => d.range.start.line)).toEqual([1]);
+    }, 20000);
+
+    it.each(['\\`私はは学生です。\\`', '記号``は未閉鎖です。私はは学生です。'])(
+      'バッククォートを文字として使う本文の検査を維持し、後続のインラインコードだけを除く（%s）', async prefix => {
+        const text = prefix + ' `私はは学生です。`';
+        const doc = TextDocument.create('file:///escape.md', 'markdown', 1, text);
+        const result = await documentAnalyzer.analyze(doc, defaultConfig, DEFAULT_ADVANCED_RULES_CONFIG, false);
+        const targets = result.diagnostics.filter(d => d.code === 'double-particle');
+        expect(targets.map(d => d.range.start.character)).toEqual([text.indexOf('はは')]);
+        expect(result.excludedRanges.filter(r => r.type === 'inline-code').map(r => r.start)).toEqual([prefix.length + 1]);
+      }, 20000);
+
+    it('引用内の未終了フェンスは、引用終了後の本文・見出し・新しいフェンスに影響しない', async () => {
+      const text = ['# 題', '> ```ts', '> ## コード', '### 見出し', '私はは学生です。', '~~~', 'x', '~~~'].join('\r\n');
+      const doc = TextDocument.create('file:///quote.md', 'markdown', 1, text);
+      const result = await documentAnalyzer.analyze(doc, defaultConfig, DEFAULT_ADVANCED_RULES_CONFIG, false);
+      for (const [code, line] of [['heading-level-skip', 3], ['double-particle', 4], ['code-block-language', 5]]) {
+        expect(result.diagnostics.filter(d => d.code === code).map(d => d.range.start.line)).toEqual([line]);
+      }
+    }, 20000);
+
     it('should handle markdown documents with code blocks', async () => {
       const document = TextDocument.create(
         'test://uri',

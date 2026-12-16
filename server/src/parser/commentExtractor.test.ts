@@ -78,6 +78,15 @@ int x = 1; // これはコメント`;
   });
 
   describe('Python comments', () => {
+    it('代入や関数引数の三重引用符を飛ばし、エスケープされた引用符の後も文字列として扱う', () => {
+      const code = [
+        'msg = """文章\\"""', '# 本文', '"""',
+        "print(r'''# 本文''')",
+        'def f():', '    r"""説明文"""', '    # コメント'
+      ].join('\n');
+      expect(extractor.extract(code, 'python').map(c => c.text)).toEqual(['"""説明文"""', '# コメント']);
+    });
+
     it('should extract hash comments', () => {
       const code = `x = 1  # これはコメントです
 y = 2`;
@@ -132,6 +141,21 @@ x = 1
   });
 
   describe('JavaScript/TypeScript comments', () => {
+    it('未完成の正規表現が長く続いても、次行の正規表現と実コメントを認識する', () => {
+      const source = 'const unfinished = ' + '/['.repeat(24000) + '\nconst re = /["]/; // 説明';
+      expect(extractor.extract(source, 'typescript').map(c => c.text)).toEqual(['// 説明']);
+    });
+
+    it.each(['javascript', 'typescript'])('%s の正規表現・除算とコメントを区別する', language => {
+      const code = [
+        'const re = /["]/;', 'const slash = /[/*]/g;', 'const path = /a\\/b/;',
+        "function f() { return /['/]/; }", 'const n = a / b / c; // 除算',
+        'const q = a / b; /* 説明 */', 'const url = "http://例"; // 末尾'
+      ].join('\n');
+      expect(extractor.extract(code, language).map(c => c.text))
+        .toEqual(['// 除算', '/* 説明 */', '// 末尾']);
+    });
+
     const languages = ['javascript', 'typescript'] as const;
 
     languages.forEach(lang => {
@@ -183,6 +207,18 @@ const x = 1; // これはコメント`;
   });
 
   describe('Rust comments', () => {
+    it('生識別子、文字、ライフタイム、生文字列を区別する', () => {
+      const code = [
+        'let r#type = 1; // 識別子',
+        "let quote = '\"'; // 引用符",
+        "let apostrophe = '\\''; // エスケープ",
+        "fn f<'a>(s: &'a str) { /* 説明 */ }",
+        'let text = r##"// 文字列"##; // 末尾'
+      ].join('\n');
+      expect(extractor.extract(code, 'rust').map(c => c.text))
+        .toEqual(['// 識別子', '// 引用符', '// エスケープ', '/* 説明 */', '// 末尾']);
+    });
+
     it('should extract single line comments', () => {
       const code = `let x = 1; // これはコメントです
 let y = 2;`;

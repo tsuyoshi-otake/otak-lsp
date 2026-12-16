@@ -11,10 +11,12 @@ import { Diagnostic as LSPDiagnostic, DiagnosticSeverity as LSPDiagnosticSeverit
 import { MeCabAnalyzer } from '../mecab/analyzer';
 import { CommentExtractor } from '../parser/commentExtractor';
 import { MarkdownFilter } from '../parser/markdownFilter';
+import { markdownAnalysisExclusions } from '../parser/markdownFilter/codeRanges';
 import { TokenFilter } from '../semantic/tokenFilter';
 import { GrammarChecker } from '../grammar/checker';
 import { AdvancedRulesManager } from '../grammar/advancedRulesManager';
-import { parseSuppressionDirectives, applySuppressions, DirectiveScopeOptions } from '../grammar/suppressionDirectives';
+import { parseSuppressionDirectives, applySuppressions } from '../grammar/suppressionDirectives';
+import { buildDirectiveScope } from './suppressionScope';
 import { ProofreadingRulesManager } from '../proofreading/proofreadingRulesManager';
 import { ProofreadingSettingsConfig } from '../proofreading/proofreadingConfig';
 import { findQuoteLineRanges } from '../proofreading/quoteLineFilter';
@@ -25,7 +27,6 @@ import { Profiler, ProfileStep } from './profiler';
 import { convertSeverity } from './diagnosticsPublisher';
 import { computeLineStarts } from '../utils/lineStarts';
 import { Logger } from '../utils/logger';
-import { isNotEmpty } from '../utils/arrayUtils';
 import { DictionaryExecutor } from '../dictionaries/dictionaryExecutor';
 import { ProofreadingDictionaryService } from '../dictionaries/proofreadingDictionaryService';
 import {
@@ -82,35 +83,6 @@ function makeHintDiagnostic(
     source: 'otak-lsp',
     code,
   };
-}
-
-/**
- * 抑制ディレクティブの走査範囲を言語別に決める。
- * - markdown: HTML コメント（<!-- -->）内のみ、コードブロック等の除外範囲は除く。
- * - コード言語: CommentExtractor が抽出した実コメント内のみ
- *   （文字列リテラル内の "// otak-lsp-..." 等はディレクティブにしない）。
- * - plaintext: コメント構文が無いため行内位置ルールに委ねる（undefined）。
- */
-function buildDirectiveScope(
-  text: string,
-  languageId: SupportedLanguage,
-  commentRanges: CommentRange[],
-  excludedRanges: ExcludedRange[],
-  quoteRanges: ExcludedRange[],
-): DirectiveScopeOptions | undefined {
-  if (languageId === 'plaintext') {
-    return quoteRanges.length > 0 ? { excludeRanges: quoteRanges } : undefined;
-  }
-  if (languageId === 'markdown') {
-    const includeRanges: { start: number; end: number }[] = [];
-    const re = /<!--[\s\S]*?-->/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(text)) !== null) {
-      includeRanges.push({ start: m.index, end: m.index + m[0].length });
-    }
-    return { includeRanges, excludeRanges: [...excludedRanges, ...quoteRanges] };
-  }
-  return { includeRanges: commentRanges, excludeRanges: quoteRanges };
 }
 
 function keepOnlyCommentRanges(text: string, comments: CommentRange[]): string {
@@ -283,32 +255,15 @@ function partitionMarkdownTokens(
 ): TokenPartition {
   const start = Date.now();
 
-  let semanticTokens = allTokens;
-  if (config.enableSemanticHighlight) {
-    let ranges = excludedRanges;
-    if (config.excludeTableDelimiters !== false) {
-      ranges = ranges.filter((r) => r.type !== 'table');
-    }
-    if (config.markdown.analyzeCodeBlocks) {
-      ranges = ranges.filter((r) => r.type !== 'code-block');
-    }
-    if (isNotEmpty(ranges)) {
-      semanticTokens = tokenFilter.filterTokens(allTokens, ranges);
-    }
-  }
-
-  let grammarTokens = allTokens;
-  if (config.enableGrammarCheck) {
-    let ranges = config.markdown.analyzeCodeBlocks
-      ? excludedRanges.filter((r) => r.type !== 'code-block')
-      : excludedRanges;
-    if (config.markdown.analyzeTables) {
-      ranges = ranges.filter((r) => r.type !== 'table');
-    }
-    if (isNotEmpty(ranges)) {
-      grammarTokens = tokenFilter.filterTokens(allTokens, ranges);
-    }
-  }
+  const filter = (tables: boolean) => {
+    const ranges = markdownAnalysisExclusions(excludedRanges, tables, config.markdown.analyzeCodeBlocks);
+    return ranges.length ? tokenFilter.filterTokens(allTokens, ranges) : allTokens;
+  };
+  // ハイライトOFFでもホバーがこの結果を使う。表の設定が同じ場合は一度だけ走査する。
+  const highlightTables = config.excludeTableDelimiters !== false;
+  const semanticTokens = filter(highlightTables);
+  const grammarTokens = config.enableGrammarCheck && highlightTables !== config.markdown.analyzeTables
+    ? filter(config.markdown.analyzeTables) : semanticTokens;
 
   recordStep('トークンフィルタ', Date.now() - start);
   return { semanticTokens, grammarTokens };
@@ -421,8 +376,12 @@ async function runGrammarChecks(
       return diags;
     }),
     Promise.resolve().then(() => {
+      // 校正はトークンを使わず本文を直接走査する。構造判定・ハイライトに渡す本文は維持する。
+      const tables = languageId === 'markdown' && !config.markdown.analyzeTables
+        ? excludedRanges.filter(range => range.type === 'table') : [];
+      const proofreadingText = tables.length ? buildMaskedTextByMaskRanges(textToAnalyze, tables) : textToAnalyze;
       const diags = deps.proofreadingRulesManager.checkText(
-        textToAnalyze, grammarTokens, precomputedLineStarts, proofreadingConfig,
+        proofreadingText, grammarTokens, precomputedLineStarts, proofreadingConfig,
         languageId === 'markdown' ? excludedRanges : undefined
       );
       recordStep('校正ルール評価', Date.now() - proofreadingStart, `件数=${diags.length}`);
@@ -432,9 +391,7 @@ async function runGrammarChecks(
       const settings = proofreadingConfig ?? deps.proofreadingRulesManager.getConfig();
       if (settings.dictionaries.proofreading.length === 0 && (!settings.categories.rule.enable || settings.dictionaries.rule.length === 0) && !settings.categories.spell.enable) return { diagnostics: [], errors: [], truncated: false };
       let blocked: Array<{ start: number; end: number }> = languageId === 'markdown'
-        ? excludedRanges.filter(range =>
-          !(range.type === 'table' && config.markdown.analyzeTables) &&
-          !(range.type === 'code-block' && config.markdown.analyzeCodeBlocks))
+        ? markdownAnalysisExclusions(excludedRanges, config.markdown.analyzeTables, config.markdown.analyzeCodeBlocks)
         : [];
       if (languageId !== 'markdown' && languageId !== 'plaintext') {
         blocked = [];

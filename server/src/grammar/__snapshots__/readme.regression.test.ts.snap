@@ -620,34 +620,6 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
   },
   {
     "code": "monotonous-ending",
-    "message": "文末「ます」が5回連続しています（閾値: 3回）。文体上の参考として、必要に応じて表現を見直せます。",
-    "range": {
-      "end": {
-        "character": 44,
-        "line": 36,
-      },
-      "start": {
-        "character": 3,
-        "line": 31,
-      },
-    },
-  },
-  {
-    "code": "monotonous-ending",
-    "message": "文末「ます」が10回連続しています（閾値: 3回）。文体上の参考として、必要に応じて表現を見直せます。",
-    "range": {
-      "end": {
-        "character": 64,
-        "line": 55,
-      },
-      "start": {
-        "character": 2,
-        "line": 46,
-      },
-    },
-  },
-  {
-    "code": "monotonous-ending",
     "message": "文末「ます」が4回連続しています（閾値: 3回）。文体上の参考として、必要に応じて表現を見直せます。",
     "range": {
       "end": {
@@ -679,26 +651,12 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "message": "文末「ます」が3回連続しています（閾値: 3回）。文体上の参考として、必要に応じて表現を見直せます。",
     "range": {
       "end": {
-        "character": 99,
-        "line": 197,
+        "character": 213,
+        "line": 215,
       },
       "start": {
         "character": 2,
-        "line": 195,
-      },
-    },
-  },
-  {
-    "code": "monotonous-ending",
-    "message": "文末「ます」が6回連続しています（閾値: 3回）。文体上の参考として、必要に応じて表現を見直せます。",
-    "range": {
-      "end": {
-        "character": 130,
-        "line": 216,
-      },
-      "start": {
-        "character": 2,
-        "line": 214,
+        "line": 215,
       },
     },
   },

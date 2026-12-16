@@ -15,6 +15,8 @@ import { Configuration, SupportedLanguage, Token } from '../../../shared/src/typ
 import { DocumentCacheEntry, DocumentCacheStore } from './documentCacheStore';
 import { hasMinLength } from '../utils/stringUtils';
 import { isNotEmpty } from '../utils/arrayUtils';
+import { anyRangeContainsPoint, buildMaskedTextByKeepRanges, buildMaskedTextByMaskRanges, normalizeRanges, Range } from '../utils/rangeSweep';
+import { markdownAnalysisExclusions } from '../parser/markdownFilter/codeRanges';
 
 export interface HoverComposerDeps {
   documents: TextDocuments<TextDocument>;
@@ -28,22 +30,31 @@ export interface HoverComposerDeps {
   hoverOptions?: HoverOptions;
 }
 
-/**
- * 指定オフセットが「実際に解析された範囲」に含まれるか判定する。
- * - includedRanges がある（コード言語のコメントのみ解析）場合はその内側のみ true。
- * - それ以外は excludedRanges の外側が解析対象。
- *   ただし設定で解析対象に戻されている種別（code-block/table）は除外から外す。
- */
-function isOffsetAnalyzed(offset: number, entry: DocumentCacheEntry, config?: Configuration): boolean {
-  if (entry.includedRanges) {
-    return entry.includedRanges.some((r) => offset >= r.start && offset < r.end);
-  }
-  const effectiveExcluded = entry.excludedRanges.filter((r) => {
-    if (r.type === 'code-block' && config?.markdown?.analyzeCodeBlocks) return false;
-    if (r.type === 'table' && (config?.excludeTableDelimiters !== false || config?.markdown?.analyzeTables)) return false;
-    return true;
-  });
-  return !effectiveExcluded.some((r) => offset >= r.start && offset < r.end);
+interface HoverSource {
+  text: string;
+  ranges: readonly Range[];
+  tables: boolean;
+  codeBlocks: boolean;
+}
+
+// 用語の抽出はカーソル前後も読む。除外したURLやコメント外の文字が検索語に
+// 入らないよう、同じ解析結果に対する初回ホバーでのみ位置を保った本文を作る。
+const hoverSources = new WeakMap<DocumentCacheEntry, HoverSource>();
+
+function getHoverSource(entry: DocumentCacheEntry, config?: Configuration): HoverSource {
+  const tables = config?.excludeTableDelimiters !== false || config?.markdown?.analyzeTables === true;
+  const codeBlocks = config?.markdown?.analyzeCodeBlocks === true;
+  const cached = hoverSources.get(entry);
+  if (cached && cached.tables === tables && cached.codeBlocks === codeBlocks) return cached;
+
+  const ranges = normalizeRanges(entry.includedRanges ??
+    markdownAnalysisExclusions(entry.excludedRanges, tables, codeBlocks));
+  const text = entry.includedRanges
+    ? buildMaskedTextByKeepRanges(entry.text, ranges)
+    : buildMaskedTextByMaskRanges(entry.text, ranges);
+  const source = { text, ranges, tables, codeBlocks };
+  hoverSources.set(entry, source);
+  return source;
 }
 
 function classifyComplexityLevel(score: number): string {
@@ -91,7 +102,6 @@ export async function composeHoverResponse(
   deps: HoverComposerDeps
 ): Promise<Hover | null> {
   const uri = params.textDocument.uri;
-  const tokens = deps.cacheStore.getTokens(uri) ?? [];
   const document = deps.documents.get(uri);
 
   if (!document) {
@@ -117,12 +127,19 @@ export async function composeHoverResponse(
     return null;
   }
   const offset = document.offsetAt(params.position);
-  if (!isOffsetAnalyzed(offset, entry, config)) {
+  const { text: documentText, ranges } = getHoverSource(entry, config);
+  const inside = anyRangeContainsPoint(ranges, offset);
+  if (entry.includedRanges ? !inside : inside) {
     return null;
   }
 
-  const documentText = deps.cacheStore.getText(uri) ?? document.getText();
+  const version = document.version;
+  const { tokens } = entry;
   const hoverResult = await deps.hoverProvider.provideHover(tokens, offset, documentText, deps.hoverOptions);
+  // 同じ URI、同じ版で開き直す場合もある。旧本文の範囲を新しい文書へ変換しない。
+  if (deps.documents.get(uri) !== document || document.version !== version || deps.cacheStore.getEntry(uri) !== entry) {
+    return null;
+  }
 
   let complexityInfo = '';
   if (isNotEmpty(tokens) && documentText && deps.advancedRulesManager) {

@@ -150,6 +150,8 @@ export class SemanticTokenProvider {
     let nextLineStartIndex = 1;
 
     for (const token of orderedTokens) {
+      // 改行をまとめた空白やMarkdownのマスク領域は、行内の色分け範囲ではない。
+      if (!token.surface.trim()) continue;
       // 整列済みなので、行は単調増加で順次求められる
       while (nextLineStartIndex < effectiveLineStarts.length && token.start >= effectiveLineStarts[nextLineStartIndex]) {
         currentLine = nextLineStartIndex;

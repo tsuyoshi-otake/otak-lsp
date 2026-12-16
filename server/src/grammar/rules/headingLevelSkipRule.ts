@@ -13,7 +13,7 @@ import {
   RuleContext,
   AdvancedDiagnostic
 } from '../../../../shared/src/advancedTypes';
-import { splitMarkdownPipeTableRowCells, stripMarkdownBlockquotePrefix } from '../../../../shared/src/markdownSyntax';
+import { findMarkdownFences, splitMarkdownPipeTableRowCells, stripMarkdownBlockquotePrefix } from '../../../../shared/src/markdownSyntax';
 import { splitLines } from '../../utils/stringUtils';
 
 /**
@@ -23,10 +23,6 @@ import { splitLines } from '../../utils/stringUtils';
 export class HeadingLevelSkipRule implements AdvancedGrammarRule {
   name = 'heading-level-skip';
   description = '見出しレベルの飛び（h1の次にh3など）を検出します';
-
-  private countBlockquoteDepth(prefix: string): number {
-    return (prefix.match(/>/g) ?? []).length;
-  }
 
   private extractHeadingsFromTableLine(
     strippedLine: string,
@@ -69,46 +65,16 @@ export class HeadingLevelSkipRule implements AdvancedGrammarRule {
     // 共有コンテキストの lines を再利用して splitLines の重複を避ける
     const lines = context.shared?.lines ?? splitLines(context.documentText);
 
-    // Track if we're inside a code block
-    let inCodeBlock = false;
-    let codeBlockFenceChar = '';
-    let codeBlockFenceLength = 0;
-    let codeBlockBlockquoteDepth = 0;
+    const fences = findMarkdownFences(lines);
+    let nextFence = 0;
     let previousLevel = 0;
 
     for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-
-      // Toggle code block state (supports indentation / blockquote / ~~~)
-      if (!inCodeBlock) {
-        const startMatch = line.match(/^(\s*(?:>\s*)*)(`{3,}|~{3,})(.*)$/);
-        if (startMatch) {
-          const prefix = startMatch[1];
-          const fence = startMatch[2];
-          inCodeBlock = true;
-          codeBlockFenceChar = fence.charAt(0);
-          codeBlockFenceLength = fence.length;
-          codeBlockBlockquoteDepth = this.countBlockquoteDepth(prefix);
-          continue;
-        }
-      } else {
-        const endPattern =
-          codeBlockBlockquoteDepth > 0
-            ? new RegExp(`^\\s*(?:>\\s*){${codeBlockBlockquoteDepth}}\\s*${codeBlockFenceChar}{${codeBlockFenceLength},}\\s*$`)
-            : new RegExp(`^\\s*${codeBlockFenceChar}{${codeBlockFenceLength},}\\s*$`);
-        if (endPattern.test(line)) {
-          inCodeBlock = false;
-          codeBlockFenceChar = '';
-          codeBlockFenceLength = 0;
-          codeBlockBlockquoteDepth = 0;
-          continue;
-        }
-      }
-
-      // Skip if inside code block
-      if (inCodeBlock) {
+      if (fences[nextFence]?.startLine === i) {
+        i = fences[nextFence++].endLineExclusive - 1;
         continue;
       }
+      const line = lines[i];
 
       // 見出し（ATX #）を抽出:
       // - 通常の見出し行（行頭）

@@ -1,163 +1,88 @@
 import { ExcludedRange } from '../../../../shared/src/markdownFilterTypes';
-import { stripMarkdownBlockquotePrefix } from '../../../../shared/src/markdownSyntax';
-import { splitLines } from '../../utils/stringUtils';
-import { isOverlapping } from './rangeUtils';
+import { findMarkdownFences } from '../../../../shared/src/markdownSyntax';
+import { isEscapedAt } from './rangeUtils';
 
 const INLINE_CODE_PRESERVE_IN_TABLE_REGEX =
   /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\u3005\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/;
 
-/**
- * コードブロックを検出する。
- */
-export function findCodeBlocks(text: string, precomputedLines?: string[]): ExcludedRange[] {
-  const ranges: ExcludedRange[] = [];
-
-  // NOTE:
-  // 以前は /```[\\s\\S]*?```/ で検出していたが、
-  // これは行途中の ```...``` を「コードブロック」と誤認し、
-  // テーブル検出を阻害する（README の evals など）ため、
-  // CommonMark 互換の「行頭フェンス」を優先しつつ、
-  // 後方互換のため単一行の ```code``` 形式も検出する。
-  const lines = precomputedLines ?? splitLines(text);
-  let position = 0;
-
-  let inCodeBlock = false;
-  let codeBlockStart = -1;
-  let fenceChar: '`' | '~' | null = null;
-  let fenceLength = 0;
-  let closingFencePattern: RegExp | null = null;
-
-  const openingFencePattern = /^\s*(`{3,}|~{3,})(.*)$/;
-  let codeBlockBlockquoteDepth = 0;
-
-  for (const line of lines) {
-    const lineStart = position;
-    const lineForMatch = line.endsWith('\r') ? line.slice(0, -1) : line;
-
-    if (!inCodeBlock) {
-      const { strippedLine, depth } = stripMarkdownBlockquotePrefix(lineForMatch);
-      const match = strippedLine.match(openingFencePattern);
-      if (match) {
-        inCodeBlock = true;
-        codeBlockStart = lineStart;
-        fenceChar = match[1][0] as '`' | '~';
-        fenceLength = match[1].length;
-        closingFencePattern = new RegExp(`^\\s*${fenceChar}{${fenceLength},}\\s*$`);
-        codeBlockBlockquoteDepth = depth;
-      }
-    } else if (closingFencePattern) {
-      const { strippedLine, depth: actualDepth } = stripMarkdownBlockquotePrefix(
-        lineForMatch,
-        codeBlockBlockquoteDepth
-      );
-      if (actualDepth === codeBlockBlockquoteDepth && closingFencePattern.test(strippedLine)) {
-        const codeBlockEnd = lineStart + line.length;
-        ranges.push({
-          start: codeBlockStart,
-          end: codeBlockEnd,
-          type: 'code-block',
-          content: text.substring(codeBlockStart, codeBlockEnd),
-          reason: 'コードブロック検出'
-        });
-
-        inCodeBlock = false;
-        codeBlockStart = -1;
-        fenceChar = null;
-        fenceLength = 0;
-        closingFencePattern = null;
-        codeBlockBlockquoteDepth = 0;
-      }
-    }
-
-    position += line.length + 1; // +1 for newline
-  }
-
-  // 単一行の ```code``` 形式（GFMでは通常コードブロック扱いではないが、既存挙動維持）
-  // - ただし複数行ブロック検出と重複する場合は除外
-  const inlineFencePattern = /```[^`\n]+```/g;
-  let inlineMatch;
-  while ((inlineMatch = inlineFencePattern.exec(text)) !== null) {
-    const start = inlineMatch.index;
-    const end = inlineMatch.index + inlineMatch[0].length;
-    if (!isOverlapping(start, end, ranges)) {
-      ranges.push({
-        start,
-        end,
-        type: 'code-block',
-        content: inlineMatch[0],
-        reason: 'コードブロック検出'
-      });
+/** 構造ルール用の範囲から、実際の解析で除く箇所を取り出す。 */
+export function markdownAnalysisExclusions(
+  ranges: readonly ExcludedRange[], analyzeTables: boolean, analyzeCodeBlocks: boolean
+): { start: number; end: number }[] {
+  const result: { start: number; end: number }[] = [];
+  for (const range of ranges) {
+    if (range.type === 'table' && analyzeTables) continue;
+    const body = range.codeBody;
+    if (range.type === 'code-block' && analyzeCodeBlocks && body?.hasJapanese) {
+      result.push({ start: range.start, end: body.start });
+      if (body.end < range.end) result.push({ start: body.end, end: range.end });
+    } else {
+      result.push(range);
     }
   }
-
-  return ranges;
+  return result;
 }
 
-/**
- * インラインコードを検出する。
- */
-export function findInlineCode(text: string, existingRanges: ExcludedRange[], precomputedLines?: string[]): ExcludedRange[] {
+/** 行単位でフェンスとインラインコードを検出し、フェンスの本文は再走査しない。 */
+export function findCodeRanges(
+  text: string, lines: string[], excludeBlocks: boolean, excludeInline: boolean
+): ExcludedRange[] {
   const ranges: ExcludedRange[] = [];
-  const lines = precomputedLines ?? splitLines(text);
-  let position = 0;
-
-  for (const line of lines) {
-    let i = 0;
-    while (i < line.length) {
-      if (line[i] !== '`') {
-        i++;
-        continue;
-      }
-
-      const openingStart = i;
-      let tickCount = 0;
-      while (i < line.length && line[i] === '`') {
-        tickCount++;
+  const fences = excludeBlocks ? findMarkdownFences(lines) : [];
+  let nextFence = 0;
+  let offset = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const fence = fences[nextFence];
+    if (fence?.startLine === i) {
+      const start = offset;
+      const openingEnd = start + lines[i].length + 1;
+      while (i < fence.endLineExclusive) {
+        offset += lines[i].length + 1;
         i++;
       }
-
-      let closingEnd = -1;
-      let j = i;
-      while (j < line.length) {
-        if (line[j] !== '`') {
-          j++;
-          continue;
-        }
-
-        let k = j;
-        while (k < line.length && line[k] === '`') {
-          k++;
-        }
-        const runLength = k - j;
-        if (runLength === tickCount) {
-          closingEnd = k;
-          break;
-        }
-        j = k;
-      }
-
-      if (closingEnd !== -1) {
-        const absStart = position + openingStart;
-        const absEnd = position + closingEnd;
-        if (!isOverlapping(absStart, absEnd, existingRanges)) {
-          ranges.push({
-            start: absStart,
-            end: absEnd,
-            type: 'inline-code',
-            content: text.substring(absStart, absEnd),
-            reason: 'インラインコード検出'
-          });
-        }
-        i = closingEnd;
-      } else {
-        // 閉じバッククォートがない場合はリテラルとして扱い、1文字進める
-        i = openingStart + 1;
-      }
+      i--;
+      nextFence++;
+      const end = offset - 1;
+      const bodyStart = Math.min(end, openingEnd);
+      const bodyEnd = fence.closed ? end - lines[i].length : end;
+      const hasJapanese = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF65-\uFF9F]/.test(
+        text.slice(bodyStart, bodyEnd)
+      );
+      ranges.push({
+        start, end, type: 'code-block', content: text.slice(start, end), reason: 'コードブロック検出',
+        codeBody: { start: bodyStart, end: bodyEnd, hasJapanese },
+      });
+      continue;
     }
 
-    position += line.length + 1; // +1 for newline
+    const line = lines[i];
+    if (line.includes('`')) {
+      // 同じ長さの次の記号を右から記録する。未対応の記号を短くして再利用しない。
+      const runs = Array.from(line.matchAll(/`+/g), m => ({ start: m.index!, width: m[0].length, close: -1 }));
+      const next = new Map<number, number>();
+      for (let j = runs.length - 1; j >= 0; j--) {
+        const run = runs[j];
+        run.close = next.get(run.width) ?? -1;
+        next.set(run.width, j);
+      }
+      for (let j = 0; j < runs.length; j++) {
+        const run = runs[j];
+        if (run.close < 0 || isEscapedAt(line, run.start)) continue;
+        // 従来の単一行の三連バッククォートは構造ルール用に記号を残す。
+        const block = excludeBlocks && run.width === 3;
+        if (block || excludeInline) {
+          const start = offset + run.start;
+          const end = offset + runs[run.close].start + run.width;
+          ranges.push({
+            start, end, type: block ? 'code-block' : 'inline-code', content: text.slice(start, end),
+            reason: block ? 'コードブロック検出' : 'インラインコード検出',
+          });
+        }
+        j = run.close;
+      }
+    }
+    offset += line.length + 1;
   }
-
   return ranges;
 }
 

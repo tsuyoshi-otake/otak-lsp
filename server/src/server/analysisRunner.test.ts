@@ -16,6 +16,7 @@ describe('解析結果の世代確認', () => {
   let publish: jest.Mock;
   let clear: jest.Mock;
   let notify: jest.Mock;
+  let refresh: jest.Mock;
   let finish: (value: AnalysisResult) => void;
   let fail: (reason: Error) => void;
   let execute: ReturnType<typeof createExecuteAnalysis>;
@@ -27,10 +28,11 @@ describe('解析結果の世代確認', () => {
     publish = jest.fn();
     clear = jest.fn();
     notify = jest.fn().mockResolvedValue(undefined);
+    refresh = jest.fn().mockResolvedValue(undefined);
     const work = new Promise<AnalysisResult>((resolve, reject) => { finish = resolve; fail = reject; });
     execute = createExecuteAnalysis({
       analysisStates: states, cacheStore: cache,
-      connection: { sendRequest: jest.fn().mockResolvedValue(undefined), sendNotification: notify },
+      connection: { sendRequest: refresh, sendNotification: notify },
       configManager: { getConfig: () => ({ enableSemanticHighlight: true }), getAdvancedConfig: () => DEFAULT_ADVANCED_RULES_CONFIG },
       documentAnalyzer: { analyze: () => work },
       diagnosticsPublisher: { publish, clear },
@@ -66,7 +68,19 @@ describe('解析結果の世代確認', () => {
     fail(new Error('旧解析が失敗'));
     await task;
     expect(clear).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
     expect(cache.getText(uri)).toBe('新しい本文');
+  });
+
+  it('現在の解析失敗はキャッシュと診断を消し、旧ハイライトの更新を一度だけ要求する', async () => {
+    cache.setAnalysisResult(uri, [], '以前の文書', [], [0]);
+    const task = execute(uri, false);
+    fail(new Error('解析に失敗'));
+    expect(await task).toEqual({ status: 'failed', error: '解析に失敗' });
+    expect(cache.getEntry(uri)).toBeUndefined();
+    expect(clear).toHaveBeenCalledWith(uri);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledWith('workspace/semanticTokens/refresh');
   });
 
   it('文書別設定に対応しないクライアントでも設定変更前の診断を再公開しない', async () => {

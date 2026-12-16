@@ -1,16 +1,6 @@
 import { ExcludedRange, FilterConfig } from '../../../../shared/src/markdownFilterTypes';
 import { isBlank } from '../../utils/stringUtils';
 
-const JAPANESE_CHAR_REGEX =
-  /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF65-\uFF9F]/;
-
-/**
- * テキストに日本語文字が含まれているかを判定する。
- */
-function containsJapanese(text: string): boolean {
-  return JAPANESE_CHAR_REGEX.test(text);
-}
-
 /**
  * 位置（オフセット）と行構造を保持して、除外対象をスペース化する。
  */
@@ -46,9 +36,11 @@ function sanitizeCodeFenceLanguageSpecLine(line: string): string {
 /**
  * コードブロックのマスク規則を適用する。
  */
-function transformCodeBlockSegment(segment: string, config: FilterConfig): string {
+function transformCodeBlockSegment(range: ExcludedRange, config: FilterConfig): string {
+  const segment = range.content;
   const firstNewlineIndex = segment.indexOf('\n');
   if (firstNewlineIndex === -1) {
+    if (range.codeBody) return sanitizeCodeFenceLanguageSpecLine(segment);
     // 単一行の ```code``` 形式は（後方互換のため）code-block として除外するが、
     // 構文記号（```）自体は Markdown構造ルールが参照できるよう保持する。
     // - テーブル内の evals 例などで ` ``` const x = 1; ``` ` を載せた場合に、
@@ -81,21 +73,13 @@ function transformCodeBlockSegment(segment: string, config: FilterConfig): strin
   const openingLine = segment.slice(0, firstNewlineIndex);
   const sanitizedOpening = sanitizeCodeFenceLanguageSpecLine(openingLine);
 
-  // 日本語を含まないコードブロックは preserveCodeBlockContent に関係なくマスクする
-  const lastNewlineIndex = segment.lastIndexOf('\n');
-  if (lastNewlineIndex === firstNewlineIndex) {
-    return sanitizedOpening + segment.slice(firstNewlineIndex);
-  }
-
-  const contentRegion = segment.slice(firstNewlineIndex + 1, lastNewlineIndex + 1);
-  const hasJapanese = containsJapanese(contentRegion);
-
-  if (config.preserveCodeBlockContent && hasJapanese) {
-    return sanitizedOpening + segment.slice(firstNewlineIndex);
-  }
-
-  const maskedContent = maskPreservingNewlines(contentRegion);
-  return sanitizedOpening + '\n' + maskedContent + segment.slice(lastNewlineIndex + 1);
+  const body = range.codeBody;
+  if (!body) return maskPreservingNewlines(segment);
+  const from = body.start - range.start;
+  const to = body.end - range.start;
+  const content = segment.slice(from, to);
+  const visible = config.preserveCodeBlockContent && body.hasJapanese;
+  return sanitizedOpening + '\n' + (visible ? content : maskPreservingNewlines(content)) + segment.slice(to);
 }
 
 /**
@@ -151,7 +135,7 @@ export function applyMarkdownFilter(text: string, ranges: ExcludedRange[], confi
 
     const segment = text.slice(start, safeEnd);
     if (range.type === 'code-block' && start === safeStart) {
-      parts.push(transformCodeBlockSegment(segment, config));
+      parts.push(transformCodeBlockSegment(range, config));
     } else {
       parts.push(maskPreservingNewlines(segment));
     }

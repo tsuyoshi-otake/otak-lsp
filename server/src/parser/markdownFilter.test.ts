@@ -921,6 +921,18 @@ describe('URL Exclusion (Task 5.2)', () => {
   });
 
   describe('plain text URLs', () => {
+    it('和文の区切りとURL内の対応する括弧を区別し、明示リンクの句読点は残す', () => {
+      const plain = 'https://example.org/日本語（解説）/a(b)c?q=1';
+      const explicit = 'https://example.org/読点、句点。';
+      const text = `「${plain}」の続き。${plain}、次。<${explicit}> [説明](${explicit})`;
+      const result = filter.filter(text);
+      expect(result.excludedRanges.filter(r => r.type === 'url').map(r => r.content))
+        .toEqual([plain, plain, `<${explicit}>`, explicit]);
+      expect(result.filteredText).toHaveLength(text.length);
+      expect(result.filteredText).toContain('」の続き。');
+      expect(result.filteredText).toContain('、次。');
+    });
+
     it('should exclude http URL', () => {
       const text = 'Visit http://example.com for more';
       const result = filter.filter(text);

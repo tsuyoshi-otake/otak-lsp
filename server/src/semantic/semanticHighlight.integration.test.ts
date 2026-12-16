@@ -9,6 +9,7 @@
 
 import { MeCabAnalyzer } from '../mecab/analyzer';
 import { MarkdownFilter } from '../parser/markdownFilter';
+import { markdownAnalysisExclusions } from '../parser/markdownFilter/codeRanges';
 import { TokenFilter } from './tokenFilter';
 import { SemanticTokenProvider } from './tokenProvider';
 import { Token } from '../../../shared/src/types';
@@ -78,9 +79,7 @@ describe('Semantic Highlight Integration Tests', () => {
       preserveCodeBlockContent: analyzeCodeBlocks
     });
     const allExcludedRanges = filterResult.excludedRanges;
-    const semanticExcludedRanges = allExcludedRanges
-      .filter((r) => r.type !== 'table')
-      .filter((r) => (analyzeCodeBlocks ? r.type !== 'code-block' : true));
+    const semanticExcludedRanges = markdownAnalysisExclusions(allExcludedRanges, true, analyzeCodeBlocks);
 
     // 2. 形態素解析
     const allTokens = await mecabAnalyzer.analyze(filterResult.filteredText);
@@ -323,32 +322,17 @@ npm install otak-lsp
       }
     });
 
-    it('複数行でもトークンの位置が正しいこと', async () => {
-      const markdown = `最初の行です。
-二行目です。`;
-      const result = await processMarkdown(markdown);
-
+    it.each(['\n', '\r\n'])('複数行でも全ての表示範囲が行内に収まり、本文と一致する（%j）', async eol => {
+      const lines = ['最初の行です。', '', '  二行目です。'];
+      const result = await processMarkdown(lines.join(eol));
       const decoded = decodeSemanticTokens(result.semanticTokens.data);
-      const lines = markdown.split('\n');
-
-      // 各トークンの長さが正しい
-      for (let i = 0; i < result.tokens.length; i++) {
-        const token = result.tokens[i];
-        const semanticToken = decoded[i];
-
-        expect(semanticToken.length).toBe(token.surface.length);
-
-        // 行が存在する場合、その行からテキストを抽出して検証
-        if (semanticToken.line < lines.length) {
-          const line = lines[semanticToken.line];
-          if (semanticToken.char + semanticToken.length <= line.length) {
-            const extractedText = line.substring(
-              semanticToken.char,
-              semanticToken.char + semanticToken.length
-            );
-            expect(extractedText).toBe(token.surface);
-          }
-        }
+      const visible = result.tokens.filter(t => t.surface.trim());
+      expect(decoded).toHaveLength(visible.length);
+      for (const [i, token] of decoded.entries()) {
+        expect(token.line).toBeLessThan(lines.length);
+        const line = lines[token.line];
+        expect(token.char + token.length).toBeLessThanOrEqual(line.length);
+        expect(line.slice(token.char, token.char + token.length)).toBe(visible[i].surface);
       }
     });
   });
@@ -368,7 +352,8 @@ const x = 1;
 
       const result = await processMarkdown(markdown);
 
-      // コードブロックのみでも処理できる（既定ではコードブロック内も対象）
+      // 日本語がないためフェンス・言語名を含めて色付けしない。
+      expect(result.semanticTokens.data).toEqual([]);
       expect(result.excludedRangesCount).toBeGreaterThan(0);
     });
 

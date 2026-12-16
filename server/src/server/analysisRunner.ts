@@ -147,6 +147,9 @@ export function createExecuteAnalysis(
       }
       cacheStore.clear(uri);
       diagnosticsPublisher.clear(uri);
+      if (config.enableSemanticHighlight) {
+        connection.sendRequest('workspace/semanticTokens/refresh').catch(() => undefined);
+      }
       sendAnalysisNotice(uri, 'analysis-failed', { reason: error instanceof Error ? error.message : String(error) });
       return { status: 'failed', error: error instanceof Error ? error.message : String(error) };
     }

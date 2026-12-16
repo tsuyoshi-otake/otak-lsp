@@ -58,6 +58,14 @@ describe('buildCodeActions', () => {
     expect(got!.newText).not.toContain('<!--');
   });
 
+  it('文字列には抑制を挿入せず、説明用の修正候補は残す', () => {
+    const doc = TextDocument.create('file:///doc.py', 'python', 1, '"""\n診断行\n"""');
+    const actions = buildCodeActions(doc, [makeDiag({ data: { documentVersion: 1, suggestions: ['例'] } })]);
+    expect(actions).toHaveLength(1);
+    expect(actions[0].edit).toBeUndefined();
+    expect(actions[0].command?.command).toBe('otakLsp.showSuggestion');
+  });
+
   it('提案(suggestions)を説明用アクションとして返す（自動適用しない）', () => {
     const doc = TextDocument.create('file:///a.md', 'markdown', 1, 'line0\n対象行');
     const diag = makeDiag({

@@ -8,6 +8,32 @@
 import { CommentRange } from '../../../shared/src/types';
 import { isBlank } from '../utils/stringUtils';
 
+// JavaScript で次に式が始まる位置だけ / を正規表現の候補にする。
+const BEFORE_EXPRESSION = new Set([
+  'return', 'throw', 'yield', 'await', 'case', 'delete', 'typeof', 'void',
+  'new', 'in', 'instanceof', 'of', 'else', 'do', 'default',
+]);
+
+/** 正規表現内の引用符やコメント記号を読み飛ばす。文字クラス内の / は終端ではない。 */
+function regexLiteralEnd(text: string, start: number): number | undefined {
+  let inClass = false;
+  for (let i = start + 1; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\n' || ch === '\r') break;
+    if (ch === '\\') {
+      if (text[i + 1] === '\n' || text[i + 1] === '\r') break;
+      i++;
+    } else if (ch === '[') {
+      inClass = true;
+    } else if (ch === ']') {
+      inClass = false;
+    } else if (ch === '/' && !inClass) {
+      return i + 1;
+    }
+  }
+  return undefined;
+}
+
 /**
  * コメント抽出器
  */
@@ -24,9 +50,10 @@ export class CommentExtractor {
       case 'c':
       case 'cpp':
       case 'java':
+        return this.extractCStyleComments(text, false);
       case 'javascript':
       case 'typescript':
-        return this.extractCStyleComments(text);
+        return this.extractCStyleComments(text, true);
       case 'python':
         return this.extractPythonComments(text);
       case 'rust':
@@ -41,26 +68,41 @@ export class CommentExtractor {
   /**
    * C系言語のコメントを抽出（C, C++, Java, JavaScript, TypeScript）
    */
-  private extractCStyleComments(text: string): CommentRange[] {
+  private extractCStyleComments(text: string, javascript: boolean): CommentRange[] {
     const comments: CommentRange[] = [];
     let i = 0;
     let inString = false;
     let stringChar = '';
     let inTemplateString = false;
+    let expressionStart = true;
+    let skipRegexOnLine = false;
 
     while (i < text.length) {
       const char = text[i];
       const nextChar = text[i + 1];
+      if (char === '\n' || char === '\r') skipRegexOnLine = false;
 
       // 文字列リテラルの処理
       if (!inString && !inTemplateString) {
+        if (javascript && char === '/' && nextChar !== '/' && nextChar !== '*' && expressionStart && !skipRegexOnLine) {
+          const end = regexLiteralEnd(text, i);
+          if (end !== undefined) {
+            expressionStart = false;
+            i = end;
+            continue;
+          }
+          // 未完成の文字クラスで、後続の / ごとに同じ行末まで再走査しない。
+          skipRegexOnLine = true;
+        }
         if (char === '"' || char === "'") {
+          expressionStart = false;
           inString = true;
           stringChar = char;
           i++;
           continue;
         }
         if (char === '`') {
+          expressionStart = false;
           inTemplateString = true;
           i++;
           continue;
@@ -101,7 +143,7 @@ export class CommentExtractor {
           text: text.substring(start, end),
           type: 'line'
         });
-        i = end + 1;
+        i = end;
         continue;
       }
 
@@ -124,6 +166,20 @@ export class CommentExtractor {
         continue;
       }
 
+      // 空白とコメントは直前の式の状態を変えない。
+      if (javascript && !/\s/.test(char)) {
+        if (/[\w$]/.test(char)) {
+          const start = i++;
+          while (i < text.length && /[\w$]/.test(text[i])) i++;
+          expressionStart = BEFORE_EXPRESSION.has(text.slice(start, i));
+          continue;
+        }
+        if ((char === '+' || char === '-') && nextChar === char) {
+          i += 2;
+          continue;
+        }
+        expressionStart = '([{,:;=!?&|+-*%~^<>/'.includes(char);
+      }
       i++;
     }
 
@@ -136,80 +192,52 @@ export class CommentExtractor {
   private extractPythonComments(text: string): CommentRange[] {
     const comments: CommentRange[] = [];
     let i = 0;
-    let inString = false;
-    let stringChar = '';
-    const inTripleString = false;
-    let tripleStringChar = '';
+    let statementStart = true;
+    let depth = 0;
 
     while (i < text.length) {
       const char = text[i];
-
-      // トリプルクォート文字列（docstring）の処理
-      if (!inString && !inTripleString) {
-        const isDoubleTriple = char === '"' && text[i + 1] === '"' && text[i + 2] === '"';
-        const isSingleTriple = char === '\'' && text[i + 1] === '\'' && text[i + 2] === '\'';
-        if (isDoubleTriple || isSingleTriple) {
-          const start = i;
-          tripleStringChar = isDoubleTriple ? '"""' : "'''";
-          i += 3;
-
-          // 終了を探す
-          let end = text.indexOf(tripleStringChar, i);
-          if (end === -1) {
-            end = text.length;
-          } else {
-            end += 3;
-          }
-
-          comments.push({
-            start,
-            end,
-            text: text.substring(start, end),
-            type: 'block'
-          });
-          i = end;
-          continue;
-        }
+      if (char === '\n') {
+        statementStart = depth === 0 && text[i - (text[i - 1] === '\r' ? 2 : 1)] !== '\\';
+        i++;
+        continue;
       }
-
-      // 通常の文字列リテラルの処理
-      if (!inString && !inTripleString) {
-        if (char === '"' || char === "'") {
-          inString = true;
-          stringChar = char;
-          i++;
-          continue;
-        }
-      } else if (inString) {
-        if (char === '\\') {
-          i += 2;
-          continue;
-        }
-        if (char === stringChar) {
-          inString = false;
-          stringChar = '';
-        }
+      if (/\s/.test(char)) {
         i++;
         continue;
       }
 
-      // ハッシュコメント
-      if (char === '#') {
+      // 独立した三重引用符だけを文書文字列として解析する。代入値や引数は読み飛ばす。
+      if (statementStart && /[rRuU]/.test(char) && /["']/.test(text[i + 1])) i++;
+      if (text[i] === '"' || text[i] === "'") {
         const start = i;
-        let end = text.indexOf('\n', i);
-        if (end === -1) {
-          end = text.length;
+        const triple = text.startsWith(text[i].repeat(3), i);
+        const delimiter = triple ? text[i].repeat(3) : text[i];
+        i += delimiter.length;
+        while (i < text.length && !text.startsWith(delimiter, i)) {
+          if (!triple && text[i] === '\n') break;
+          i += text[i] === '\\' ? 2 : 1;
         }
-        comments.push({
-          start,
-          end,
-          text: text.substring(start, end),
-          type: 'line'
-        });
-        i = end + 1;
+        if (text.startsWith(delimiter, i)) i += delimiter.length;
+        i = Math.min(i, text.length);
+        if (triple && statementStart) {
+          comments.push({ start, end: i, text: text.slice(start, i), type: 'block' });
+        }
+        statementStart = false;
         continue;
       }
 
+      if (char === '#') {
+        const newline = text.indexOf('\n', i);
+        const end = newline < 0 ? text.length : newline;
+        comments.push({ start: i, end, text: text.slice(i, end), type: 'line' });
+        i = end;
+        continue;
+      }
+
+      if ('([{'.includes(char)) depth++;
+      if (')]}'.includes(char)) depth = Math.max(0, depth - 1);
+      statementStart = false;
       i++;
     }
 
@@ -223,24 +251,34 @@ export class CommentExtractor {
     const comments: CommentRange[] = [];
     let i = 0;
     let inString = false;
-    let inRawString = false;
 
     while (i < text.length) {
       const char = text[i];
       const nextChar = text[i + 1];
 
       // 文字列リテラルの処理
-      if (!inString && !inRawString) {
+      if (!inString) {
+        // 文字リテラル内の " は文字列の開始ではない。ライフタイム 'a は飛ばさない。
+        if (char === "'" && nextChar !== undefined) {
+          const width = nextChar === '\\' || (text.codePointAt(i + 1) ?? 0) > 0xffff ? 2 : 1;
+          if (text[i + 1 + width] === "'") {
+            i += width + 2;
+            continue;
+          }
+        }
         // Raw string literal r"..." or r#"..."#
         if (char === 'r' && (nextChar === '"' || nextChar === '#')) {
-          inRawString = true;
           let hashes = 0;
           let j = i + 1;
           while (text[j] === '#') {
             hashes++;
             j++;
           }
-          // 閉じるパターンを探す
+          // r#type などの生識別子には開始引用符がない。
+          if (text[j] !== '"') {
+            i = j;
+            continue;
+          }
           const closePattern = '"' + '#'.repeat(hashes);
           const end = text.indexOf(closePattern, j + 1);
           if (end !== -1) {
@@ -248,7 +286,6 @@ export class CommentExtractor {
           } else {
             i = text.length;
           }
-          inRawString = false;
           continue;
         }
         if (char === '"') {

@@ -18,12 +18,24 @@ interface GrammarRule {
 }
 
 /**
- * 自動詞リスト（「を」と合わない動詞）
+ * 「を」との組み合わせを確認する自動詞。起点を取る「家を出る」などは対象外。
  */
 const INTRANSITIVE_VERBS = new Set([
   '行く', '来る', '帰る', '走る', '歩く', '泳ぐ', '飛ぶ', '落ちる',
   'いる', 'ある', 'なる', 'できる', '起きる', '寝る', '座る', '立つ',
-  '住む', '通う', '届く', '届く', '入る', '出る', '着く', '戻る'
+  '住む', '通う', '届く', '入る', '着く', '戻る'
+]);
+
+// 移動の経路・起点を表す「を」は目的語を取らない動詞でも使える。
+// 複合語は直前の語（「川沿い」の「沿い」など）で判定する。
+const MOTION_ROUTES = new Map<string, RegExp>([
+  ['立つ', /(?:席|座|場所|場)$/],
+  ['行く', /(?:道|通り|街道|路|コース|ルート)$/],
+  ['帰る', /(?:道|通り|街道|路|ルート)$/],
+  ['歩く', /(?:道|通り|路|公園|街|町|中|沿い|周り|辺り|周辺|前|横|廊下|階段|橋|山|森|浜|コース|ルート|距離|キロ|メートル|歩)$/],
+  ['走る', /(?:道|通り|路|公園|街|町|中|沿い|周り|周辺|廊下|階段|橋|線|区間|周|コース|トラック|マラソン|距離|キロ|メートル)$/],
+  ['飛ぶ', /(?:空|空中|上|上空|中|間|距離|キロ|メートル)$/],
+  ['泳ぐ', /(?:海|川|沖|湖|水中|中|コース|距離|キロ|メートル)$/]
 ]);
 
 /**
@@ -255,14 +267,18 @@ class VerbParticleMismatchRule implements GrammarRule {
     const current = tokens[index];
     const next = tokens[index + 1];
 
-    if (!current || !next) {
+    if (!current || !next || current.end !== next.start) {
       return null;
     }
 
     // 「を」+ 動詞のパターンをチェック
     if (current.isParticle() && current.surface === 'を' && next.isVerb()) {
-      // 自動詞との組み合わせをチェック
-      if (INTRANSITIVE_VERBS.has(next.baseForm) || INTRANSITIVE_VERBS.has(next.surface)) {
+      const verb = INTRANSITIVE_VERBS.has(next.baseForm) ? next.baseForm : next.surface;
+      const previous = tokens[index - 1];
+      if (previous?.end === current.start && MOTION_ROUTES.get(verb)?.test(previous.surface)) {
+        return null;
+      }
+      if (INTRANSITIVE_VERBS.has(verb)) {
         const range = createTokenRange(this.checker, current, next);
         return new GrammarError({
           type: 'verb-particle-mismatch',
@@ -310,7 +326,7 @@ class RedundantCopulaRule implements GrammarRule {
     const current = tokens[index];
     const next = tokens[index + 1];
 
-    if (!current || !next) {
+    if (!current || !next || current.end !== next.start) {
       return null;
     }
 

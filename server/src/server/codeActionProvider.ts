@@ -5,8 +5,7 @@
  *
  * 安全性の方針:
  * - 文字列の修正候補は「説明」として表示するのみで、自動置換 (TextEdit) には変換しない。
- * - 抑制アクションは `otak-lsp-disable-line <code>` コメントを挿入するだけで、
- *   ユーザーの本文は変更しない。
+ * - 抑制アクションはコメント内か本文の境界だけを編集し、文字列・表・コード例は変更しない。
  * - 編集は OptionalVersionedTextDocumentIdentifier で文書versionを明示し、
  *   候補表示後に文書が変更されていたら適用側が拒否できるようにする。
  * - 診断に含まれる documentVersion が現在の文書versionと異なる場合は
@@ -26,15 +25,17 @@ import {
   WorkspaceEdit,
 } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
+import { CODE_TOKEN, parseSuppressionDirectives } from '../grammar/suppressionDirectives';
+import { CommentExtractor } from '../parser/commentExtractor';
+import { MarkdownFilter } from '../parser/markdownFilter';
+import { buildDirectiveScope } from './suppressionScope';
+import { findContainingRange } from '../utils/rangeSweep';
 
 /** otak-lsp が発行する診断の source 値 */
 const OTAK_SOURCES = new Set(['otak-lsp', 'otak-lsp-advanced', 'otak-lsp-proofreading']);
 
 /** 抑制アクションを出さないインフラ用診断コード（ディレクティブで抑制されない） */
 const INFRA_CODES = new Set(['analysis-skipped', 'diagnostics-truncated', 'otak-lsp-invalid-directive']);
-
-/** 抑制ディレクティブに埋め込んでよいコード形式（改行等の注入を防ぐ） */
-const SAFE_CODE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
 /** 診断の data に添付される拡張ペイロード（documentAnalyzer が設定） */
 interface DiagnosticData {
@@ -63,6 +64,51 @@ function directiveComment(languageId: string, code: string): string {
   return ` // ${directive}`;
 }
 
+/** 診断に含まれる情報だけで編集位置を決めず、現在の文書から要求ごとに一度だけ求める。 */
+function createSuppressionEditor(document: TextDocument) {
+  const { languageId } = document;
+  const text = document.getText();
+  const lines = text.split('\n');
+  const prose = languageId === 'markdown' || languageId === 'plaintext';
+  const comments = prose ? [] : new CommentExtractor().extract(text, languageId);
+  const ranges = languageId === 'markdown' ? new MarkdownFilter().getExcludedRanges(text) : [];
+  const scope = buildDirectiveScope(text, languageId, comments, ranges);
+  const scan = parseSuppressionDirectives(text, scope);
+
+  return (start: Diagnostic['range']['start'], code: string): TextEdit | undefined => {
+    const line = start.line;
+    const content = lines[line]?.replace(/\r$/, '');
+    if (content === undefined || scan.isSuppressed(line, code)) return undefined;
+    const lineStart = document.offsetAt({ line, character: 0 });
+    const block = findContainingRange(scope?.markdownBlocks ?? [], lineStart);
+    if (block) {
+      const position = document.positionAt(block.start);
+      const row = line - position.line + 1;
+      const eol = lines[position.line].endsWith('\r') ? '\r\n' : '\n';
+      return TextEdit.insert(position, `<!-- otak-lsp-block-line ${row} ${code} -->${eol}`);
+    }
+
+    let end = lineStart + content.length;
+    let suffix = '';
+    if (!prose) {
+      const comment = findContainingRange(scope?.includeRanges ?? [], document.offsetAt(start));
+      if (!comment) return undefined;
+      // 閉じ記号の後にテンプレート文字列などが続く場合も、必ず実コメント内に挿入する。
+      if (text.startsWith('/*', comment.start) && comment.end <= end && text.startsWith('*/', comment.end - 2)) {
+        end = comment.end - 2;
+        suffix = ' ';
+      } else {
+        end = Math.min(end, comment.end);
+      }
+    }
+    const existing = scan.lineCodeInsertions.get(line);
+    if (existing !== undefined) {
+      return TextEdit.insert(document.positionAt(existing), ` ${code}`);
+    }
+    return TextEdit.insert(document.positionAt(end), directiveComment(languageId, code) + suffix);
+  };
+}
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -72,9 +118,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
  */
 export function buildCodeActions(document: TextDocument, diagnostics: Diagnostic[]): CodeAction[] {
   const actions: CodeAction[] = [];
-  // 行末位置の算出は文書1回の走査で済ませる（診断ごとの全文splitを避ける）
-  const lines = document.getText().split('\n');
-  const lineEndChar = (line: number): number => (lines[line] ?? '').replace(/\r$/, '').length;
+  let editor: ReturnType<typeof createSuppressionEditor> | undefined;
 
   for (const diag of diagnostics) {
     const source = typeof diag.source === 'string' ? diag.source : '';
@@ -94,15 +138,17 @@ export function buildCodeActions(document: TextDocument, diagnostics: Diagnostic
     //    コード（改行・記号混入など）は対象外。
     const code = typeof diag.code === 'string' ? diag.code : '';
     const dictionaryNotice = source === 'otak-lsp' && (code === 'dictionary-check-failed' || code === 'dictionary-truncated');
-    const targetLine = diag.range.start.line;
-    if (code.length > 0 && SAFE_CODE.test(code) && !INFRA_CODES.has(code) && !dictionaryNotice
-        && targetLine >= 0 && targetLine < lines.length) {
-      const insertPos = { line: targetLine, character: lineEndChar(targetLine) };
+    let suppression: TextEdit | undefined;
+    if (CODE_TOKEN.test(code) && !INFRA_CODES.has(code) && !dictionaryNotice) {
+      editor ??= createSuppressionEditor(document);
+      suppression = editor(diag.range.start, code);
+    }
+    if (suppression) {
       const edit: WorkspaceEdit = {
         documentChanges: [
           TextDocumentEdit.create(
             OptionalVersionedTextDocumentIdentifier.create(document.uri, document.version),
-            [TextEdit.insert(insertPos, directiveComment(document.languageId, code))]
+            [suppression]
           ),
         ],
       };

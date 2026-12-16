@@ -114,10 +114,11 @@ export function anyRangeContainsPoint(
   sortedMergedRanges: readonly Range[],
   position: number
 ): boolean {
-  if (sortedMergedRanges.length === 0) {
-    return false;
-  }
+  return findContainingRange(sortedMergedRanges, position) !== undefined;
+}
 
+/** 開始順で重複のない範囲から、指定位置を含む元の範囲を返す。 */
+export function findContainingRange<T extends Range>(sortedMergedRanges: readonly T[], position: number): T | undefined {
   let low = 0;
   let high = sortedMergedRanges.length - 1;
   while (low <= high) {
@@ -129,7 +130,7 @@ export function anyRangeContainsPoint(
     }
   }
 
-  return high >= 0 && sortedMergedRanges[high].end > position;
+  return high >= 0 && sortedMergedRanges[high].end > position ? sortedMergedRanges[high] : undefined;
 }
 
 /**

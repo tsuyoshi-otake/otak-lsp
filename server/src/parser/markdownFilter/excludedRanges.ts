@@ -1,7 +1,7 @@
 import { ExcludedRange, FilterConfig } from '../../../../shared/src/markdownFilterTypes';
 import { isNotEmpty } from '../../utils/arrayUtils';
 import { isBlank, splitLines } from '../../utils/stringUtils';
-import { findCodeBlocks, findInlineCode, restoreInlineCodeInTables } from './codeRanges';
+import { findCodeRanges, restoreInlineCodeInTables } from './codeRanges';
 import { findEmphasisMarkers, findHeadings, findLinkMarkers, findListMarkers } from './structureRanges';
 import { findTables } from './tableRanges';
 import { findConfigKeys, findCustomPatterns, findUrls } from './urlRanges';
@@ -43,12 +43,10 @@ export function getMarkdownExcludedRanges(text: string, config: FilterConfig): E
 
   // 各フィルタリング処理を優先順位順に実行
   // 優先順位: コードブロック > インラインコード > URL > 設定キー > カスタムパターン > テーブル
-  if (config.excludeCodeBlocks && hasCodeFence) {
-    ranges.push(...findCodeBlocks(text, getLines()));
-  }
-
-  if (config.excludeInlineCode && hasBacktick) {
-    ranges.push(...findInlineCode(text, ranges, getLines()));
+  if ((config.excludeCodeBlocks && hasCodeFence) || (config.excludeInlineCode && hasBacktick)) {
+    for (const range of findCodeRanges(text, getLines(), config.excludeCodeBlocks && hasCodeFence, config.excludeInlineCode)) {
+      ranges.push(range);
+    }
   }
 
   if (text.includes('<')) {

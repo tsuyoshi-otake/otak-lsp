@@ -270,6 +270,28 @@ describe('connection', () => {
   });
 
   describe('semantic tokens handler', () => {
+    it('編集直後の再解析待ち・対象言語の変更・クローズ時に前の色分けを返さない', async () => {
+      connectionHandler.initialize();
+      const doc = TextDocument.create('file:///editing.md', 'markdown', 1, '東京');
+      const current = jest.spyOn(mockDocuments, 'get').mockReturnValue(doc);
+      const request = () => mockConnection.requests['textDocument/semanticTokens/full']!({ textDocument: { uri: doc.uri } });
+      const token = new Token({ surface: '東京', pos: '名詞', posDetail1: '固有名詞', posDetail2: '*', posDetail3: '*',
+        conjugation: '*', conjugationForm: '*', baseForm: '東京', reading: 'トウキョウ', pronunciation: 'トウキョウ', start: 0, end: 2 });
+      const entry = { tokens: [token], text: '東京', excludedRanges: [], lineStarts: [0] };
+      connectionHandler.setDocumentCache(doc.uri, entry);
+      expect(request().data).toHaveLength(5);
+      TextDocument.update(doc, [{ text: '' }], 2);
+      expect(request().data).toEqual([]);
+      TextDocument.update(doc, [{ text: '東京' }], 3);
+      connectionHandler.setDocumentCache(doc.uri, entry);
+      expect(request().data).toHaveLength(5);
+      current.mockReturnValue(undefined);
+      expect(request().data).toEqual([]);
+      current.mockReturnValue(doc);
+      await mockConnection.handlers.didChangeConfiguration!({ settings: { otakLsp: { targetLanguages: ['plaintext'] } } });
+      expect(request().data).toEqual([]);
+    });
+
     it('should handle semantic tokens requests', () => {
       connectionHandler.initialize();
 
@@ -293,9 +315,10 @@ describe('connection', () => {
     jest.mocked(mockDocumentAnalyzer.analyze).mockResolvedValue({ status: 'completed', tokens: [token],
       diagnostics: [], omittedDiagnostics: 0, excludedRanges: [], lineStarts: [0], profileSteps: [] });
     let enabled = false;
+    let highlight = true;
     mockConnection.workspace.getConfiguration.mockImplementation(async ({ section, scopeUri }) => {
       if (section === 'otakLsp' && scopeUri) {
-        return { enableGrammarCheck: enabled, enableSemanticHighlight: true, hover: { enableWikipedia: false } };
+        return { enableGrammarCheck: enabled, enableSemanticHighlight: highlight, hover: { enableWikipedia: false } };
       }
       return {};
     });
@@ -322,6 +345,16 @@ describe('connection', () => {
     await mockConnection.handlers.didChangeConfiguration!({ settings: { otakLsp: {} } });
     expect(resources.manager.getConfig(doc.uri).enableGrammarCheck).toBe(true);
     expect(mockAnalysisScheduler.scheduleAnalysis).toHaveBeenCalledWith(doc);
+    await connectionHandler.getExecuteAnalysis()(doc.uri, false);
+    const semantic = () => mockConnection.requests['textDocument/semanticTokens/full']!({ textDocument: { uri: doc.uri } });
+    expect(semantic().data).toHaveLength(5);
+    mockConnection.sendRequest.mockClear();
+    // グローバルはONのまま、この文書の設定だけOFFにする。
+    highlight = false;
+    await mockConnection.handlers.didChangeConfiguration!({ settings: { otakLsp: {} } });
+    expect(semantic().data).toEqual([]);
+    expect(mockConnection.sendRequest).toHaveBeenCalledTimes(1);
+    expect(mockConnection.sendRequest).toHaveBeenCalledWith('workspace/semanticTokens/refresh');
   });
 
   describe('手動解析の完了待ち', () => {

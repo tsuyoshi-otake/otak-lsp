@@ -1,120 +1,19 @@
-# Development files
-.vscode/**
-.github/**
-.claude/**
-.kiro/**
-.codex/**
-verification/**
-
-# Source files (bundled by esbuild)
-client/src/**
-server/src/**
-shared/src/**
-src/**
-mcp/**
-packages/**
-
-# TypeScript build info (not needed)
-**/*.tsbuildinfo
-
-# TypeScript config
-tsconfig.json
-**/tsconfig.json
-
-# Test files
-**/*.test.ts
-**/*.test.js
-**/*.spec.ts
-**/*.spec.js
-jest.config.js
-
-# Build tools
-esbuild.js
-webpack.config.js
-eslint.config.js
-
-# Logs（crashpad / debug ログ等の一時成果物は同梱しない）
-*.log
-**/*.log
-
-# Documentation (keep only README)
-.gitignore
-.eslintrc*
-.prettierrc*
-CLAUDE.md
-evals-report.md
-*.md
+# vsce は否定パターンを常に優先する。ビルド・テスト環境の残骸を配布しない。
+**
+!package.json
 !README.md
+!LICENSE
+!THIRD_PARTY_NOTICES.txt
+!images/*.png
+!docs/*.md
 
-# Output directories we don't need
-out/**
+# esbuild が出力する拡張ホスト・言語サーバー・ワーカー
+!client/out/extension.js
+!server/out/main.js
+!server/out/advancedRulesWorker.js
+!server/out/dictionaryWorker.js
 
-# Source maps and TypeScript source
-**/*.map
-**/*.ts
-!**/*.d.ts
-
-# Package artifacts
-*.vsix
-.git/**
-
-# 用語辞書ソースデータ（生成済みTSファイルのみ使用）
-ja.json
-
-# 一時ファイル
-temp_*.txt
-
-# ============================================
-# Node modules optimization
-# ============================================
-
-# Exclude all node_modules first
-node_modules/**
-
-# Re-include only required runtime dependencies
-!node_modules/kuromoji-optimized/**
-!node_modules/async/**
-!node_modules/doublearray/**
-!node_modules/zlibjs/**
-!node_modules/vscode-languageserver/**
-!node_modules/vscode-languageserver-textdocument/**
-!node_modules/vscode-languageserver-protocol/**
-!node_modules/vscode-languageclient/**
-!node_modules/vscode-jsonrpc/**
-!node_modules/vscode-languageserver-types/**
-
-# ============================================
-# Cleanup within included modules
-# ============================================
-
-# Exclude test/dev directories
-node_modules/**/test/**
-node_modules/**/tests/**
-node_modules/**/example/**
-node_modules/**/examples/**
-node_modules/**/demo/**
-node_modules/**/build/**
-node_modules/**/doc/**
-node_modules/**/docs/**
-
-# Exclude config files
-node_modules/**/.travis.yml
-node_modules/**/.codeclimate.yml
-node_modules/**/.jshintrc
-node_modules/**/.node-version
-node_modules/**/bower.json
-node_modules/**/gulpfile.js
-node_modules/**/jsdoc.json
-node_modules/**/Makefile
-
-# Exclude documentation
-node_modules/**/*.md
-node_modules/**/LICENSE*
-node_modules/**/CHANGELOG*
-node_modules/**/HISTORY*
-node_modules/**/NOTICE*
-node_modules/**/.github/**
-
-# Exclude TypeScript source (keep .d.ts)
-node_modules/**/*.ts
-!node_modules/**/*.d.ts
+# ライブラリ本体はバンドル済み。外部ファイルとして読む辞書とライセンスを同梱する。
+!node_modules/kuromoji-optimized/dict/*.dat.gz
+!node_modules/*/LICENSE*
+!node_modules/*/NOTICE*

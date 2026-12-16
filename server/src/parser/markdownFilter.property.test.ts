@@ -108,12 +108,20 @@ describe('Property-Based Tests: Markdown Filter', () => {
             const text = `${prefix}\`${inlineCode}\`${suffix}`;
             const result = filter.filter(text);
 
-            // インラインコードが除外されていることを確認
-            expect(result.excludedRanges.some((r) => r.type === 'inline-code')).toBe(true);
+            // 直前のバックスラッシュが奇数個なら、開始記号はエスケープされた本文。
+            const escapes = prefix.match(/\\+$/)?.[0].length ?? 0;
+            const expected = escapes % 2 === 0 ? [prefix.length] : [];
+            expect(result.excludedRanges.filter(r => r.type === 'inline-code').map(r => r.start)).toEqual(expected);
           }
         ),
         { numRuns: 30 }
       );
+    });
+
+    it.each([0, 1, 2, 3, 4])('開始記号の前にバックスラッシュが%d個あるときの表示範囲を維持する', count => {
+      const prefix = '\\'.repeat(count);
+      const result = filter.filter(prefix + '`!`');
+      expect(result.filteredText).toBe(prefix + (count % 2 ? '`!`' : '   '));
     });
 
     it('should handle multiple code blocks correctly', () => {

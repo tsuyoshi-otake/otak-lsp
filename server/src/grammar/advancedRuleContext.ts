@@ -112,6 +112,39 @@ export function maskTableContent(text: string, excludedRanges: ExcludedRange[]):
   return buildMaskedTextByMaskRanges(text, tableRanges, TABLE_PRESERVED_CHARS);
 }
 
+/** 手順の「〜ます。」は動作主が明らかで、箇条書きの各項目は独立している。 */
+function adjustListSentences(
+  context: RuleContext,
+  excludedRanges: ExcludedRange[],
+  rule: 'missing-subject' | 'monotonous-ending'
+): Sentence[] {
+  const markers = excludedRanges.filter(r => r.type === 'list-marker');
+  if (!markers.length) return context.sentences;
+
+  const sentences: Sentence[] = [];
+  let markerIndex = 0;
+  let lineEnd = -1;
+  let previousItem = -1;
+  for (const sentence of context.sentences) {
+    while (markerIndex < markers.length && markers[markerIndex].end <= sentence.start) {
+      const marker = markers[markerIndex++];
+      lineEnd = context.documentText.indexOf('\n', marker.end);
+      if (lineEnd < 0) lineEnd = context.documentText.length;
+    }
+    const item = sentence.start < lineEnd ? markerIndex : -1;
+    if (rule === 'missing-subject' && item !== -1 && sentence.text.trimEnd().endsWith('ます。')) {
+      continue;
+    }
+    if (rule === 'monotonous-ending' && sentences.length > 0 && item !== previousItem) {
+      const start = sentences[sentences.length - 1].end;
+      sentences.push(new Sentence({ text: ' ', tokens: [], start, end: start + 1 }));
+    }
+    sentences.push(sentence);
+    previousItem = item;
+  }
+  return sentences;
+}
+
 /**
  * monotonous-ending は「連続」を見るルールのため、Markdownテーブル内では行（=セル）の境界で連続判定をリセットする。
  * - 例: 各行の例文が「...です。」で終わる表だと誤検出しやすい
@@ -331,11 +364,13 @@ export function buildRuleContextForRule(
     };
   }
 
-  // monotonous-ending はテーブルの行（セル）をまたいで「連続」と判定しない
-  if (rule.name === 'monotonous-ending' && excludedRanges && excludedRanges.some((r) => r.type === 'table')) {
+  if ((rule.name === 'monotonous-ending' || rule.name === 'missing-subject') && excludedRanges) {
+    const sentences = adjustListSentences(baseContext, excludedRanges, rule.name);
     return {
       ...baseContext,
-      sentences: insertBoundariesBetweenTableRows(baseContext.sentences, baseContext.documentText, excludedRanges)
+      sentences: rule.name === 'monotonous-ending'
+        ? insertBoundariesBetweenTableRows(sentences, baseContext.documentText, excludedRanges)
+        : sentences
     };
   }
 

@@ -35,10 +35,8 @@ import { SemanticTokenProvider, tokenTypes, tokenModifiers } from '../semantic/t
 import { AnalysisStateManager } from './languageServer';
 import { SentenceComplexityRule } from '../grammar/rules/sentenceComplexityRule';
 import { AdvancedRulesManager } from '../grammar/advancedRulesManager';
-import { computeLineStarts } from '../utils/lineStarts';
 import { Logger } from '../utils/logger';
 import { logError } from '../utils/errorHandler';
-import { isNotEmpty } from '../utils/arrayUtils';
 import { DocumentCacheStore, DocumentCacheEntry } from './documentCacheStore';
 import { composeHoverResponse } from './hoverComposer';
 import { loadWorkspaceConfiguration, ResourceConfigurationStore } from './workspaceConfigLoader';
@@ -118,23 +116,16 @@ export function createConnectionHandler(
   });
 
   function provideSemanticTokens(params: SemanticTokensParams): SemanticTokens {
-    if (!configManager.getConfig(params.textDocument.uri).enableSemanticHighlight) {
-      return { data: [] };
-    }
-
     const uri = params.textDocument.uri;
-    const tokens = cacheStore.getTokens(uri);
-    const text = cacheStore.getText(uri);
-
-    if (!isNotEmpty(tokens) || !text) {
+    const document = documents.get(uri);
+    const config = configManager.getConfig(uri);
+    const entry = cacheStore.getEntry(uri);
+    if (!document || !config.enableSemanticHighlight ||
+        !config.targetLanguages.includes(document.languageId as SupportedLanguage) ||
+        !entry?.tokens.length || entry.text !== document.getText()) {
       return { data: [] };
     }
-
-    let lineStarts = cacheStore.getLineStarts(uri);
-    if (!lineStarts) {
-      lineStarts = computeLineStarts(text);
-      cacheStore.setLineStarts(uri, lineStarts);
-    }
+    const { tokens, text, lineStarts } = entry;
 
     const cached = cacheStore.getSemanticTokensCache(uri);
     if (cached && cached.tokens === tokens && cached.lineStarts === lineStarts) {
@@ -180,7 +171,10 @@ export function createConnectionHandler(
 
   async function handleConfigurationChange(change: { settings?: { otakLsp?: unknown } }): Promise<void> {
     const revision = ++configurationRevision;
+    const highlighted = documents.all().filter(doc => configManager.getConfig(doc.uri).enableSemanticHighlight);
     resourceConfigurations?.clear();
+    // 再取得中も、対象言語や除外設定が古い結果をホバー・色分けに使わない。
+    cacheStore.clearAll();
     analysisScheduler.clearAllTimers();
     const previousConfig = configManager.getConfig();
     const wasGrammarEnabled = previousConfig.enableGrammarCheck;
@@ -203,13 +197,16 @@ export function createConnectionHandler(
       }
     }
 
-    if (wasSemanticEnabled && !config.enableSemanticHighlight) {
+    await Promise.all(documents.all().map(doc => scheduleDocument(doc.uri)));
+    if (revision !== configurationRevision) return;
+
+    // OFFになった文書は解析完了時に再描画を要求しない。文書別設定も含めて一括で消す。
+    const disabled = highlighted.some(doc =>
+      documents.get(doc.uri) === doc && !configManager.getConfig(doc.uri).enableSemanticHighlight);
+    if (disabled || (wasSemanticEnabled && !config.enableSemanticHighlight)) {
       logger?.info('Semantic highlight disabled, clearing tokens');
-      cacheStore.clearAll();
       connection.sendRequest('workspace/semanticTokens/refresh').catch(() => undefined);
     }
-
-    await Promise.all(documents.all().map(doc => scheduleDocument(doc.uri)));
   }
 
   function registerHandlers(): void {

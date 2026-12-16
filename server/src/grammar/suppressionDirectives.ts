@@ -8,6 +8,7 @@
  * 対応するディレクティブ:
  *   otak-lsp-disable-next-line [code ...]   次の行の診断を抑制
  *   otak-lsp-disable-line      [code ...]   同じ行の診断を抑制
+ *   otak-lsp-block-line        N code       直後のMarkdown表・フェンスのN行目だけ抑制
  *   otak-lsp-disable           [code ...]   この行以降の診断を抑制（enable まで）
  *   otak-lsp-enable            [code ...]   抑制を解除
  *
@@ -20,7 +21,8 @@
  *   // otak-lsp-disable-line term-notation
  */
 
-import { computeLineStarts } from '../utils/lineStarts';
+import { computeLineStarts, offsetToLineAndCharacter } from '../utils/lineStarts';
+import { anyRangeContainsPoint, findContainingRange, normalizeRanges, Range } from '../utils/rangeSweep';
 
 export type DirectiveKind = 'disable-next-line' | 'disable-line' | 'disable' | 'enable';
 
@@ -31,8 +33,11 @@ export type DirectiveKind = 'disable-next-line' | 'disable-line' | 'disable' | '
  * 両方未指定時は行内位置ルール（行頭・コメント記号直後）で判定する。
  */
 export interface DirectiveScopeOptions {
-  includeRanges?: { start: number; end: number }[];
+  /** 開始順、重複なしの実コメント範囲。 */
+  includeRanges?: readonly Range[];
   excludeRanges?: { start: number; end: number }[];
+  /** Markdownでのみ設定。表と複数行のコードフェンスの範囲。 */
+  markdownBlocks?: readonly Range[];
 }
 
 /** 構文は合致したが無効と判定されたディレクティブ */
@@ -51,6 +56,8 @@ export interface SuppressionScan {
   readonly hasDirectives: boolean;
   /** 無効と判定されたディレクティブ行（警告用） */
   readonly invalidDirectives: InvalidDirective[];
+  /** 既存の有効な disable-line に別コードを追加できる位置（行番号 → UTF-16オフセット）。 */
+  readonly lineCodeInsertions: ReadonlyMap<number, number>;
   /** 指定行(0始まり)・コードの診断が抑制対象か */
   isSuppressed(line: number, code: string): boolean;
 }
@@ -64,10 +71,10 @@ interface BlockRange {
 }
 
 // コードらしいトークン（kebab-case 小文字）。これに合致する先頭トークン列をコードとみなす。
-const CODE_TOKEN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+export const CODE_TOKEN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const BLOCK_LINE_RE = /^\s*<!--\s*otak-lsp-block-line\s+([1-9]\d*)\s+(\S+)\s*-->\s*$/;
 // ディレクティブ本体。長いキーワードを先に並べる（leftmost-longest 相当）。
-// 末尾アンカー($)は付けない（. は \r を含まないため CRLF 行で末尾一致に失敗する）。
-const DIRECTIVE_RE = /otak-lsp-(disable-next-line|disable-line|disable|enable)\b(.*)/;
+const DIRECTIVE_RE = /otak-lsp-(disable-next-line|disable-line|disable|enable)\b/g;
 
 /**
  * ディレクティブ行の残り（キーワード以降）からコード列を抽出する。
@@ -107,22 +114,42 @@ function parseCodes(rest: string): ParsedCodes {
 const COMMENT_ONLY_PREFIX = /^[\s/*#<!>\-]*$/;
 const COMMENT_TAIL = /(\/\/|<!--|\/\*|#)\s*$/;
 
-function isDirectivePosition(line: string, index: number): boolean {
-  const prefix = line.slice(0, index);
-  return COMMENT_ONLY_PREFIX.test(prefix) || COMMENT_TAIL.test(prefix);
+/** 文字列や例示の中に同じ語が先に出ても、その後の実コメントを見落とさない。 */
+function findDirective(line: string, start: number, included: readonly Range[] | undefined, excluded: readonly Range[]) {
+  let previousEnd = 0;
+  for (const match of line.matchAll(DIRECTIVE_RE)) {
+    const index = match.index ?? 0;
+    // 2個目以降は行頭扱いにならない。前のキーワードまで戻れば前置記号を判定できる。
+    const prefix = line.slice(previousEnd, index);
+    const atLineStart = previousEnd === 0 && COMMENT_ONLY_PREFIX.test(prefix);
+    previousEnd = index + match[0].length;
+    if (!atLineStart && !COMMENT_TAIL.test(prefix)) continue;
+    const offset = start + index;
+    const comment = included && findContainingRange(included, offset);
+    if (included && !comment) continue;
+    if (anyRangeContainsPoint(excluded, offset)) continue;
+    // 行の途中で閉じるブロックコメントの後のコードは指示に含めない。
+    const keywordEnd = offset + match[0].length;
+    const rest = line.slice(previousEnd, comment ? comment.end - start : undefined);
+    return { kind: match[1] as DirectiveKind, keywordEnd, rest };
+  }
+  return undefined;
 }
 
 /**
  * 生テキストから抑制ディレクティブを走査する。
  */
 export function parseSuppressionDirectives(text: string, scope?: DirectiveScopeOptions): SuppressionScan {
+  const lineCodeInsertions = new Map<number, number>();
   // 高速パス: ディレクティブの痕跡が無ければ何もしない
-  if (!text.includes('otak-lsp-disable') && !text.includes('otak-lsp-enable')) {
-    return { hasDirectives: false, invalidDirectives: [], isSuppressed: () => false };
+  const hasBlockLines = scope?.markdownBlocks?.length && text.includes('otak-lsp-block-line');
+  if (!hasBlockLines && !text.includes('otak-lsp-disable') && !text.includes('otak-lsp-enable')) {
+    return { hasDirectives: false, invalidDirectives: [], lineCodeInsertions, isSuppressed: () => false };
   }
 
   const lines = text.split('\n');
-  const lineStarts = scope ? computeLineStarts(text) : undefined;
+  const lineStarts = computeLineStarts(text);
+  const excluded = normalizeRanges(scope?.excludeRanges ?? []);
   const lineAll = new Set<number>();
   const lineCodes = new Map<number, Set<string>>();
   const blocks: BlockRange[] = [];
@@ -143,26 +170,34 @@ export function parseSuppressionDirectives(text: string, scope?: DirectiveScopeO
     }
   };
 
+  // 表やコード例の内容を変えず、直前に連続する専用コメントだけをそのブロックに関連付ける。
+  // 行の削除などで相対位置が範囲外になっても、後続の本文には適用しない。
+  const blockStarts = new Map<number, number>();
+  if (hasBlockLines) {
+    for (const block of scope?.markdownBlocks ?? []) {
+      const first = offsetToLineAndCharacter(lineStarts, block.start).line;
+      let i = first;
+      while (i > 0) {
+        const match = BLOCK_LINE_RE.exec(lines[i - 1]);
+        if (!match || !CODE_TOKEN.test(match[2]) || anyRangeContainsPoint(excluded, lineStarts[i - 1])) break;
+        i--;
+        const target = first + Number(match[1]) - 1;
+        if (target < lines.length && lineStarts[target] < block.end) {
+          addLineSuppress(target, [match[2]]);
+          hasDirectives = true;
+        }
+      }
+      // もともと見出し行を対象にしていた disable-next-line も保持する。
+      if (i < first) blockStarts.set(i, first);
+    }
+  }
+
   for (let i = 0; i < lines.length; i++) {
-    const match = lines[i].match(DIRECTIVE_RE);
-    if (!match) continue;
-    if (scope?.includeRanges) {
-      // 言語別コメント範囲指定時は範囲内のみディレクティブ。
-      // 文字列リテラルやコードサンプル内の類似表記は範囲外なので無視される。
-      const offset = lineStarts![i] + (match.index ?? 0);
-      if (!scope.includeRanges.some((r) => offset >= r.start && offset < r.end)) continue;
-    }
-    // 実コメント内でも、説明文中の単なる言及を指示にしない。
-    if (!isDirectivePosition(lines[i], match.index ?? 0)) {
-      continue;
-    }
-    if (scope?.excludeRanges) {
-      const offset = lineStarts![i] + (match.index ?? 0);
-      if (scope.excludeRanges.some((r) => offset >= r.start && offset < r.end)) continue;
-    }
+    const directive = findDirective(lines[i], lineStarts[i], scope?.includeRanges, excluded);
+    if (!directive) continue;
+    const { kind, keywordEnd, rest } = directive;
     hasDirectives = true;
-    const kind = match[1] as DirectiveKind;
-    const parsed = parseCodes(match[2] ?? '');
+    const parsed = parseCodes(rest);
     if (parsed.invalidToken !== undefined) {
       invalidDirectives.push({ line: i, kind, offendingToken: parsed.invalidToken });
       continue;
@@ -171,9 +206,10 @@ export function parseSuppressionDirectives(text: string, scope?: DirectiveScopeO
 
     switch (kind) {
       case 'disable-next-line':
-        addLineSuppress(i + 1, codes);
+        addLineSuppress(blockStarts.get(i + 1) ?? i + 1, codes);
         break;
       case 'disable-line':
+        if (codes.length > 0) lineCodeInsertions.set(i, keywordEnd);
         addLineSuppress(i, codes);
         break;
       case 'disable':
@@ -220,6 +256,7 @@ export function parseSuppressionDirectives(text: string, scope?: DirectiveScopeO
   return {
     hasDirectives,
     invalidDirectives,
+    lineCodeInsertions,
     isSuppressed(line: number, code: string): boolean {
       if (lineAll.has(line)) return true;
       const codes = lineCodes.get(line);
