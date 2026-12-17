@@ -27,6 +27,14 @@ export function findUrls(text: string, existingRanges: ExcludedRange[]): Exclude
     });
   };
 
+  // 参照リンクの定義はラベル・宛先・タイトルの全体が非表示。
+  // 脚注や通常の次行、入力途中の定義を巻き込まないよう、完結した行だけを受け付ける。
+  const definition = /^ {0,3}\[(?!\^)([^\[\]\r\n]{1,999})\]:[ \t]*(?:<[^<>\r\n]+>|[^\s<>]+)(?:(?:[ \t]+|[ \t]*\r?\n[ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|\([^()\r\n]*\)))?[ \t]*(?=\r?$)/gm;
+  for (const match of text.matchAll(definition)) {
+    if (!match[1].trim()) continue;
+    addUrlRange(match.index, match.index + match[0].length, '参照リンク定義');
+  }
+
   // マークダウンリンクのURL/タイトル部分 [text](...)/![alt](...)
   let openBrackets = 0;
   for (let i = 0; i < text.length - 1; i++) {

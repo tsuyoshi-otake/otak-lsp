@@ -36,6 +36,10 @@ export function checkPeriodBeforeCloseBracket(ctx: ProofreadingRuleContext): Pro
     const isSentenceLike = SENTENCE_ENDING_PATTERN.test(trimmedWithoutPunct);
 
     if (isSentenceLike && !hasEndPunct) {
+      // 「帰ります」と答えた、のように引用が後続の文に組み込まれている。
+      if (/[」』]/.test(ctx.text[range.end]) && /^(?:と|って)/.test(ctx.text.slice(range.end + 1, range.end + 3))) {
+        continue;
+      }
       const closeIndex = range.end;
       diagnostics.push({
         range: {

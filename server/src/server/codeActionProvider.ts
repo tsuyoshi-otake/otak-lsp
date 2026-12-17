@@ -72,7 +72,7 @@ function createSuppressionEditor(document: TextDocument) {
   const prose = languageId === 'markdown' || languageId === 'plaintext';
   const comments = prose ? [] : new CommentExtractor().extract(text, languageId);
   const ranges = languageId === 'markdown' ? new MarkdownFilter().getExcludedRanges(text) : [];
-  const scope = buildDirectiveScope(text, languageId, comments, ranges);
+  const scope = buildDirectiveScope(languageId, comments, ranges);
   const scan = parseSuppressionDirectives(text, scope);
 
   return (start: Diagnostic['range']['start'], code: string): TextEdit | undefined => {

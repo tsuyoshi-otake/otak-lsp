@@ -88,6 +88,7 @@ export const DEFAULT_PROOFREADING_CONFIG: ProofreadingSettingsConfig = {
       spaceAfterQE: true,
       spaceBeforeCloseBracket: false,
       periodBeforeCloseBracket: true,
+      duplicatePunctuation: true,
     },
     rule: { enable: true },
     spell: {

@@ -7,7 +7,7 @@ const isNameChar = (ch: string): boolean => /[A-Za-z0-9_.:-]/.test(ch);
 const isTagNameChar = (ch: string): boolean => /[A-Za-z0-9-]/.test(ch);
 const isSpace = (ch: string): boolean => ch === ' ' || ch === '\t';
 
-/** 単一行の完全なHTMLタグだけを除外する。本文、コード、未完成タグは保持する。 */
+/** 単一行のHTMLタグと閉じたコメントを除外し、本文、コード、未完成タグは保持する。 */
 export function findHtmlTagRanges(text: string, existingRanges: ExcludedRange[]): ExcludedRange[] {
   const result: ExcludedRange[] = [];
   const code = normalizeRanges(existingRanges.filter(r => r.type === 'code-block' || r.type === 'inline-code'));
@@ -22,6 +22,9 @@ export function findHtmlTagRanges(text: string, existingRanges: ExcludedRange[])
     if (text.startsWith('<!--', i)) {
       const end = text.indexOf('-->', i + 4);
       if (end < 0) break;
+      result.push({
+        start: i, end: end + 3, type: 'html-comment', content: text.slice(i, end + 3), reason: 'HTMLコメント検出'
+      });
       i = end + 2;
       continue;
     }

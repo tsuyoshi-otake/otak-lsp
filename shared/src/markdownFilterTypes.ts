@@ -11,6 +11,7 @@ export type ExcludeType =
   | 'code-block'
   | 'inline-code'
   | 'html-tag'
+  | 'html-comment'
   | 'table'
   | 'table-delimiter'
   | 'table-separator'
@@ -67,6 +68,8 @@ export interface ExcludedRange {
   content: string;
   /** 除外理由 */
   reason: string;
+  /** 完結した書式だけを飛ばすときの終了位置。リンクの ]( からは宛先と閉じ括弧まで。 */
+  formattingEnd?: number;
   /** 複数行コードブロックの本文範囲。開始・終了記号と言語指定は含めない。 */
   codeBody?: { start: number; end: number; hasJapanese: boolean };
 }

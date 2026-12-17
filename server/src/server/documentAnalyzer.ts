@@ -12,6 +12,7 @@ import { MeCabAnalyzer } from '../mecab/analyzer';
 import { CommentExtractor } from '../parser/commentExtractor';
 import { MarkdownFilter } from '../parser/markdownFilter';
 import { markdownAnalysisExclusions } from '../parser/markdownFilter/codeRanges';
+import { collectFormattingGaps } from '../parser/markdownFilter/structureRanges';
 import { TokenFilter } from '../semantic/tokenFilter';
 import { GrammarChecker } from '../grammar/checker';
 import { AdvancedRulesManager } from '../grammar/advancedRulesManager';
@@ -357,7 +358,8 @@ async function runGrammarChecks(
   // advanced は内部で setImmediate yield するため、他系統が間に入りやすい。
   const [basicDiags, advancedDiags, proofreadingDiags, dictionaryResult] = await Promise.all([
     Promise.resolve().then(() => {
-      const diags = deps.grammarChecker.check(grammarTokens, textToAnalyze, precomputedLineStarts);
+      const gaps = languageId === 'markdown' ? collectFormattingGaps(excludedRanges) : undefined;
+      const diags = deps.grammarChecker.check(grammarTokens, textToAnalyze, precomputedLineStarts, gaps);
       recordStep('基本ルール評価', Date.now() - basicStart, `件数=${diags.length}`);
       return diags;
     }),
@@ -511,7 +513,8 @@ export function createDocumentAnalyzer(
         debugLog(`Markdown filtered: ${excludedRanges.length} ranges excluded`);
       }
 
-      if (!textToAnalyze.trim()) {
+      // コメントだけの文書でも、不正な抑制指示の診断は原文を使って行う。
+      if (!textToAnalyze.trim() && !excludedRanges.some(r => r.type === 'html-comment' && r.content.includes('otak-lsp-'))) {
         debugLog(`No text to analyze, skipping`);
         return {
           status: 'skipped',
@@ -564,7 +567,7 @@ export function createDocumentAnalyzer(
         // ディレクティブが無ければ applySuppressions は即リターンする。
         const suppressStart = Date.now();
         const suppressionScan = parseSuppressionDirectives(
-          text, buildDirectiveScope(text, languageId, commentRanges, excludedRanges, quoteRanges)
+          text, buildDirectiveScope(languageId, commentRanges, excludedRanges, quoteRanges)
         );
         if (suppressionScan.hasDirectives) {
           const before = diagnostics.length;

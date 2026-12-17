@@ -167,6 +167,7 @@ function applyPunctuationSettings(raw: Record<string, unknown>, config: Punctuat
   applyBoolean(raw, 'punctuation.evenDash', (v) => { config.evenDash = v; });
   applyBoolean(raw, 'punctuation.evenWave', (v) => { config.evenWave = v; });
   applyBoolean(raw, 'punctuation.spaceAfterQE', (v) => { config.spaceAfterQE = v; });
+  applyBoolean(raw, 'punctuation.duplicatePunctuation', (v) => { config.duplicatePunctuation = v; });
   applyBoolean(raw, 'punctuation.periodBeforeCloseBracket', (v) => { config.periodBeforeCloseBracket = v; });
 }
 

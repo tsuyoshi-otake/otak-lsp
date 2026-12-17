@@ -23,7 +23,8 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
   name = 'particle-repetition';
   description = '同じ助詞の連続使用を検出します';
 
-  private static readonly IGNORED_PARTICLES = new Set(['の']);
+  // 「の」は専用ルールで扱う。「犬も猫も」の取り立て・並列は繰り返しが自然。
+  private static readonly IGNORED_PARTICLES = new Set(['の', 'も']);
   private static readonly PREDICATE_BOUNDARY_POS = new Set(['動詞', '形容詞', '助動詞']);
   private static readonly TABLE_ROW_PREFIX = /^\s*\|/;
 
@@ -170,8 +171,11 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
       const token = sentence.tokens[index];
       const prev = index > 0 ? sentence.tokens[index - 1] : undefined;
 
-      // 読点を越えた節や「ではなく」の対比は別の用法として扱う。
-      if (/[、，,；;\n\r]/.test(token.surface)) segmentIndex++;
+      // 発話や挿入句の内外では助詞の係り先が異なる。引用内の重複は引き続き検査する。
+      if (/[、，,；;\n\r]/.test(token.surface) ||
+          ParticleRepetitionRule.QUOTE_PAIRS.some(([open, close]) => token.surface === open || token.surface === close)) {
+        segmentIndex++;
+      }
       if (token.surface === 'は' && prev?.surface === 'で' &&
           documentText.slice(token.end, token.end + 2) === 'なく') {
         segmentIndex++;
@@ -188,6 +192,12 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
         continue;
       }
       if (ParticleRepetitionRule.IGNORED_PARTICLES.has(token.surface)) {
+        continue;
+      }
+      // 「子供にも大人にも」の並列、「町では図書館で」の話題と場所を区別する。
+      const next = sentence.tokens[index + 1];
+      if (next?.pos === '助詞' && token.end === next.start && (next.surface === 'も' ||
+          (next.surface === 'は' && (token.surface === 'で' || token.surface === 'に')))) {
         continue;
       }
       if (this.isQuotedToken(token, documentText)) {

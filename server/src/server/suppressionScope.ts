@@ -10,7 +10,6 @@ import type { DirectiveScopeOptions } from '../grammar/suppressionDirectives';
  * - plaintext: コメント構文が無いため行内位置ルールに委ねる（undefined）。
  */
 export function buildDirectiveScope(
-  text: string,
   languageId: string,
   commentRanges: CommentRange[],
   excludedRanges: ExcludedRange[],
@@ -20,15 +19,12 @@ export function buildDirectiveScope(
     return quoteRanges.length > 0 ? { excludeRanges: quoteRanges } : undefined;
   }
   if (languageId === 'markdown') {
-    const includeRanges: { start: number; end: number }[] = [];
-    const re = /<!--[\s\S]*?-->/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(text)) !== null) {
-      includeRanges.push({ start: m.index, end: m.index + m[0].length });
-    }
+    // コメントは通常の校正からは除外するが、指示の走査ではこの範囲だけが対象。
+    const includeRanges = excludedRanges.filter(r => r.type === 'html-comment');
+    const excludeRanges = excludedRanges.filter(r => r.type !== 'html-comment');
     // 単一行のインラインフェンスはその行の末尾に指示を書ける。
     const markdownBlocks = excludedRanges.filter(r => r.type === 'table' || r.codeBody !== undefined);
-    return { includeRanges, excludeRanges: [...excludedRanges, ...quoteRanges], markdownBlocks };
+    return { includeRanges, excludeRanges: [...excludeRanges, ...quoteRanges], markdownBlocks };
   }
   // Python の文書文字列は校正対象だが、コメント指示や編集を許可しない。
   const includeRanges = languageId === 'python' ? commentRanges.filter(r => r.type === 'line') : commentRanges;

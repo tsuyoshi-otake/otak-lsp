@@ -33,6 +33,13 @@ const RA_NUKI_PATTERNS: Map<string, string> = new Map([
   ['見れます', '見られます'],
   ['見れません', '見られません'],
 
+  // 来る（カ変活用）
+  ['来れる', '来られる'],
+  ['来れた', '来られた'],
+  ['来れない', '来られない'],
+  ['来れます', '来られます'],
+  ['来れません', '来られません'],
+
   // 起きる類（上一段活用）
   ['起きれる', '起きられる'],
   ['起きれた', '起きられた'],
@@ -184,13 +191,14 @@ export class RaNukiRule implements AdvancedGrammarRule {
 
       // パターン1: 単一トークンのら抜き言葉（例：「見れる」）
       if (token.pos === '動詞') {
-        // 「いれる」は「入れる(verb)」と「居れる(ra-nuki)」が同形になりやすい。
-        // kuromoji が「入れる」と解析した場合は誤検出を避ける。
-        if (token.surface === 'いれる' && token.baseForm === '入れる') {
+        // 「お茶をいれる」は原形も仮名になる。直前の語が「を」なら強調記号を挟んでも除外する。
+        const previous = tokens[i - 1];
+        if (token.surface === 'いれる' && (token.baseForm === '入れる' ||
+            (previous?.surface === 'を' && previous.pos === '助詞'))) {
           continue;
         }
 
-        const correctForm = this.detectRaNuki(token.surface, token.conjugation);
+        const correctForm = this.detectRaNuki(token.surface, token.conjugation) ?? this.correctInflection(token);
         if (correctForm) {
           diagnostics.push(new AdvancedDiagnostic({
             range: this.createRange(token),
@@ -223,6 +231,16 @@ export class RaNukiRule implements AdvancedGrammarRule {
     return diagnostics;
   }
 
+  // 「見れます」は「見れ」+「ます」。原形が「見る」の「見れば」は対象外。
+  // 語尾は次のトークンに残し、診断範囲と置換候補の長さを対応させる。
+  private correctInflection(token: Token): string | null {
+    if (!token.baseForm.endsWith('れる') || token.baseForm === 'いれる') return null;
+    const corrected = RA_NUKI_PATTERNS.get(token.baseForm);
+    const stem = token.baseForm.slice(0, -1);
+    if (!corrected || !token.surface.startsWith(stem)) return null;
+    return corrected.slice(0, -1) + token.surface.slice(stem.length);
+  }
+
   /**
    * 2つのトークンがら抜き言葉を構成しているかチェック
    * @param verb 動詞トークン
@@ -239,7 +257,7 @@ export class RaNukiRule implements AdvancedGrammarRule {
     }
 
     // 「れる」で始まる助動詞かチェック
-    if (!auxiliary.surface.startsWith('れ')) {
+    if (verb.end !== auxiliary.start || !auxiliary.surface.startsWith('れ')) {
       return null;
     }
 

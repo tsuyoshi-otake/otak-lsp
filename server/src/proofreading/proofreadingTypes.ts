@@ -88,6 +88,7 @@ export interface PunctuationConfig {
   evenWave: boolean;
   lineStartSpace: boolean;
   spaceAfterQE: boolean;
+  duplicatePunctuation: boolean;
   spaceBeforeCloseBracket: boolean;
   periodBeforeCloseBracket: boolean;
 }

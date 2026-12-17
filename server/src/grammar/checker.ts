@@ -14,7 +14,7 @@ import { isNotEmpty } from '../utils/arrayUtils';
  */
 interface GrammarRule {
   name: string;
-  check(tokens: Token[], index: number): GrammarError | null;
+  check(current: Token, next: Token, previous?: Token): GrammarError | null;
 }
 
 /**
@@ -81,8 +81,11 @@ export class GrammarChecker {
    * @param tokens トークンリスト
    * @param text 対象テキスト（位置変換のために使用）
    * @param precomputedLineStarts 既に算出済みの lineStarts。指定時は再計算しない
+   * @param formattingGaps 画面上で隣接する語の間にある書式の開始・終了位置
    */
-  check(tokens: Token[], text?: string, precomputedLineStarts?: number[]): Diagnostic[] {
+  check(
+    tokens: Token[], text?: string, precomputedLineStarts?: number[], formattingGaps?: ReadonlyMap<number, number>
+  ): Diagnostic[] {
     if (!isNotEmpty(tokens)) {
       return [];
     }
@@ -96,13 +99,22 @@ export class GrammarChecker {
 
     const diagnostics: Diagnostic[] = [];
 
-    for (let i = 0; i < tokens.length; i++) {
+    // 基本ルールの全てに、実際に隣接する語だけを渡す。空白やコードは境界になる。
+    let previous: Token | undefined;
+    for (let i = 0; i + 1 < tokens.length; i++) {
+      const current = tokens[i];
+      const next = tokens[i + 1];
+      if (current.end !== next.start && formattingGaps?.get(current.end) !== next.start) {
+        previous = undefined;
+        continue;
+      }
       for (const rule of this.rules) {
-        const error = rule.check(tokens, i);
+        const error = rule.check(current, next, previous);
         if (error) {
           diagnostics.push(error.toDiagnostic());
         }
       }
+      previous = current;
     }
 
     return diagnostics;
@@ -113,7 +125,8 @@ export class GrammarChecker {
  * トークン範囲からLSP Rangeを作成するヘルパー
  */
 function createTokenRange(checker: GrammarChecker, start: Token, end: Token): Range {
-  const startPos = checker.getLineAndChar(start.start);
+  // 強調記号やリンク先が診断範囲に入らないよう、書式越しなら後の語だけを指す。
+  const startPos = checker.getLineAndChar(start.end === end.start ? start.start : end.start);
   const endPos = checker.getLineAndChar(end.end);
   return { start: startPos, end: endPos };
 }
@@ -130,14 +143,7 @@ class DoubleParticleRule implements GrammarRule {
     this.checker = checker;
   }
 
-  check(tokens: Token[], index: number): GrammarError | null {
-    const current = tokens[index];
-    const next = tokens[index + 1];
-
-    if (!current || !next || current.end !== next.start) {
-      return null;
-    }
-
+  check(current: Token, next: Token): GrammarError | null {
     // 両方が助詞で、同じ表層形の場合
     if (current.isParticle() && next.isParticle() && current.surface === next.surface) {
       const range = createTokenRange(this.checker, current, next);
@@ -166,13 +172,7 @@ class ParticleSequenceRule implements GrammarRule {
     this.checker = checker;
   }
 
-  check(tokens: Token[], index: number): GrammarError | null {
-    const current = tokens[index];
-    const next = tokens[index + 1];
-
-    if (!current || !next || current.end !== next.start) {
-      return null;
-    }
+  check(current: Token, next: Token): GrammarError | null {
 
     // パターン1: 両方が助詞の場合
     if (current.isParticle() && next.isParticle()) {
@@ -263,23 +263,16 @@ class VerbParticleMismatchRule implements GrammarRule {
     this.checker = checker;
   }
 
-  check(tokens: Token[], index: number): GrammarError | null {
-    const current = tokens[index];
-    const next = tokens[index + 1];
-
-    if (!current || !next || current.end !== next.start) {
-      return null;
-    }
+  check(current: Token, next: Token, previous?: Token): GrammarError | null {
 
     // 「を」+ 動詞のパターンをチェック
     if (current.isParticle() && current.surface === 'を' && next.isVerb()) {
       const verb = INTRANSITIVE_VERBS.has(next.baseForm) ? next.baseForm : next.surface;
-      const previous = tokens[index - 1];
-      if (previous?.end === current.start && MOTION_ROUTES.get(verb)?.test(previous.surface)) {
+      if (previous && MOTION_ROUTES.get(verb)?.test(previous.surface)) {
         return null;
       }
       if (INTRANSITIVE_VERBS.has(verb)) {
-        const range = createTokenRange(this.checker, current, next);
+        const range = createTokenRange(this.checker, current, current.end === next.start ? next : current);
         return new GrammarError({
           type: 'verb-particle-mismatch',
           tokens: [current, next],
@@ -322,13 +315,7 @@ class RedundantCopulaRule implements GrammarRule {
     this.checker = checker;
   }
 
-  check(tokens: Token[], index: number): GrammarError | null {
-    const current = tokens[index];
-    const next = tokens[index + 1];
-
-    if (!current || !next || current.end !== next.start) {
-      return null;
-    }
+  check(current: Token, next: Token): GrammarError | null {
 
     // 次のトークンが助動詞でない場合はスキップ
     if (next.pos !== '助動詞') {

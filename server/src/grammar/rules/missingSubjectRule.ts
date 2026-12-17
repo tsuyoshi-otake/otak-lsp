@@ -19,7 +19,7 @@ const FIXED_EXPRESSIONS = [
   /^(?:いつも|平素より)?お世話になって(?:おります|います)。$/,
   /^(?:お疲れ(?:さま|様)です|お待たせしました|お手数をおかけします|以上です)。$/,
   /^(?:承知|了解|失礼)(?:いた)?しました。$/,
-  /^(?:どうぞ|何卒)?よろしくお願い(?:いた|致)?します。$/,
+  /^(?:ご(?:協力|確認|理解|検討)のほど[、，]?)?(?:どうぞ|何卒)?よろしくお願い(?:いた|致)?します。$/,
   /^[\p{L}・]{1,12}と申します。$/u
 ];
 
@@ -33,8 +33,8 @@ export class MissingSubjectRule implements AdvancedGrammarRule {
   /**
    * 主語欠如の可能性があるか判定
    */
-  private shouldReport(sentenceText: string): boolean {
-    const trimmed = sentenceText.trim();
+  private shouldReport(sentence: Sentence): boolean {
+    const trimmed = sentence.text.trim();
     if (!trimmed) {
       return false;
     }
@@ -49,6 +49,11 @@ export class MissingSubjectRule implements AdvancedGrammarRule {
       return false;
     }
     if (trimmed.includes('は') || trimmed.includes('が')) {
+      return false;
+    }
+    // 「犬も猫も好きです」「写真もあります」。副詞の「とても」は含めない。
+    if (sentence.tokens.some((token, i) => token.surface === 'も' && token.pos === '助詞' &&
+        sentence.tokens[i - 1]?.pos === '名詞' && sentence.tokens[i - 1].end === token.start)) {
       return false;
     }
 
@@ -95,7 +100,7 @@ export class MissingSubjectRule implements AdvancedGrammarRule {
     const diagnostics: AdvancedDiagnostic[] = [];
 
     for (const sentence of context.sentences) {
-      if (!this.shouldReport(sentence.text)) {
+      if (!this.shouldReport(sentence)) {
         continue;
       }
 

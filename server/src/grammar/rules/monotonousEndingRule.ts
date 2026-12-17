@@ -64,7 +64,7 @@ export class MonotonousEndingRule implements AdvancedGrammarRule {
    * @param threshold 閾値
    * @returns 検出された単調さのリスト
    */
-  detectMonotonousEndings(sentences: Sentence[], threshold: number): MonotonousEnding[] {
+  detectMonotonousEndings(sentences: Sentence[], threshold: number, documentText = ''): MonotonousEnding[] {
     const results: MonotonousEnding[] = [];
 
     if (sentences.length < threshold) {
@@ -78,7 +78,10 @@ export class MonotonousEndingRule implements AdvancedGrammarRule {
     for (const sentence of sentences) {
       const ending = this.extractEnding(sentence);
 
-      if (ending === currentEnding) {
+      // 通常の折り返しは同じ段落、空行は別の段落として数える。
+      const previous = consecutiveSentences[consecutiveSentences.length - 1];
+      const paragraphBreak = previous && /\n[^\S\n]*\n/.test(documentText.slice(previous.end, sentence.start));
+      if (ending === currentEnding && !paragraphBreak) {
         consecutiveCount++;
         consecutiveSentences.push(sentence);
       } else {
@@ -142,7 +145,7 @@ export class MonotonousEndingRule implements AdvancedGrammarRule {
   check(_tokens: Token[], context: RuleContext): AdvancedDiagnostic[] {
     const diagnostics: AdvancedDiagnostic[] = [];
     const threshold = context.config.monotonousEndingThreshold || 3;
-    const monotonousEndings = this.detectMonotonousEndings(context.sentences, threshold);
+    const monotonousEndings = this.detectMonotonousEndings(context.sentences, threshold, context.documentText);
 
     for (const ending of monotonousEndings) {
       diagnostics.push(new AdvancedDiagnostic({

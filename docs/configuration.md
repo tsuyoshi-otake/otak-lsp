@@ -3,7 +3,7 @@
 
 # 設定リファレンス
 
-otak-lsp v1.0.29 の全設定項目（152件）の完全な一覧です。
+otak-lsp v1.0.30 の全設定項目（153件）の完全な一覧です。
 真実源は `package.json` の `contributes.configuration` です。READMEには代表的な設定のみを掲載しています。
 
 ## Markdown
@@ -159,6 +159,7 @@ otak-lsp v1.0.29 の全設定項目（152件）の完全な一覧です。
 | `otakLsp.proofreading.punctuation.evenDash` | boolean | `true` |  | ダッシュは偶数個を要求 |
 | `otakLsp.proofreading.punctuation.evenWave` | boolean | `true` |  | 波線は偶数個を要求 |
 | `otakLsp.proofreading.punctuation.spaceAfterQE` | boolean | `true` |  | 疑問符/感嘆符後の空白チェック |
+| `otakLsp.proofreading.punctuation.duplicatePunctuation` | boolean | `true` |  | 句点「。」や読点「、」が2つ続く入力ミスの可能性を指摘します。記号だけの引用や3つ以上の繰り返しは除きます。 |
 | `otakLsp.proofreading.punctuation.periodBeforeCloseBracket` | boolean | `true` |  | 括弧内が文のときに句点を付けるチェック |
 | `otakLsp.proofreading.rule.enable` | boolean | `true` |  | ルール辞書によるチェックを有効にする |
 | `otakLsp.proofreading.spell.enable` | boolean | `false` |  | 英語辞書によるスペル検査を有効にする（英小文字3文字以上が対象）。大文字は別の設定で検査できます。技術用語などの未知語も指摘される場合があります。 |

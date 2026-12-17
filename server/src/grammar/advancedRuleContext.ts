@@ -112,13 +112,14 @@ export function maskTableContent(text: string, excludedRanges: ExcludedRange[]):
   return buildMaskedTextByMaskRanges(text, tableRanges, TABLE_PRESERVED_CHARS);
 }
 
-/** 手順の「〜ます。」は動作主が明らかで、箇条書きの各項目は独立している。 */
-function adjustListSentences(
+/** 表や箇条書きの手順「〜ます。」は動作主が明らかで、箇条書きの各項目は独立している。 */
+function adjustStructuredSentences(
   context: RuleContext,
   excludedRanges: ExcludedRange[],
   rule: 'missing-subject' | 'monotonous-ending'
 ): Sentence[] {
-  const markers = excludedRanges.filter(r => r.type === 'list-marker');
+  const markers = excludedRanges.filter(r =>
+    r.type === 'list-marker' || (rule === 'missing-subject' && r.type === 'table'));
   if (!markers.length) return context.sentences;
 
   const sentences: Sentence[] = [];
@@ -126,9 +127,9 @@ function adjustListSentences(
   let lineEnd = -1;
   let previousItem = -1;
   for (const sentence of context.sentences) {
-    while (markerIndex < markers.length && markers[markerIndex].end <= sentence.start) {
+    while (markerIndex < markers.length && markers[markerIndex].start <= sentence.start) {
       const marker = markers[markerIndex++];
-      lineEnd = context.documentText.indexOf('\n', marker.end);
+      lineEnd = marker.type === 'table' ? marker.end : context.documentText.indexOf('\n', marker.end);
       if (lineEnd < 0) lineEnd = context.documentText.length;
     }
     const item = sentence.start < lineEnd ? markerIndex : -1;
@@ -365,7 +366,7 @@ export function buildRuleContextForRule(
   }
 
   if ((rule.name === 'monotonous-ending' || rule.name === 'missing-subject') && excludedRanges) {
-    const sentences = adjustListSentences(baseContext, excludedRanges, rule.name);
+    const sentences = adjustStructuredSentences(baseContext, excludedRanges, rule.name);
     return {
       ...baseContext,
       sentences: rule.name === 'monotonous-ending'

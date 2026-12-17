@@ -115,6 +115,7 @@ export function findEmphasisMarkers(text: string, existingRanges: ExcludedRange[
   for (const line of lines) {
     const listMarkerMatch = line.match(/^(\s*(?:>\s*)*)(\s*\*\s)/);
     const listMarkerEnd = listMarkerMatch ? listMarkerMatch[1].length + listMarkerMatch[2].length : 0;
+    const openings = new Map<string, ExcludedRange>();
 
     let i = 0;
     while (i < line.length) {
@@ -167,13 +168,24 @@ export function findEmphasisMarkers(text: string, existingRanges: ExcludedRange[
       const absEnd = position + runEnd;
 
       if (!isOverlappingAny(absStart, absEnd)) {
-        ranges.push({
+        const range: ExcludedRange = {
           start: absStart,
           end: absEnd,
           type: 'emphasis-marker',
           content: text.substring(absStart, absEnd),
           reason: '強調マーカー検出'
-        });
+        };
+        ranges.push(range);
+        // 単独の記号、取り消し線、未完成の強調は前後の語を連結しない。
+        if (marker === '~' || runLength > 3 || isEscapedAt(text, absStart)) continue;
+        const opening = openings.get(range.content);
+        if (opening && !isWhitespace(prev)) {
+          opening.formattingEnd = opening.end;
+          range.formattingEnd = range.end;
+          openings.delete(range.content);
+        } else if (!isWhitespace(next)) {
+          openings.set(range.content, range);
+        }
       }
     }
 
@@ -181,6 +193,18 @@ export function findEmphasisMarkers(text: string, existingRanges: ExcludedRange[
   }
 
   return ranges;
+}
+
+/** 開始位置順の除外範囲から、入れ子の書式も含めて隣接するマーカーをまとめる。 */
+export function collectFormattingGaps(ranges: readonly ExcludedRange[]): ReadonlyMap<number, number> {
+  const gaps = new Map<number, number>();
+  for (let i = ranges.length - 1; i >= 0; i--) {
+    const { start, formattingEnd } = ranges[i];
+    if (formattingEnd !== undefined) {
+      gaps.set(start, gaps.get(formattingEnd) ?? formattingEnd);
+    }
+  }
+  return gaps;
 }
 
 /**
@@ -202,7 +226,7 @@ export function findLinkMarkers(text: string, existingRanges: ExcludedRange[]): 
     return isOverlapping(start, end, skipRanges) || isOverlapping(start, end, ranges);
   };
 
-  const addMarker = (start: number, end: number, reason: string): void => {
+  const addMarker = (start: number, end: number, reason: string, formattingEnd?: number): void => {
     if (start >= end) return;
     if (start < 0 || end > text.length) return;
     if (isOverlappingAny(start, end)) return;
@@ -211,7 +235,8 @@ export function findLinkMarkers(text: string, existingRanges: ExcludedRange[]): 
       end,
       type: 'link-marker',
       content: text.substring(start, end),
-      reason
+      reason,
+      formattingEnd
     });
   };
 
@@ -239,8 +264,13 @@ export function findLinkMarkers(text: string, existingRanges: ExcludedRange[]): 
     }
 
     const openingBracket = findOpeningBracketBefore(i);
+    const contentStart = i + 2;
+    const closingParen = findClosingParenForMarkdownLink(text, contentStart);
+    const inline = openingBracket !== null && closingParen >= 0 &&
+      !/[\r\n]/.test(text.slice(contentStart, closingParen)) && text[openingBracket - 1] !== '!';
     if (openingBracket !== null) {
-      addMarker(openingBracket, openingBracket + 1, 'マークダウンリンク開始マーカー検出');
+      addMarker(openingBracket, openingBracket + 1, 'マークダウンリンク開始マーカー検出',
+        inline ? openingBracket + 1 : undefined);
       // 画像リンク `![` の `!` もマーカーとして除外
       if (openingBracket - 1 >= 0 && text[openingBracket - 1] === '!' && !isEscapedAt(text, openingBracket - 1)) {
         addMarker(openingBracket - 1, openingBracket, 'マークダウン画像マーカー検出');
@@ -248,10 +278,8 @@ export function findLinkMarkers(text: string, existingRanges: ExcludedRange[]): 
     }
 
     // kuromoji が `](` を 1 トークン化するケースがあるため、まとめて除外する
-    addMarker(i, i + 2, 'マークダウンリンク区切りマーカー検出');
+    addMarker(i, i + 2, 'マークダウンリンク区切りマーカー検出', inline ? closingParen + 1 : undefined);
 
-    const contentStart = i + 2;
-    const closingParen = findClosingParenForMarkdownLink(text, contentStart);
     if (closingParen === -1) {
       continue;
     }

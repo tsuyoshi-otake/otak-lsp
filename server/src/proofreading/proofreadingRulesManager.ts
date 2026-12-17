@@ -20,6 +20,7 @@ import { checkCharTypeRunLength } from './rules/charTypeRunLengthRule';
 import { checkPunctuationEvenCount } from './rules/punctuationEvenCountRule';
 import { checkSpaceAfterQuestionExclamation } from './rules/spaceAfterQuestionExclamationRule';
 import { checkPeriodBeforeCloseBracket } from './rules/periodBeforeCloseBracketRule';
+import { checkDuplicatePunctuation } from './rules/duplicatePunctuationRule';
 import { checkBracketDepth } from './rules/bracketDepthRule';
 import { checkPrivateUseCharacters } from './rules/privateUseCharacterRule';
 
@@ -100,6 +101,9 @@ export class ProofreadingRulesManager {
 
       if (categories.punctuation.spaceAfterQE) {
         diagnostics.push(...checkSpaceAfterQuestionExclamation(nonTypoContext, markdownRanges));
+      }
+      if (categories.punctuation.duplicatePunctuation) {
+        diagnostics.push(...checkDuplicatePunctuation(nonTypoContext));
       }
       if (categories.punctuation.periodBeforeCloseBracket) {
         diagnostics.push(...checkPeriodBeforeCloseBracket(nonTypoContext));

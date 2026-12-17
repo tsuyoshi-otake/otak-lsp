@@ -35,6 +35,48 @@ async function open(name) {
   return vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
 }
 
+// 途中の行を実際に編集し、後続行の診断が移動した時点で同じ版の高度診断も確認する。
+async function editLongDocument(name, fixture, anchor, mistake, correction) {
+  const editor = await open(name);
+  const doc = editor.document;
+  const text = fs.readFileSync(path.join(__dirname, 'fixtures', fixture), 'utf8').trimEnd();
+  const control = '\n\n昨日、買いました。\n私はは写真を保存した。';
+  assert(await editor.edit(builder => {
+    builder.replace(new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), text + control);
+  }));
+  const lastError = () => [doc.lineCount - 1, 1, 'はは'];
+  const initial = await waitForDiagnostics(doc, [lastError()], true);
+  const line = doc.positionAt(doc.getText().indexOf(anchor)).line;
+  assert(line > 0 && line < doc.lineCount - 1);
+  const checkProse = diagnostics => {
+    for (const code of ['particle-repetition', 'period-before-close-bracket', 'quotation-style-mix', 'verb-particle-mismatch']) {
+      assert(!diagnostics.some(d => d.code === code), fixture + ' ' + code);
+    }
+    assert.deepEqual(diagnostics.filter(d => d.code === 'missing-subject').map(d => d.range.start.line), [doc.lineCount - 2]);
+  };
+  checkProse(initial);
+  assert(!initial.some(d => d.code === 'ra-nuki'));
+  const start = new vscode.Position(line, 0);
+  editor.selection = new vscode.Selection(start, start);
+  await vscode.commands.executeCommand('type', { text: mistake + '\n' });
+  assert.equal(doc.lineAt(line).text, mistake);
+  const duplicate = doc.languageId === 'markdown'
+    ? [line, '😀私は**'.length, 'は'] : [line, '😀私'.length, 'はは'];
+  const updated = await waitForDiagnostics(doc, [duplicate, lastError()], true);
+  assert.deepEqual(updated.filter(d => d.code === 'ra-nuki').map(d => doc.getText(d.range)), ['見れ', '来れ']);
+  const punctuation = updated.filter(d => d.code === 'duplicate-punctuation');
+  assert.deepEqual(punctuation.map(d => d.range.start.character), [mistake.length - 1]);
+  editor.selection = new vscode.Selection(start, doc.lineAt(line).rangeIncludingLineBreak.end);
+  await vscode.commands.executeCommand('type', { text: correction + '\n\n' });
+  assert(await doc.save());
+  await vscode.commands.executeCommand('otakLsp.analyzeCurrentFile');
+  const fixed = await waitForDiagnostics(doc, [lastError()], true);
+  checkProse(fixed);
+  assert(!fixed.some(d => d.code === 'ra-nuki' || d.code === 'duplicate-punctuation'));
+  assert.equal(doc.lineAt(line).text, correction);
+  return text.length;
+}
+
 exports.run = async () => {
   const extension = vscode.extensions.getExtension('odangoo.otak-lsp');
   const report = { vscode: vscode.version, passed: false };
@@ -90,6 +132,10 @@ exports.run = async () => {
     assert.equal(doc.lineAt(control).text, markdown[8]);
     await vscode.commands.executeCommand('otakLsp.analyzeCurrentFile');
     await waitForDiagnostics(doc, [[control, 1, 'はは']]);
+    report.plaintext = await editLongDocument('sample.txt', 'report.txt', '参加者には、',
+      '😀私はは写真が見れます。明日も来れます。。', '😀私は写真が見られます。明日も来られます。');
+    report.markdown = await editLongDocument('sample.md', 'guide.md', '## 説明文の編集',
+      '😀私は**は**写真が見れます。明日も来れます。。', '😀私は**写真**が見られます。明日も来られます。');
     report.passed = true;
   } catch (error) {
     report.error = error.stack;
