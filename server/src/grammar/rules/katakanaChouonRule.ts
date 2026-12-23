@@ -6,7 +6,7 @@
  * 要件: 15.1, 15.2, 15.3
  */
 
-import { Token } from '../../../../shared/src/types';
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -208,6 +208,36 @@ export class KatakanaChouonRule implements AdvancedGrammarRule {
     const diagnostics: AdvancedDiagnostic[] = [];
     const variants = this.detectVariants(context.documentText);
 
+    // 語中の全角ハイフンと長音符の取り違え。同じ語の通常表記が併存するときだけ促す。
+    const text = context.documentText;
+    // 長音の有無を両方許す業界用語には、同一文書に両表記が現れた場合のみ統一を提案する。
+    const forms = new Set(text.match(/[ァ-ヺー]{3,}/gu));
+    for (const match of text.matchAll(/[ァ-ヺー]{3,}/gu)) {
+      if (!match[0].endsWith('ー') && !CHOUON_VARIANTS.has(match[0]) && !EXCEPTIONS.has(match[0]) &&
+          forms.has(match[0] + 'ー')) {
+        diagnostics.push(new AdvancedDiagnostic({
+          range: {
+            start: { line: 0, character: match.index! },
+            end: { line: 0, character: match.index! + match[0].length }
+          },
+          message: '同じ語の末尾に長音符のある表記も使われています。統一するか確認してください。',
+          severity: DiagnosticSeverity.Information,
+          code: 'katakana-chouon',
+          ruleName: this.name,
+          suggestions: [match[0] + 'ー']
+        }));
+      }
+    }
+    if (text.includes('－')) {
+      const forms = new Set<string>();
+      for (const match of text.matchAll(/(?=([ァ-ヴー]{2}ー[ァ-ヴ]))/gu)) forms.add(match[1]);
+      for (const match of text.matchAll(/([ァ-ヴー]{2})－(?=[ァ-ヴ])/gu)) {
+        const index = match.index! + match[1].length;
+        if (forms.has(match[1] + 'ー' + text[index + 1])) {
+          variants.push({ variant: '－', standard: 'ー', index });
+        }
+      }
+    }
     for (const item of variants) {
       diagnostics.push(new AdvancedDiagnostic({
         range: {

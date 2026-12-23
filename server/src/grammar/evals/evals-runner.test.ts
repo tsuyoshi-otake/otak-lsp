@@ -105,8 +105,8 @@ describe('EvalsRunner', () => {
     });
 
     it('期待するルールに一致しない診断をmatchedRuleと表示しない', async () => {
-      const result = await runner.evaluateExample('正常な文章です。', 'kanji-opening', false);
-      expect(result.diagnostics.some(d => d.code === 'missing-subject')).toBe(true);
+      const result = await runner.evaluateExample('私はは学生です。', 'kanji-opening', false);
+      expect(result.diagnostics.some(d => d.code === 'double-particle')).toBe(true);
       expect(result.detected).toBe(true);
       expect(result.matchedRule).toBeUndefined();
     });
@@ -280,8 +280,8 @@ describe('EvalsRunner', () => {
     });
 
     // さ入れ表現を含むカテゴリの総数を確認
-    it('should have 72 total categories', async () => {
-      expect(NG_EXAMPLE_CATEGORIES.length).toBe(72);
+    it('should have 75 total categories', async () => {
+      expect(NG_EXAMPLE_CATEGORIES.length).toBe(75);
     });
 
     // 全カテゴリが実装済み（IMPLEMENTED）であることを確認

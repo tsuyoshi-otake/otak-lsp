@@ -7,6 +7,7 @@
 
 import { OkuriganaVariantRule } from './okuriganaVariantRule';
 import { RuleContext, Sentence, DEFAULT_ADVANCED_RULES_CONFIG } from '../../../../shared/src/advancedTypes';
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 
 describe('OkuriganaVariantRule', () => {
   let rule: OkuriganaVariantRule;
@@ -15,10 +16,19 @@ describe('OkuriganaVariantRule', () => {
     rule = new OkuriganaVariantRule();
   });
 
-  const createContext = (text: string): RuleContext => ({
+  const createContext = (
+    text: string,
+    proofreadingOkuriganaMode?: RuleContext['config']['proofreadingOkuriganaMode']
+  ): RuleContext => ({
     documentText: text,
     sentences: [new Sentence({ text, tokens: [], start: 0, end: text.length })],
-    config: DEFAULT_ADVANCED_RULES_CONFIG
+    config: { ...DEFAULT_ADVANCED_RULES_CONFIG, proofreadingOkuriganaMode }
+  });
+
+  const createToken = (surface: string, pos: string, start: number, baseForm = surface): Token => new Token({
+    surface, pos, baseForm, start, end: start + surface.length,
+    posDetail1: '*', posDetail2: '*', posDetail3: '*',
+    conjugation: '*', conjugationForm: '*', reading: '*', pronunciation: '*'
   });
 
   describe('Basic functionality', () => {
@@ -150,6 +160,214 @@ describe('OkuriganaVariantRule', () => {
       const diagnostics = rule.check([], context);
 
       expect(diagnostics.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('重複する候補で長い表記を採用し、後続の候補も残す', () => {
+      expect(rule.detectVariants('届出る。届出。')).toEqual([
+        { variant: '届出る', standard: '届け出る', index: 0 },
+        { variant: '届出', standard: '届け出', index: 4 }
+      ]);
+    });
+  });
+
+  describe('送り仮名の表記方針', () => {
+    it('公用文（解説・広報）では対象の送り仮名を両方許容し、他の許容形への情報診断は残す', () => {
+      const text = '申込み・申し込み・取扱い・取り扱い・売上げ・贈物・買物・届出・行なう';
+      const diagnostics = rule.check([], createContext(text, 'public-text'));
+      expect(diagnostics.map(({ suggestions, severity }) => ({ suggestions, severity }))).toEqual([
+        { suggestions: ['「行う」に変更する'], severity: DiagnosticSeverity.Information }
+      ]);
+    });
+
+    it.each(['custom', undefined] as const)('汎用方針（%s）では省略形を許容と説明して統一候補を示す', mode => {
+      const text = '申込み・申し込み・取扱い・取り扱い';
+      const diagnostics = rule.check([], createContext(text, mode));
+      expect(diagnostics.map(d => d.suggestions)).toEqual([
+        ['「申し込み」に変更する'], ['「取り扱い」に変更する']
+      ]);
+      for (const diagnostic of diagnostics) {
+        expect(diagnostic.severity).toBe(DiagnosticSeverity.Information);
+        expect(diagnostic.message).toContain('許容');
+      }
+    });
+
+    it.each([
+      ['申し込み', '申込み', '申し込む'],
+      ['取り扱い', '取扱い', '取り扱う'],
+      ['届け出', '届出', '届け出る'],
+      ['問い合わせ', '問合せ', '問い合わせる'],
+      ['締め切り', '締切り', '締め切る'],
+      ['切り替え', '切替え', '切り替える'],
+      ['取り消し', '取消し', '取り消す'],
+      ['引き換え', '引換え', '引き換える'],
+      ['引き継ぎ', '引継ぎ', '引き継ぐ'],
+      ['呼び出し', '呼出し', '呼び出す'],
+    ])(
+      '告示・通知では名詞「%s」だけに省略形「%s」を提案する', (full, shortened, verb) => {
+        const text = `😀${full}。${shortened}。${full}ます。`;
+        const nounStart = text.indexOf(full);
+        const tokens = [
+          createToken(full, '名詞', nounStart),
+          createToken(shortened, '名詞', text.indexOf(shortened)),
+          createToken(full, '動詞', text.lastIndexOf(full), verb)
+        ];
+        const diagnostics = rule.check(tokens, createContext(text, 'public-text-honkoku'));
+        expect(diagnostics).toHaveLength(1);
+        expect(diagnostics[0]).toMatchObject({
+          severity: DiagnosticSeverity.Information,
+          suggestions: [`「${shortened}」に変更する`],
+          range: {
+            start: { line: 0, character: nounStart },
+            end: { line: 0, character: nounStart + full.length }
+          }
+        });
+      }
+    );
+
+    it.each([
+      ['預かり金', '預り金'],
+      ['入れ替え', '入替え'],
+      ['受け入れ', '受入れ'],
+      ['打ち合わせ', '打合せ'],
+      ['売れ行き', '売行き'],
+      ['書き換え', '書換え'],
+      ['期限付き', '期限付'],
+      ['切り替え', '切替え'],
+      ['組み合わせ', '組合せ'],
+      ['差し押さえ', '差押え'],
+      ['差し戻し', '差戻し'],
+      ['締め切り', '締切り'],
+      ['仕分け', '仕分'],
+      ['座り込み', '座込み'],
+      ['手続き', '手続'],
+      ['問い合わせ', '問合せ'],
+      ['取り消し', '取消し'],
+      ['取り締まり', '取締り'],
+      ['払い戻し', '払戻し'],
+      ['引き換え', '引換え'],
+      ['引き継ぎ', '引継ぎ'],
+      ['歩留まり', '歩留り'],
+      ['見積もり', '見積り'],
+      ['申し出', '申出'],
+      ['雇い主', '雇主'],
+      ['割り戻し', '割戻し'],
+    ])('「%s」から「%s」への追加候補は告示・通知の設定だけで示す', (full, shortened) => {
+      const text = `${full}・${shortened}`;
+      const tokens = [createToken(full, '名詞', 0), createToken(shortened, '名詞', full.length + 1)];
+      const diagnostics = rule.check(tokens, createContext(text, 'public-text-honkoku'));
+      expect(diagnostics.map(d => d.suggestions)).toEqual([[`「${shortened}」に変更する`]]);
+      expect(rule.check(tokens, createContext(text, 'public-text'))).toEqual([]);
+      expect(rule.check(tokens, createContext(text, 'custom'))).toEqual([]);
+      expect(rule.check(tokens, createContext(text))).toEqual([]);
+    });
+
+    it('告示・通知の提案は名詞トークン全体が対象の表記と一致するときだけ出す', () => {
+      const text = '申し込み書・取り扱い';
+      const tokens = [createToken('申し込み書', '名詞', 0)];
+      expect(rule.check(tokens, createContext(text, 'public-text-honkoku'))).toEqual([]);
+    });
+
+    it('表にない名詞や固有名詞に送り仮名を省いた表記を提案しない', () => {
+      const text = '受け取り・引き換え';
+      const name = createToken('引き換え', '名詞', text.indexOf('引き換え'));
+      name.posDetail1 = '固有名詞';
+      const tokens = [createToken('受け取り', '名詞', 0), name];
+      expect(rule.check(tokens, createContext(text, 'public-text-honkoku'))).toEqual([]);
+    });
+
+    it.each([
+      { parts: ['打ち合わせ', '会'], firstPos: '名詞', shortened: '打合せ会' },
+      { parts: ['申し合わせ', '事項'], firstPos: '名詞', shortened: '申合せ事項' },
+      { parts: ['魚釣り', '用具'], firstPos: '名詞', shortened: '魚釣用具' },
+      { parts: ['払い', '渡し', '済み'], firstPos: '動詞', shortened: '払渡済み' },
+    ])('形態素が分割されても複合名詞全体に「$shortened」を提案する', ({ parts, firstPos, shortened }) => {
+      const full = parts.join('');
+      const text = `😀${full}`;
+      const start = text.indexOf(full);
+      let offset = start;
+      const tokens = parts.map((surface, i) => {
+        const token = createToken(surface, i === 0 ? firstPos : '名詞', offset);
+        offset = token.end;
+        return token;
+      });
+      const diagnostics = rule.check(tokens, createContext(text, 'public-text-honkoku'));
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]).toMatchObject({
+        suggestions: [`「${shortened}」に変更する`],
+        range: { start: { line: 0, character: start }, end: { line: 0, character: text.length } }
+      });
+    });
+
+    it.each([
+      { parts: ['売り払い'], particle: 'を', tail: '確認する。', shortened: '売払い' },
+      { parts: ['買い', '受け'], particle: 'の', tail: '条件を確認する。', shortened: '買受け' },
+      { parts: ['買い換え'], particle: 'が', tail: '必要です。', shortened: '買換え' },
+      { parts: ['読み', '替え'], particle: 'を', tail: '認める。', shortened: '読替え' },
+    ])('末尾を動詞と解析しても名詞用法に「$shortened」を提案する', ({ parts, particle, tail, shortened }) => {
+      const full = parts.join('');
+      const text = `😀${full}${particle}${tail}`;
+      const start = text.indexOf(full);
+      let offset = start;
+      const tokens = parts.map(surface => {
+        const token = createToken(surface, '動詞', offset);
+        offset = token.end;
+        return token;
+      });
+      tokens.push(createToken(particle, '助詞', offset));
+      const diagnostics = rule.check(tokens, createContext(text, 'public-text-honkoku'));
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]).toMatchObject({
+        suggestions: [`「${shortened}」に変更する`],
+        range: { start: { line: 0, character: start }, end: { line: 0, character: offset } }
+      });
+    });
+
+    it.each([
+      { tail: 'ました。', surface: 'まし', pos: '助動詞', gap: 0 },
+      { tail: 'に行く。', surface: 'に', pos: '助詞', gap: 0 },
+      { tail: '、支払う。', surface: '、', pos: '記号', gap: 0 },
+      { tail: '　を確認する。', surface: 'を', pos: '助詞', gap: 1 },
+    ])('動詞に続く「$tail」を名詞用法の根拠にしない', ({ tail, surface, pos, gap }) => {
+      const full = '引き換え';
+      const text = full + tail;
+      const tokens = [createToken(full, '動詞', 0, '引き換える'), createToken(surface, pos, full.length + gap)];
+      expect(rule.check(tokens, createContext(text, 'public-text-honkoku'))).toEqual([]);
+    });
+
+    it.each([
+      { word: '譲り渡し', base: '譲り渡す', particle: 'は', following: '承認', expected: '譲渡し' },
+      { word: '読み替え', base: '読み替える', particle: 'も', following: '対象', expected: '読替え' }
+    ])('「$word$particle」を名詞の用法と認める', ({ word, base, particle, following, expected }) => {
+      const text = `📄${word}${particle}${following}の後になる。`;
+      const start = text.indexOf(word);
+      const verb = createToken(word, '動詞', start, base);
+      const topic = createToken(particle, '助詞', verb.end);
+      const head = createToken(following, '名詞', topic.end);
+      expect(rule.check([verb, topic, head], createContext(text, 'public-text-honkoku'))).toMatchObject([{
+        range: { start: { line: 0, character: start }, end: { line: 0, character: verb.end } },
+        suggestions: [`「${expected}」に変更する`]
+      }]);
+    });
+
+    it.each(['は', 'も'])('動詞の連用形を取り立てる「%s」には省略形を提案しない', (particle) => {
+      const prefix = '譲り渡し';
+      const text = `${prefix}${particle}する。`;
+      const verb = createToken(prefix, '動詞', 0, '譲り渡す');
+      const topic = createToken(particle, '助詞', verb.end);
+      const head = createToken('する', '動詞', topic.end);
+      expect(rule.check([verb, topic, head], createContext(text, 'public-text-honkoku'))).toEqual([]);
+    });
+
+    it('空白を挟む別々の語や動詞の連用形を複合名詞として扱わない', () => {
+      const text = '魚釣り 用具。払い渡しました。';
+      const tokens = [
+        createToken('魚釣り', '名詞', 0),
+        createToken('用具', '名詞', text.indexOf('用具')),
+        createToken('払い', '動詞', text.indexOf('払い'), '払う'),
+        createToken('渡し', '動詞', text.indexOf('渡し'), '渡す'),
+        createToken('まし', '助動詞', text.indexOf('まし'), 'ます')
+      ];
+      expect(rule.check(tokens, createContext(text, 'public-text-honkoku'))).toEqual([]);
     });
   });
 

@@ -45,6 +45,7 @@ const KANJI_NUMERAL_PATTERN = /[〇零一壱二弐三参四五六七八九十百
  * アラビア数字のパターン
  */
 const ARABIC_NUMERAL_PATTERN = /[0-9０-９]+/g;
+const ATTACHED_PLACE_VALUE = /^(?:[十百千][万億]?|[万億])$/;
 
 /**
  * 数字表記混在バリデーター
@@ -75,6 +76,10 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
     let match: RegExpExecArray | null;
     const kanjiPattern = new RegExp(KANJI_NUMERAL_PATTERN.source, 'g');
     while ((match = kanjiPattern.exec(text)) !== null) {
+      // 「30万」「２億」「5百万」では、算用数字に続く位取りを独立した数字とみなさない。
+      const preceding = text[match.index - 1] ?? '';
+      if (/[0-9０-９]/.test(preceding) && ATTACHED_PLACE_VALUE.test(match[0])) continue;
+
       const token = tokensByStart.get(match.index);
       // 一文字は数詞として独立したトークンだけを対象にする。
       // 慣用表記、複合語の接頭辞、住所の丁目と「第」に続く序数は除外する。
@@ -176,7 +181,9 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
     if (dominantIsKanji) {
       // アラビア数字を警告
       for (const num of arabic) {
-        const suggestion = this.arabicToKanji(num.value);
+        const following = context.documentText[num.index + num.value.length] ?? '';
+        // 位取りが続くときは「30万」→「三〇万」のような桁数字の候補を出さない。
+        const suggestion = ATTACHED_PLACE_VALUE.test(following) ? null : this.arabicToKanji(num.value);
         diagnostics.push(new AdvancedDiagnostic({
           range: {
             start: { line: 0, character: num.index },

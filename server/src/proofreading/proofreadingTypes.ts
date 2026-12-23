@@ -5,6 +5,7 @@
 
 export interface TypoCheckConfig {
   enable: boolean;
+  wordUsage: boolean;
   checkInBrackets: boolean;
   raNuki: boolean;
   saIre: boolean;
@@ -34,6 +35,7 @@ export interface TermJournalistConfig {
 export interface ExpressionConfig {
   enable: boolean;
   styleConsistency: boolean;
+  preferPolite: boolean;
   redundant: boolean;
   particleRepetition: boolean;
   doubleNegation: boolean;

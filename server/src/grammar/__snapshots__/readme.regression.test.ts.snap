@@ -8,11 +8,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 18,
-        "line": 278,
+        "line": 246,
       },
       "start": {
         "character": 15,
-        "line": 278,
+        "line": 246,
       },
     },
   },
@@ -22,39 +22,53 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 35,
-        "line": 279,
+        "line": 247,
       },
       "start": {
         "character": 31,
-        "line": 279,
+        "line": 247,
       },
     },
   },
   {
     "code": "bullet-style-mix",
-    "message": "箇条書き記号が混在しています。・（1箇所）と-（35箇所）と*（1箇所）が使用されています。どれかに統一してください。 文書全体では「hyphen」が支配的です。",
+    "message": "箇条書き記号が混在しています。・（2箇所）と-（9箇所）と*（1箇所）が使用されています。どれかに統一してください。 文書全体では「hyphen」が支配的です。",
     "range": {
       "end": {
         "character": 22,
-        "line": 299,
+        "line": 267,
       },
       "start": {
         "character": 21,
-        "line": 299,
+        "line": 267,
       },
     },
   },
   {
     "code": "bullet-style-mix",
-    "message": "箇条書き記号が混在しています。・（1箇所）と-（35箇所）と*（1箇所）が使用されています。どれかに統一してください。 文書全体では「hyphen」が支配的です。",
+    "message": "箇条書き記号が混在しています。・（2箇所）と-（9箇所）と*（1箇所）が使用されています。どれかに統一してください。 文書全体では「hyphen」が支配的です。",
     "range": {
       "end": {
         "character": 33,
-        "line": 299,
+        "line": 267,
       },
       "start": {
         "character": 32,
-        "line": 299,
+        "line": 267,
+      },
+    },
+  },
+  {
+    "code": "bullet-style-mix",
+    "message": "箇条書き記号が混在しています。・（2箇所）と-（9箇所）と*（1箇所）が使用されています。どれかに統一してください。 文書全体では「hyphen」が支配的です。",
+    "range": {
+      "end": {
+        "character": 21,
+        "line": 288,
+      },
+      "start": {
+        "character": 20,
+        "line": 288,
       },
     },
   },
@@ -64,81 +78,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 29,
-        "line": 306,
+        "line": 274,
       },
       "start": {
         "character": 26,
-        "line": 306,
-      },
-    },
-  },
-  {
-    "code": "comma-count",
-    "message": "1文中に読点が8個使用されています（閾値: 4個）。文を分割することを検討してください。",
-    "range": {
-      "end": {
-        "character": 88,
-        "line": 25,
-      },
-      "start": {
-        "character": 0,
-        "line": 25,
-      },
-    },
-  },
-  {
-    "code": "comma-count",
-    "message": "1文中に読点が6個使用されています（閾値: 4個）。文を分割することを検討してください。",
-    "range": {
-      "end": {
-        "character": 66,
-        "line": 46,
-      },
-      "start": {
-        "character": 2,
-        "line": 46,
-      },
-    },
-  },
-  {
-    "code": "comma-count",
-    "message": "1文中に読点が5個使用されています（閾値: 4個）。文を分割することを検討してください。",
-    "range": {
-      "end": {
-        "character": 68,
-        "line": 47,
-      },
-      "start": {
-        "character": 2,
-        "line": 47,
-      },
-    },
-  },
-  {
-    "code": "comma-count",
-    "message": "1文中に読点が8個使用されています（閾値: 4個）。文を分割することを検討してください。",
-    "range": {
-      "end": {
-        "character": 65,
-        "line": 48,
-      },
-      "start": {
-        "character": 2,
-        "line": 48,
-      },
-    },
-  },
-  {
-    "code": "comma-count",
-    "message": "1文中に読点が6個使用されています（閾値: 4個）。文を分割することを検討してください。",
-    "range": {
-      "end": {
-        "character": 76,
-        "line": 50,
-      },
-      "start": {
-        "character": 2,
-        "line": 50,
+        "line": 274,
       },
     },
   },
@@ -148,25 +92,25 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 43,
-        "line": 293,
+        "line": 261,
       },
       "start": {
         "character": 33,
-        "line": 293,
+        "line": 261,
       },
     },
   },
   {
     "code": "emphasis-style-mix",
-    "message": "強調記号のスタイルが混在しています。**（46箇所）と__（1箇所）が使用されています。どちらかに統一してください。 文書全体では「asterisk」が支配的です。",
+    "message": "強調記号のスタイルが混在しています。**（15箇所）と__（1箇所）が使用されています。どちらかに統一してください。 文書全体では「asterisk」が支配的です。",
     "range": {
       "end": {
         "character": 27,
-        "line": 300,
+        "line": 268,
       },
       "start": {
         "character": 26,
-        "line": 300,
+        "line": 268,
       },
     },
   },
@@ -176,25 +120,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 24,
-        "line": 288,
+        "line": 256,
       },
       "start": {
         "character": 16,
-        "line": 288,
-      },
-    },
-  },
-  {
-    "code": "heading-level-skip",
-    "message": "見出しレベルが飛んでいます。h2の次にh4が使用されています。h3を使用してください。",
-    "range": {
-      "end": {
-        "character": 4,
-        "line": 148,
-      },
-      "start": {
-        "character": 0,
-        "line": 148,
+        "line": 256,
       },
     },
   },
@@ -204,193 +134,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 31,
-        "line": 304,
+        "line": 272,
       },
       "start": {
         "character": 28,
-        "line": 304,
-      },
-    },
-  },
-  {
-    "code": "jouyou-kanji",
-    "message": "「梱」は常用漢字表にありません。ひらがな表記への書き換えを検討してください。（根拠: 常用漢字表 平成22年内閣告示第2号）",
-    "range": {
-      "end": {
-        "character": 41,
-        "line": 55,
-      },
-      "start": {
-        "character": 40,
-        "line": 55,
-      },
-    },
-  },
-  {
-    "code": "jouyou-kanji",
-    "message": "「梱」は常用漢字表にありません。ひらがな表記への書き換えを検討してください。（根拠: 常用漢字表 平成22年内閣告示第2号）",
-    "range": {
-      "end": {
-        "character": 7,
-        "line": 191,
-      },
-      "start": {
-        "character": 6,
-        "line": 191,
-      },
-    },
-  },
-  {
-    "code": "jouyou-kanji",
-    "message": "「梱」は常用漢字表にありません。ひらがな表記への書き換えを検討してください。（根拠: 常用漢字表 平成22年内閣告示第2号）",
-    "range": {
-      "end": {
-        "character": 33,
-        "line": 195,
-      },
-      "start": {
-        "character": 32,
-        "line": 195,
-      },
-    },
-  },
-  {
-    "code": "kanji-opening",
-    "message": "漢字「及び」はひらがな「および」で表記することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 22,
-        "line": 49,
-      },
-      "start": {
-        "character": 20,
-        "line": 49,
-      },
-    },
-  },
-  {
-    "code": "kanji-opening",
-    "message": "漢字「並びに」はひらがな「ならびに」で表記することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 26,
-        "line": 49,
-      },
-      "start": {
-        "character": 23,
-        "line": 49,
-      },
-    },
-  },
-  {
-    "code": "kanji-opening",
-    "message": "漢字「又は」はひらがな「または」で表記することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 30,
-        "line": 49,
-      },
-      "start": {
-        "character": 28,
-        "line": 49,
-      },
-    },
-  },
-  {
-    "code": "kanji-opening",
-    "message": "漢字「若しくは」はひらがな「もしくは」で表記することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 35,
-        "line": 49,
-      },
-      "start": {
-        "character": 31,
-        "line": 49,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「カテゴリ」は「カテゴリー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 56,
-        "line": 48,
-      },
-      "start": {
-        "character": 52,
-        "line": 48,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「リーダ」は「リーダー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 26,
-        "line": 113,
-      },
-      "start": {
-        "character": 23,
-        "line": 113,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「カテゴリ」は「カテゴリー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 13,
-        "line": 148,
-      },
-      "start": {
-        "character": 9,
-        "line": 148,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「カテゴリ」は「カテゴリー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 43,
-        "line": 150,
-      },
-      "start": {
-        "character": 39,
-        "line": 150,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「サーバ」は「サーバー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 30,
-        "line": 157,
-      },
-      "start": {
-        "character": 27,
-        "line": 157,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「ブラウザ」は「ブラウザー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 33,
-        "line": 158,
-      },
-      "start": {
-        "character": 29,
-        "line": 158,
+        "line": 272,
       },
     },
   },
@@ -400,11 +148,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 21,
-        "line": 168,
+        "line": 125,
       },
       "start": {
         "character": 15,
-        "line": 168,
+        "line": 125,
       },
     },
   },
@@ -414,53 +162,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 24,
-        "line": 174,
+        "line": 131,
       },
       "start": {
         "character": 20,
-        "line": 174,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「コンテナ」は「コンテナー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 46,
-        "line": 174,
-      },
-      "start": {
-        "character": 42,
-        "line": 174,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「レジストリ」は「レジストリー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 52,
-        "line": 176,
-      },
-      "start": {
-        "character": 47,
-        "line": 176,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「センサ」は「センサー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 45,
-        "line": 185,
-      },
-      "start": {
-        "character": 42,
-        "line": 185,
+        "line": 131,
       },
     },
   },
@@ -469,40 +175,12 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "message": "カタカナ表記「カテゴリ」は「カテゴリー」が標準的です。",
     "range": {
       "end": {
-        "character": 70,
-        "line": 191,
+        "character": 53,
+        "line": 211,
       },
       "start": {
-        "character": 66,
-        "line": 191,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「セキュリティ」は「セキュリティー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 9,
-        "line": 193,
-      },
-      "start": {
-        "character": 3,
-        "line": 193,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「カテゴリ」は「カテゴリー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 52,
-        "line": 243,
-      },
-      "start": {
-        "character": 48,
-        "line": 243,
+        "character": 49,
+        "line": 211,
       },
     },
   },
@@ -512,123 +190,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 21,
-        "line": 287,
+        "line": 255,
       },
       "start": {
         "character": 18,
-        "line": 287,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「リーダ」は「リーダー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 7,
-        "line": 315,
-      },
-      "start": {
-        "character": 4,
-        "line": 315,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「メモリ」は「メモリー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 104,
-        "line": 333,
-      },
-      "start": {
-        "character": 101,
-        "line": 333,
-      },
-    },
-  },
-  {
-    "code": "katakana-chouon",
-    "message": "カタカナ表記「フォルダ」は「フォルダー」が標準的です。",
-    "range": {
-      "end": {
-        "character": 105,
-        "line": 335,
-      },
-      "start": {
-        "character": 101,
-        "line": 335,
-      },
-    },
-  },
-  {
-    "code": "long-sentence",
-    "message": "文が長すぎます（128文字、閾値: 120文字）。文の分割を検討してください。",
-    "range": {
-      "end": {
-        "character": 130,
-        "line": 216,
-      },
-      "start": {
-        "character": 2,
-        "line": 216,
-      },
-    },
-  },
-  {
-    "code": "missing-subject",
-    "message": "主語が明示されていない可能性があります。主語を明示することを検討してください",
-    "range": {
-      "end": {
-        "character": 17,
-        "line": 75,
-      },
-      "start": {
-        "character": 0,
-        "line": 75,
-      },
-    },
-  },
-  {
-    "code": "missing-subject",
-    "message": "主語が明示されていない可能性があります。主語を明示することを検討してください",
-    "range": {
-      "end": {
-        "character": 49,
-        "line": 150,
-      },
-      "start": {
-        "character": 34,
-        "line": 150,
-      },
-    },
-  },
-  {
-    "code": "missing-subject",
-    "message": "主語が明示されていない可能性があります。主語を明示することを検討してください",
-    "range": {
-      "end": {
-        "character": 92,
-        "line": 236,
-      },
-      "start": {
-        "character": 76,
-        "line": 236,
-      },
-    },
-  },
-  {
-    "code": "monotonous-ending",
-    "message": "文末「ます」が3回連続しています（閾値: 3回）。文体上の参考として、必要に応じて表現を見直せます。",
-    "range": {
-      "end": {
-        "character": 213,
-        "line": 215,
-      },
-      "start": {
-        "character": 2,
-        "line": 215,
+        "line": 255,
       },
     },
   },
@@ -638,11 +204,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 69,
-        "line": 246,
+        "line": 214,
       },
       "start": {
         "character": 0,
-        "line": 246,
+        "line": 214,
       },
     },
   },
@@ -652,25 +218,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 22,
-        "line": 294,
+        "line": 262,
       },
       "start": {
         "character": 20,
-        "line": 294,
-      },
-    },
-  },
-  {
-    "code": "noun-chain",
-    "message": "名詞が連続して読みにくくなっています。名詞の間に助詞を挿入して読みやすくしてください",
-    "range": {
-      "end": {
-        "character": 55,
-        "line": 51,
-      },
-      "start": {
-        "character": 42,
-        "line": 51,
+        "line": 262,
       },
     },
   },
@@ -680,11 +232,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 23,
-        "line": 265,
+        "line": 233,
       },
       "start": {
         "character": 20,
-        "line": 265,
+        "line": 233,
       },
     },
   },
@@ -694,123 +246,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 27,
-        "line": 284,
+        "line": 252,
       },
       "start": {
         "character": 24,
-        "line": 284,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「及び」は「および」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 22,
-        "line": 49,
-      },
-      "start": {
-        "character": 20,
-        "line": 49,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「並びに」は「ならびに」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 26,
-        "line": 49,
-      },
-      "start": {
-        "character": 23,
-        "line": 49,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「又」は「また」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 29,
-        "line": 49,
-      },
-      "start": {
-        "character": 28,
-        "line": 49,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「若しくは」は「もしくは」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 35,
-        "line": 49,
-      },
-      "start": {
-        "character": 31,
-        "line": 49,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「及び」は「および」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 16,
-        "line": 114,
-      },
-      "start": {
-        "character": 14,
-        "line": 114,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「並びに」は「ならびに」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 20,
-        "line": 114,
-      },
-      "start": {
-        "character": 17,
-        "line": 114,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「又」は「また」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 23,
-        "line": 114,
-      },
-      "start": {
-        "character": 22,
-        "line": 114,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「若しくは」は「もしくは」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 29,
-        "line": 114,
-      },
-      "start": {
-        "character": 25,
-        "line": 114,
+        "line": 252,
       },
     },
   },
@@ -820,11 +260,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 23,
-        "line": 265,
+        "line": 233,
       },
       "start": {
         "character": 20,
-        "line": 265,
+        "line": 233,
       },
     },
   },
@@ -834,109 +274,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 19,
-        "line": 285,
+        "line": 253,
       },
       "start": {
         "character": 16,
-        "line": 285,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「及び」は「および」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 5,
-        "line": 307,
-      },
-      "start": {
-        "character": 3,
-        "line": 307,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「並びに」は「ならびに」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 9,
-        "line": 307,
-      },
-      "start": {
-        "character": 6,
-        "line": 307,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「並びに」は「ならびに」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 28,
-        "line": 307,
-      },
-      "start": {
-        "character": 25,
-        "line": 307,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「又」は「また」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 4,
-        "line": 308,
-      },
-      "start": {
-        "character": 3,
-        "line": 308,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「若しくは」は「もしくは」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 10,
-        "line": 308,
-      },
-      "start": {
-        "character": 6,
-        "line": 308,
-      },
-    },
-  },
-  {
-    "code": "orthography-variant",
-    "message": "表記「若しくは」は「もしくは」に統一することが推奨されます。",
-    "range": {
-      "end": {
-        "character": 30,
-        "line": 308,
-      },
-      "start": {
-        "character": 26,
-        "line": 308,
-      },
-    },
-  },
-  {
-    "code": "redundant-expression",
-    "message": "冗長表現「馬から落馬」が検出されました。「落馬」に簡潔化できます。",
-    "range": {
-      "end": {
-        "character": 21,
-        "line": 266,
-      },
-      "start": {
-        "character": 16,
-        "line": 266,
+        "line": 253,
       },
     },
   },
@@ -946,11 +288,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 71,
-        "line": 305,
+        "line": 273,
       },
       "start": {
         "character": 21,
-        "line": 305,
+        "line": 273,
       },
     },
   },
@@ -960,11 +302,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 27,
-        "line": 267,
+        "line": 235,
       },
       "start": {
         "character": 22,
-        "line": 267,
+        "line": 235,
       },
     },
   },
@@ -974,11 +316,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 28,
-        "line": 264,
+        "line": 232,
       },
       "start": {
         "character": 18,
-        "line": 264,
+        "line": 232,
       },
     },
   },
@@ -988,11 +330,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 28,
-        "line": 262,
+        "line": 230,
       },
       "start": {
         "character": 22,
-        "line": 262,
+        "line": 230,
       },
     },
   },

@@ -20,6 +20,7 @@ function mapTypoSettings(categories: ProofreadingCategories, patch: Partial<Adva
 function mapTermBaseSettings(categories: ProofreadingCategories, patch: Partial<AdvancedRulesConfig>): void {
   const enabled = categories.termBase.enable;
   patch.enableOkuriganaVariant = enabled && categories.termBase.okurigana;
+  patch.proofreadingOkuriganaMode = categories.termBase.okuriganaMode;
   patch.enableJouyouKanji = enabled && (categories.termBase.jouyouKanji || categories.termBase.oldKanji);
   patch.proofreadingOldKanjiOnly = enabled && categories.termBase.oldKanji && !categories.termBase.jouyouKanji;
   patch.proofreadingOldKanjiSuggestions = enabled && categories.termBase.oldKanji;
@@ -32,6 +33,7 @@ function mapTermBaseSettings(categories: ProofreadingCategories, patch: Partial<
 function mapExpressionSettings(categories: ProofreadingCategories, patch: Partial<AdvancedRulesConfig>): void {
   const enabled = categories.expression.enable;
   patch.enableStyleConsistency = enabled && categories.expression.styleConsistency;
+  patch.proofreadingPreferPolite = patch.enableStyleConsistency && categories.expression.preferPolite;
   patch.enableRedundantExpression = enabled && categories.expression.redundant;
   patch.enableParticleRepetition = enabled && categories.expression.particleRepetition;
   patch.enableDoubleNegation = enabled && categories.expression.doubleNegation;
@@ -108,6 +110,7 @@ export class ProofreadingConfigMapper {
     merged.proofreadingPreferredNumeral = patch.proofreadingPreferredNumeral;
     merged.proofreadingPreferredAlphabet = patch.proofreadingPreferredAlphabet;
     merged.proofreadingCheckInBrackets = patch.proofreadingCheckInBrackets;
+    merged.proofreadingOkuriganaMode = patch.proofreadingOkuriganaMode;
     // mergeでは独立した高度設定が全対象を要求する場合、その対象を残す。
     merged.proofreadingNotationKatakanaOnly = Boolean(patch.proofreadingNotationKatakanaOnly) && !advancedConfig.enableOrthographyVariant;
     merged.proofreadingHalfwidthKanaWordsOnly = Boolean(patch.proofreadingHalfwidthKanaWordsOnly) && !advancedConfig.enableHalfwidthKana;

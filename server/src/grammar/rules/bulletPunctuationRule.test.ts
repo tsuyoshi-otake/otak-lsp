@@ -63,11 +63,15 @@ describe('BulletPunctuationRule', () => {
       expect(item!.text).toBe('項目テスト');
     });
 
-    it('中黒マーカーの箇条書きを検出する', () => {
-      const line = '・ 項目テスト';
-      const item = rule.extractBulletItem(line, 0);
-      expect(item).not.toBeNull();
-      expect(item!.text).toBe('項目テスト');
+    it.each(['・', '・ ', '・\t', '・　'])('中黒マーカー「%s」の本文位置を検出する', (marker) => {
+      const prefix = `>   ${marker}`;
+      const content = '項目テスト';
+      const item = rule.extractBulletItem(`${prefix}${content}  `, 10);
+      expect(item).toMatchObject({
+        text: content,
+        start: 10 + prefix.length,
+        end: 10 + prefix.length + content.length
+      });
     });
 
     it('インデント付きの箇条書きを検出する', () => {
@@ -77,14 +81,14 @@ describe('BulletPunctuationRule', () => {
       expect(item!.text).toBe('項目テスト');
     });
 
-    it('箇条書きでない行はnullを返す', () => {
-      const line = 'これは通常のテキストです';
-      const item = rule.extractBulletItem(line, 0);
-      expect(item).toBeNull();
-    });
+    it.each(['これは通常のテキストです', '日本・米国を比較する', '・・・項目。', '-項目', '*項目*', '+2件', '1.5倍'])(
+      '箇条書きでない行「%s」はnullを返す', (line) => {
+        const item = rule.extractBulletItem(line, 0);
+        expect(item).toBeNull();
+      }
+    );
 
-    it('空の項目はnullを返す', () => {
-      const line = '- ';
+    it.each(['- ', '・', '・　'])('空の項目「%s」はnullを返す', (line) => {
       const item = rule.extractBulletItem(line, 0);
       expect(item).toBeNull();
     });
@@ -210,6 +214,34 @@ describe('BulletPunctuationRule', () => {
       expect(diagnostics.length).toBe(0);
     });
 
+    it.each(['・', '・ '])('中黒マーカー「%s」の句点を本文末尾で判定する', (marker) => {
+      const noun = '仕様書';
+      const verb = '読む';
+      const lines = [`${marker}${noun}。`, `${marker}${verb}`, `${marker}${noun}`, `${marker}${verb}。`];
+      const text = lines.join('\r\n');
+      const nounStart = marker.length;
+      const verbStart = lines[0].length + '\r\n'.length + marker.length;
+      const correctNounStart = text.lastIndexOf(noun);
+      const correctVerbStart = text.lastIndexOf(verb);
+      const tokens = [
+        createToken(noun, '名詞', nounStart),
+        createToken(verb, '動詞', verbStart),
+        createToken(noun, '名詞', correctNounStart),
+        createToken(verb, '動詞', correctVerbStart)
+      ];
+
+      const diagnostics = rule.check(tokens, createContext(text, tokens));
+
+      expect(diagnostics.map(diagnostic => ({
+        suggestion: diagnostic.suggestions?.[0],
+        text: text.slice(diagnostic.range.start.character, diagnostic.range.end.character),
+        end: diagnostic.range.end.character
+      }))).toEqual([
+        { suggestion: '句点「。」を削除する', text: '。', end: lines[0].length },
+        { suggestion: '句点「。」を追加する', text: 'む', end: verbStart + verb.length }
+      ]);
+    });
+
     it('末尾がコロンの場合は診断を出力しない', () => {
       const text = '- 以下の通り：';
       const tokens = [createToken('以下', '名詞', 2)];
@@ -248,8 +280,8 @@ describe('BulletPunctuationRule', () => {
       expect(diagnostics.length).toBe(3);
     });
 
-    it('テーブルセル内の箇条書きでも警告を出力する', () => {
-      const text = '| カテゴリ | PASS | - 項目。 |';
+    it.each(['- ', '・'])('テーブルセル内の箇条書き「%s」でも警告を出力する', (marker) => {
+      const text = `| カテゴリ | PASS | ${marker}項目。 |`;
       const tokenStart = text.indexOf('項目');
       const tokens = [createToken('項目', '名詞', tokenStart)];
       const context = createContext(text, tokens);
@@ -258,6 +290,7 @@ describe('BulletPunctuationRule', () => {
 
       expect(diagnostics.length).toBe(1);
       expect(diagnostics[0].code).toBe('bullet-punctuation');
+      expect(diagnostics[0].range.start.character).toBe(text.indexOf('。'));
     });
   });
 

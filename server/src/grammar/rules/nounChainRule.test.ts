@@ -101,4 +101,44 @@ describe('NounChainRule', () => {
     const diagnostics = rule.check(tokens, context);
     expect(diagnostics.length).toBe(0);
   });
+
+  const checkChain = (before: string, nouns: string[], after: string) => {
+    let start = before.length;
+    const tokens = nouns.map(surface => {
+      const token = nounToken(surface, start, start + surface.length);
+      start = token.end;
+      return token;
+    });
+    context.documentText = before + nouns.join('') + after;
+    return rule.check(tokens, context);
+  };
+
+  it.each<[string, string[], string]>([
+    ['登録は', ['令', '和', '七', '年', '十二月', '一', '日'], 'に受け付けます。'],
+    ['発行日は', ['令', '和', '七', '年', '十', '月', '以後'], 'とします。'],
+    ['書類の', ['うち', '昭和', '六', '十', '年', '十', '月'], 'に受領したものを提出する。'],
+    ['森林法（昭和二十六年法律第', ['二', '百', '四', '十', '九', '号'], '）に基づく。'],
+    ['（', ['令', '和', '六', '年', '国土', '交通省', '告示'], '第１号）を参照。'],
+    ['（', ['令', '和', '７', '年', '４', '月', '１', '日', '付け', '文部', '科学', '省', '総合', '教育', '政策', '局長', '通知'], '）を参照。'],
+    ['添付するのは', ['周辺', '生活', '環境', '影響', '評価', '書'], 'です。'],
+    ['説明会で', ['医療', '給付', '等', '対象', 'サービス'], 'を案内する。'],
+    ['窓口で「', ['市民', '文化', '会館', '団体', '利用', '登録', '申請', '書'], '」を提出する。'],
+    ['都市計画では第', ['二', '種', '中高層', '住居', '専用', '地域'], 'に当たる。']
+  ])('定型の名称または日付を分割しない %s %j %s', (before, nouns, after) => {
+    expect(checkChain(before, nouns, after)).toEqual([]);
+  });
+
+  it('同じ文の説明に含まれる長い名詞列を、正式名称と区別して診断する', () => {
+    const before = '「団体利用登録申請書」は';
+    const nouns = ['市民', '文化', '会館', '全館', '共通'];
+    const diagnostics = checkChain(before, nouns, 'で利用できます。');
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toMatchObject({
+      code: 'noun-chain',
+      range: {
+        start: { line: 0, character: before.length },
+        end: { line: 0, character: before.length + nouns.join('').length }
+      }
+    });
+  });
 });

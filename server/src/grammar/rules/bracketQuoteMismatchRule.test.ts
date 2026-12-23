@@ -102,6 +102,35 @@ describe('BracketQuoteMismatchRule', () => {
       expect(diagnostics.length).toBeGreaterThan(0);
       expect(diagnostics.some(d => d.suggestions && d.suggestions.length > 0)).toBe(true);
     });
+
+    it.each([
+      ['😀面接室（別館の奥〕へ進む。', '〕', '）'],
+      ['操作画面で【字幕を表示する］を選ぶ。', '］', '】'],
+      ['彼は『船出」と題した。', '」', '』'],
+      ['点検報告（確認欄【済）】は保存する。', '）】', '】）'],
+    ])('「%s」の不一致を一つの候補にまとめる', (text, target, replacement) => {
+      const found = rule.check([], createContext(text));
+      expect(found).toHaveLength(1);
+      const [{ range, suggestions }] = found;
+      expect(text.slice(range.start.character, range.end.character)).toBe(target);
+      expect(suggestions).toEqual([replacement]);
+      const fixed = text.slice(0, range.start.character) + replacement + text.slice(range.end.character);
+      expect(rule.check([], createContext(fixed))).toEqual([]);
+    });
+
+    it('対応する閉じ括弧が後続する場合、途中の余分な括弧を置換しない', () => {
+      const issues = rule.validateBrackets('「本文］の続き」');
+      expect(issues).toMatchObject([{ type: 'unopened', bracket: '］' }]);
+    });
+
+    it('同じ文に成立済みの括弧対があるとき余分な閉じ括弧だけを指す', () => {
+      const text = '〈春の部〉には二つの演目があります〉。';
+      const found = rule.check([], createContext(text));
+      expect(found).toMatchObject([{
+        range: { start: { character: text.lastIndexOf('〉') }, end: { character: text.lastIndexOf('〉') + 1 } },
+        suggestions: ['不要な括弧を削除する']
+      }]);
+    });
   });
 
   describe('Various bracket types', () => {

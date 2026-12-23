@@ -28,28 +28,28 @@
     - `server/src/grammar/rules/oyobiNarabiniRule.ts`を作成
     - 文中の「及び」「並びに」を検出
     - 「並びに」単独使用を警告
-    - 3つ以上の並列で「並びに」使用を提案
+    - 同列の3項以上を「A、B及びC」の形で結ぶ場合は警告しない
     - 診断メッセージに根拠を含める
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 5.1, 5.2, 5.3, 5.4, 5.5_
 
   - [x] 2.2 OyobiNarabiniRuleのプロパティテスト
     - **Property 1: 接続詞検出の完全性（及び/並びに）**
     - **Property 2: 単独使用警告の正確性（並びに）**
-    - **Validates: Requirements 1.1, 1.3**
+    - **Validates: Requirements 1.1, 1.3, 1.4**
 
 - [x] 3. 「又は/若しくは」ルールの実装
   - [x] 3.1 MatawaWakushikuwaRuleを実装
     - `server/src/grammar/rules/matawaWakushikuwaRule.ts`を作成
     - 文中の「又は」「若しくは」を検出
     - 「若しくは」単独使用を警告
-    - 3つ以上の選択肢で「若しくは」使用を提案
+    - 同列の3項以上を「A、B又はC」の形で結ぶ場合は警告しない
     - 診断メッセージに根拠を含める
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 5.1, 5.2, 5.3, 5.4, 5.5_
 
   - [x] 3.2 MatawaWakushikuwaRuleのプロパティテスト
     - **Property 1: 接続詞検出の完全性（又は/若しくは）**
     - **Property 2: 単独使用警告の正確性（若しくは）**
-    - **Validates: Requirements 2.1, 2.3**
+    - **Validates: Requirements 2.1, 2.3, 2.4**
 
 - [x] 4. 常用漢字外検出ルールの実装
   - [x] 4.1 JouyouKanjiRuleを実装
@@ -126,7 +126,7 @@
 
   - [x] 11.2 BulletPunctuationRuleを実装
     - `server/src/grammar/rules/bulletPunctuationRule.ts`を作成
-    - 箇条書きマーカー（`-`/`*`/`+`/`番号.`/`・`）を検出
+    - 箇条書きマーカー（`-`/`*`/`+`/`番号.`/`・`）を検出。`・` の直後の空白は任意
     - 名詞句は句点なし、文は句点ありをチェック
     - 曖昧判定や末尾例外（`：`/括弧/引用符閉じ）は除外
     - 診断メッセージに根拠を含め、Informationで出力

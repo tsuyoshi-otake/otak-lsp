@@ -55,7 +55,7 @@ describe('長文の取材原稿', () => {
   it('名詞の並列と「にも」の並列に助詞重複や主語の追加を提案しない', async () => {
     const { spans } = await analyze('大人も子どもも参加できます。犬も猫も好きです。子供にも大人にも好評でした。私も何度も確認した。とても嬉しかったです。');
     expect(spans('particle-repetition')).toEqual([]);
-    expect(spans('missing-subject')).toEqual(['とても嬉しかったです。']);
+    expect(spans('missing-subject')).toEqual([]);
   });
 
   it('引用と地の文の助詞を分け、同じ節内の重複を残す', async () => {
@@ -81,7 +81,7 @@ describe('長文の取材原稿', () => {
 
   it('結びのあいさつと存在を表す「も」で主語を要求しない', async () => {
     const { spans } = await analyze('ご協力のほどよろしくお願いいたします。古い写真もあります。昨日、買いました。');
-    expect(spans('missing-subject')).toEqual(['昨日、買いました。']);
+    expect(spans('missing-subject')).toEqual([]);
   });
 
   it('入力時に重ねた句読点の2文字目を指す。引用した記号と三点リーダは維持する', async () => {
@@ -112,7 +112,7 @@ describe.each(['\n', '\r\n'])('Markdown手順書 %j', eol => {
       '| 登録 | 明るさを調整した画像を登録します。 |', '| 保存 | 資料をを保存します。 |',
       '| 例文 | 昨日、買いました。 |', '', '資料を保存します。'].join(eol);
     const { spans } = await analyze(text, 'markdown');
-    expect(spans('missing-subject')).toEqual(['昨日、買いました。', '資料を保存します。']);
+    expect(spans('missing-subject')).toEqual([]);
     expect(spans('double-particle')).toEqual(['をを']);
   });
 

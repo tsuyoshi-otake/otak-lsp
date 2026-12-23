@@ -1,0 +1,629 @@
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { escapeRegex, ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
+
+interface SlotConditions {
+  accepted?: readonly string[];
+  alternativeSuggestions?: readonly string[];
+  context?: RegExp;
+  literal?: RegExp;
+  surface?: string;
+  lexical?: boolean;
+}
+
+interface SlotEntry extends SlotConditions {
+  pattern: RegExp;
+  nominal: boolean;
+  preferred: string;
+  replacement: string;
+  meaning: string;
+}
+
+const HAN = '[\\p{Script=Han}々]';
+const KANA = '[ぁ-ゖァ-ヺー]';
+const WORD = '[\\p{Script=Han}々ぁ-ゖァ-ヺー]';
+const SLOT = '[\\p{Script=Han}々ぁ-ゖァ-ヺー0-9０-９]{1,8}?';
+// 句頭が自由な形では、前の節の一部を誤って候補に含めないよう語の形を絞る。
+const NOUN = '(?:' + HAN + '{1,5}|' + KANA + '{2,7}|' + HAN + '{1,4}' + KANA + '{1,4})';
+const PHRASE_NOUN = '(?:' + NOUN + '|' + HAN + '{0,3}' + KANA + '{1,4}' + HAN + '{1,4}'
+  + KANA + '{0,3}|[0-9０-９]{1,4}' + HAN + '{1,3})';
+const PHRASE_START = /(?<=^|[\s、，。！？!?「『（(]|は|が|も|に|を|と|て|で)/;
+const END = /(?:[、，。！？!?」』）)]|$|だ|です|で(?:あ|し|[、，。]|$)|と(?:は|思|感じ|知|言|いう|考|信|して)|のよう|みたい)/;
+// 句末に名詞を取る形では、格助詞・連体修飾・述語の始まりを置換の後に残す。
+const PARTICLE_CONTINUATION = new RegExp('[のをがはへもやにでと](?=' + WORD + ')', 'u');
+const NOMINAL_CONTINUATION = /(?:ほど|くらい|ぐらい|さえ|ばかり|だけ|しか|なんて|から|まで|より)/;
+const VERBALIZING_ATTACHMENT = /(?:する|した|して|しない|します|しました)(?=[、，。！？!?」』）)]|$)/;
+const NOMINAL_END = new RegExp(
+  '(?:' + [END, PARTICLE_CONTINUATION, NOMINAL_CONTINUATION, VERBALIZING_ATTACHMENT]
+    .map(pattern => pattern.source).join('|') + ')', 'u',
+);
+const AMBIGUOUS_SHORT_FRAGMENT = /^[ぁ-ゖ][のをがはへもやにでと][ぁ-ゖァ-ヺー]/u;
+// 命令の引用は「と提案を引っ込めた」など、発話を表す述語以外にも接続する。
+const COMMAND_END = new RegExp('(?:' + END.source + '|と)');
+
+function slot(
+  left: RegExp, replacement: string, right: RegExp, preferred: string, meaning: string,
+  conditions: SlotConditions = {},
+): SlotEntry {
+  const nominal = right === NOMINAL_END || conditions.lexical === true;
+  const variants = nominal
+    ? [replacement, ...(conditions.accepted ?? [])].sort((a, b) => b.length - a.length).map(escapeRegex)
+    : [];
+  const surfaces = [...variants, conditions.surface ?? SLOT].join('|');
+  return {
+    ...conditions,
+    pattern: new RegExp('(' + left.source + ')(' + surfaces + ')(?=' + right.source + ')', 'gmu'),
+    nominal,
+    replacement,
+    preferred,
+    meaning,
+  };
+}
+
+interface CanonicalWord {
+  forms: readonly [preferred: string, ...accepted: string[]];
+  surface?: string;
+  lexical: boolean;
+}
+
+function phraseWord(forms: CanonicalWord['forms'], surface?: string, lexical = surface === undefined): CanonicalWord {
+  return { forms, surface, lexical };
+}
+
+// 正規形を一語ずつ可変にする。他の語・助詞・活用の位置は正規形に一致することを要求する。
+function phraseSlots(
+  preferred: string, meaning: string, parts: readonly (CanonicalWord | RegExp)[],
+  conditions: Pick<SlotConditions, 'context' | 'literal'>,
+): SlotEntry[] {
+  const sources = parts.map(part => part instanceof RegExp
+    ? '(?:' + part.source + ')'
+    : '(?:' + [...part.forms].sort((a, b) => b.length - a.length).map(escapeRegex).join('|') + ')');
+  return parts.flatMap((part, index) => {
+    if (part instanceof RegExp) {
+      return [];
+    }
+    const [replacement, ...accepted] = part.forms;
+    // 句末は「お湯だ」の「だ」などを候補に巻き込まないよう、最短の語境界を先に試す。
+    const surface = parts[index + 1] === NOMINAL_END ? SLOT : PHRASE_NOUN;
+    return [slot(
+      new RegExp(sources.slice(0, index).join('')),
+      replacement,
+      new RegExp(sources.slice(index + 1).join('')),
+      preferred,
+      meaning,
+      { ...conditions, accepted, surface: part.surface ?? surface, lexical: part.lexical },
+    )];
+  });
+}
+
+// 正規の部位と許容表記を一か所に持ち、別の部位が入った場合を共通の候補枠で調べる。
+const BODY_PARTS = {
+  頭: ['頭', 'あたま'],
+  顔: ['顔', 'かお'],
+  目: ['目', '眼', 'め'],
+  耳: ['耳', 'みみ'],
+  鼻: ['鼻', 'はな'],
+  出鼻: ['出鼻', '出ばな', 'でばな', '出端', '出はな'],
+  口: ['口', 'くち'],
+  首: ['首', '頸', 'くび'],
+  肩: ['肩', 'かた'],
+  胸: ['胸', 'むね'],
+  背中: ['背中', '背', 'せなか'],
+  腹: ['腹', 'はら'],
+  腰: ['腰', 'こし'],
+  腕: ['腕', 'うで'],
+  肘: ['肘', 'ひじ', 'ヒジ'],
+  手: ['手', 'て'],
+  指: ['指', 'ゆび'],
+  膝: ['膝', 'ひざ', 'ヒザ'],
+  足: ['足', '脚', 'あし'],
+} as const;
+
+const BODY_PART_SURFACE = '(?:' + Object.values(BODY_PARTS).flat()
+  .sort((a, b) => b.length - a.length).map(escapeRegex).join('|') + ')';
+
+function bodyPartSlot(
+  left: RegExp, part: keyof typeof BODY_PARTS, right: RegExp, preferred: string, meaning: string,
+  conditions: Omit<SlotConditions, 'accepted' | 'surface'> = {},
+): SlotEntry {
+  const [replacement, ...accepted] = BODY_PARTS[part];
+  return slot(left, replacement, right, preferred, meaning, { ...conditions, accepted, surface: BODY_PART_SURFACE });
+}
+
+// 形が特定できる語尾だけを置き換える。後続する助動詞は元の文に残す。
+// 複数の形が同じ位置に当たるときは、受け身など、より情報の多い形を優先する。
+const VERB_SURFACES = {
+  passive: WORD + '{1,8}?(?:られ|われ|かれ|がれ|され|たれ|なれ|ばれ|まれ|れ)(?=る|た|て|な[いかくけ]|ます|まし|ません|ず)',
+  past: WORD + '{1,8}?(?:った|いた|いだ|した|んだ|た)',
+  connective: WORD + '{1,8}?(?:って|いて|いで|して|んで|て)',
+  polite: WORD + '{1,8}?(?=ます|まし|ません)',
+  dictionary: WORD + '{1,8}?[うくぐすつぬぶむる]',
+  imperative: WORD + '{1,8}?[えけげせてねべめれろよ]',
+} as const;
+
+type VerbForm = keyof typeof VERB_SURFACES;
+
+function verbSlots(
+  left: RegExp, right: RegExp, preferred: string, meaning: string,
+  forms: ReadonlyArray<readonly [form: VerbForm, replacement: string, accepted?: readonly string[]]>,
+  conditions: Omit<SlotConditions, 'surface' | 'accepted'> = {},
+): SlotEntry[] {
+  return forms.map(([form, replacement, accepted]) =>
+    slot(left, replacement, right, preferred, meaning, {
+      ...conditions,
+      accepted,
+      surface: VERB_SURFACES[form],
+    }),
+  );
+}
+
+const BAIT = '(?:エビ|海老|えび|蝦)';
+const CATCH = '(?:鯛|たい|タイ)';
+const FISHING_VERB = /を(?:釣|つ)(?:[らりるれろ]|っ[たて])/;
+const FIGURATIVE_FISHING = /利益|お礼|返礼|返って|戻って|見返り|引き出|多額|小さ[いな]|少な[いく]|投資|大き[いな]|気分|得[たる]|ことわざ|例え/;
+const ACTUAL_FISHING = /釣り餌|仕掛け|竿|餌付け|釣り船|防波堤|堤防|漁港|海釣り|浜辺|養殖|釣り場|釣果/;
+const NOREN_LITERAL = /店先|店頭|くぐ|軒先|刺しゅう|刺繍|布地|店名|印刷|縫い|染め|スタンプ|はんこ|判子|裂[けい]|引っ掛[けか]/;
+const PICTURE_LITERAL = /(?:この|その|下の)(?:絵|イラスト)|これは|これが|写生|絵画|画家|画材|絵本|紙芝居|デッサン|描き方|描線|展示作品|見比べ|額縁/;
+const BLOCKED_LIMBS = /寝袋|布団|毛布|袖口|長袖|すそ|衣装|拘束|包帯|麻痺|ギプス|手錠|かくれんぼ|はみ出|体操|箱の中|穴から|水面|水中|浴槽|潜水/;
+const ANIMAL_SURFACE = /(?:犬|いぬ|イヌ|猿|さる|サル|熊|くま|クマ|虎|とら|トラ|獅子|ライオン|馬|うま|ウマ|牛|うし|ウシ|豚|ぶた|ブタ|兎|うさぎ|ウサギ|鼠|ねずみ|ネズミ|狐|きつね|キツネ|狸|たぬき|タヌキ|狼|おおかみ|オオカミ|蛙|かえる|カエル|鳥|とり|トリ)/;
+
+const ENTRIES: readonly SlotEntry[] = [
+  ...phraseSlots('月とすっぽん', '比べものにならないほど差がある', [
+    PHRASE_START, phraseWord(['月', 'つき']), /と/,
+    phraseWord(['すっぽん', 'スッポン', '鼈']), NOMINAL_END,
+  ], {
+    context: /雲泥|格段|比べもの|比べ|大違い|大差|差が|実力差|かけ離れ|掛け離れ|天と地|比較|見劣り|対照的|まるで違う|出来栄え|雲と泥/,
+    literal: /天体|天文|軌道|観測|宇宙|月明かり|月と(?:太陽|星|木星|金星|火星|土星|地球)|干潮|満潮|水槽|甲羅|飼育|すっぽん鍋/,
+  }),
+  ...phraseSlots('水の泡', '苦労や計画がむだになる', [
+    PHRASE_START, phraseWord(['水', 'みず']), /の/, phraseWord(['泡', 'あわ']), NOMINAL_END,
+  ], {
+    context: /作業|仕事|計画|時間をかけ|半日|失[うっ]|消失|努力|準備|苦労|積み重ね|台無し|無駄|むだ|徒労|成果|費や|中止|すべて|全て|何日も|せっかく|計画|手間|やり直/,
+    literal: /洗剤|せっけん|石鹸|洗面|炭酸|泡立|沸騰|浴槽|水面|シャボン|化学実験|湯船|霧吹き|液滴|粒径|飛沫|吹きかけ|滴下/,
+  }),
+  ...phraseSlots('猿も木から落ちる', '得意な人でも失敗することがある', [
+    PHRASE_START, phraseWord(['猿', 'さる', 'サル']), /も/,
+    phraseWord(['木', 'き']), /から/, phraseWord(['落ち', 'おち', '転げ落ち', '滑り落ち'], SLOT),
+    /(?:る|た|て|ます|まし|な[いかくけ]|ず|られ)/,
+  ], {
+    context: /師匠|先生|弟子|失敗|損じ|誤っ|名手|名人|熟練|落とし|達人|玄人|ベテラン|油断|失敗|ミス|しくじ|ことわざ|得意|失策|失態|腕前/,
+    literal: /動物園|飼育|サル山|猿山|観察|生息|野生|木登り|カメラで/,
+  }),
+  ...phraseSlots('石の上にも三年', '辛抱強く続けることで成果が出る', [
+    PHRASE_START, phraseWord(['石', 'いし']), /の/, phraseWord(['上', 'うえ']), /にも/,
+    phraseWord(['三年', '3年', '３年', 'さんねん']), NOMINAL_END,
+  ], {
+    context: /励ま|頑張|根気|練習|稽古|辛抱|我慢|がまん|年月|何年|続け|努力|継続|取り組|上達|修業|修行|信じ|続く|ことわざ|諦めず|あきらめず/,
+    literal: /座禅|坐禅|石の種類|岩石|実験では|計測|バランスを取り/,
+  }),
+  ...phraseSlots('穴があったら入りたい', '恥ずかしくてその場から消えたい', [
+    PHRASE_START, phraseWord(['穴', 'あな', '孔']), /が(?:あったら|あれば|あったなら)/,
+    phraseWord(['入り', 'はいり', '入ってみ', 'はいってみ', '隠れ', 'かくれ', '潜り込み', 'もぐり込み'], SLOT),
+    /た(?:い|く|かった)/,
+  ], {
+    context: /恥|赤面|赤く|面目|気まず|失言|いたたまれ|照れ|顔から火|羞恥|みっともな/,
+    literal: /工事|地質|洞窟|洞穴|防空壕|避難|探検|地底|埋設|トンネル|調査隊|考古|作業坑/,
+  }),
+  ...phraseSlots('猫の手も借りたい', '非常に忙しく、誰の助けでも欲しい', [
+    PHRASE_START, phraseWord(['猫', 'ねこ', 'ネコ'], ANIMAL_SURFACE.source, true), /の/, phraseWord(['手', 'て']), /も/,
+    phraseWord(['借り', 'かり', 'お借り', 'おかり'], SLOT), /た(?:い|く|かった)/,
+  ], {
+    context: /仕込み|終わらな|開店|間に合わ|大忙し|忙し|多忙|人手|手が足り|作業|山積|ほしい|手伝|てんてこ舞い|支度|準備|残業|繁忙|目が回|開演|締め切|締切/,
+    literal: /介助犬|盲導犬|犬の訓練|トレーナー|救助犬|獣医|ペット|肉球|猫の手術/,
+  }),
+  ...phraseSlots('寝耳に水', '不意の知らせや出来事に驚く', [
+    PHRASE_START, phraseWord(['寝耳', 'ねみみ']), /に/, phraseWord(['水', 'みず']), NOMINAL_END,
+  ], {
+    context: /突然|急[なにき遽]|不意|前触れ|驚|知ら[せさ]|報告|初耳|聞い|まさか|青天の霹靂|思いがけ|予想外|仰天|寝耳/,
+    literal: /プール|水泳|泳い|浴槽|シャワー|水が入|耳に入(?:れ|っ)|洗髪|入浴|耳鼻科|鼓膜|耳を洗|コップ|グラス|やかん|容器|給水|水槽|注[いぐ]/,
+  }),
+  ...phraseSlots('足が棒になる', '歩き続けるなどして足がひどく疲れる', [
+    PHRASE_START, phraseWord(['足', '脚', 'あし'], BODY_PART_SURFACE, true), /が/,
+    phraseWord(['棒', 'ぼう']), /(?:のよう)?にな(?:る|っ|り|ら|れ)/,
+  ], {
+    context: /歩|疲|立[ちっ]|走|探し|登山|長時間|一日中|散策|散歩|移動|行列|くたくた|へとへと|筋肉痛|重く/,
+    literal: /義足|人形|ロボット|模型|部品|木工|彫刻|ギプス|手術|脱臼|けが|負傷/,
+  }),
+  ...phraseSlots('背に腹はかえられない', '差し迫った大切なことのために別のことを犠牲にする', [
+    PHRASE_START, phraseWord(['背', 'せ']), /に/, phraseWord(['腹', 'はら']), /は/,
+    phraseWord(['かえ', '代え', '替え', '換え', '変え'], SLOT), /られ(?:な[いかくけ]|ず|ぬ|ません)/,
+  ], {
+    context: /故障|貯金|蓄え|緊急|非常時|窮地|やむを得|仕方|切羽|せっぱ|余裕がな|他に手|ほかに|生活|手放|必要|追い詰め|やむなく|致し方|いたしかた|苦渋|最優先|緊急|迷った末|守る|苦肉|苦労|選択肢|食べるため|資金/,
+    literal: /臓器|脊椎|診察|治療|腹筋|背筋|姿勢|体術|手術|マッサージ|整体|解剖/,
+  }),
+  ...phraseSlots('棚からぼた餅', '思いがけない幸運を得る', [
+    PHRASE_START, phraseWord(['棚', 'たな']), /から/, phraseWord(['ぼた餅', 'ぼたもち', '牡丹餅', 'ぼた餠']), NOMINAL_END,
+  ], {
+    context: /思いがけ|偶然|幸運|幸い|思わぬ|大当たり|当た|当選|臨時|意外|得[たるし]|舞い込|運よく|おまけ|嬉し|喜|招待|ただで|払わず|思った/,
+    literal: /お供え|砂糖|おやつ|盛り付|取り出|落ち[たるて]|拾[うっ]|並べ|食品棚|賞味期限|餅を(?:出|食|取|載|移)|菓子皿|出来たて|もち米|粒あん/,
+  }),
+  slot(/袖(?:すり|擦り|振り|触れ)合うも/, '他生', /の縁/, '袖すり合うも他生の縁',
+    'ちょっとした出会いにも因縁がある', { accepted: ['多生'] }),
+  slot(/渡る世間に/, '鬼', /は(?:な[いくか]|い[なず]|おら|いま)/, '渡る世間に鬼はない',
+    '世間には情け深い人もいる', { accepted: ['おに'] }),
+  slot(/地獄で/, '仏', /に(?:会|逢|遭|あ)(?:う|い|っ|わ|え)/, '地獄で仏に会う',
+    '困り果てたところで助けに出会う', {
+      accepted: ['ほとけ', '佛'],
+      context: /助[けか]|救[いわ]|迎え|思い|気分|困[っりる]|絶望|途方に暮|道に迷|立ち往生|ありがた|出会い|窮地|有り難/,
+      literal: /(?:ゲーム|映画|小説|絵本|漫画|物語|伝承|昔話)(?:では|で|の中)|地獄絵/,
+    }),
+  slot(/泣き(?:面|っ面|つら)に/, '蜂', NOMINAL_END, '泣き面に蜂', '悪いことが重ねて起こる',
+    { accepted: ['はち', 'ハチ'], literal: /虫刺され|刺され|虫よけ|本物の|羽音|止ま[るっ]|とま[るっ]|飛[びんぶ]/ }),
+  slot(/(?:猫|ねこ|ネコ)に/, '小判', NOMINAL_END, '猫に小判', '価値が分からない相手には貴重品を与えても無駄である',
+    {
+      accepted: ['こばん', 'コバン'],
+      context: /関心.{0,5}な|興味.{0,5}な|価値|値打ち|(?:分|わ)から|贈っても|もったいな|無駄|無用|使いこなせ|宝物|高価|ことわざ|猫に(?:.{1,8})のよう/,
+      literal: /餌|エサ|えさ|食べさせ|獣医|ペット用品|首輪|与えた薬|写真を撮/,
+    }),
+  slot(/(?:豚|ぶた|ブタ)に/, '真珠', NOMINAL_END, '豚に真珠', '価値が分からない相手には貴重品を与えても無駄である',
+    {
+      accepted: ['しんじゅ', 'シンジュ'],
+      context: /こだわら|関心.{0,5}な|興味.{0,5}な|価値|値打ち|(?:分|わ)から|もったいな|無駄|無用|高[級価]|使いこなせ|ことわざ/,
+      literal: /餌|エサ|えさ|養豚|飼料|家畜|写真を撮/,
+    }),
+  slot(/(?:犬|いぬ|イヌ)も歩けば/, '棒', /に[当あ](?:た[らりるれろ]|たっ)/, '犬も歩けば棒に当たる',
+    '出歩くと意外な出来事に出会う', {
+      accepted: ['ぼう'],
+      literal: /散歩|リード|獣医|ペット|盲導犬|犬種|ぶつか|衝突/,
+      context: /偶然|思[いうっ]|よう|という|幸運|災い|巡り合|予期せ|出会|外出|出歩/,
+    }),
+  slot(/(?:河童|かっぱ|カッパ)の/, '川流れ', NOMINAL_END, '河童の川流れ', '得意な人でも失敗することがある',
+    {
+      accepted: ['かわながれ', '川ながれ'],
+      context: /熟練|名人|達人|専門|玄人|ベテラン|誤[るっり]|失敗|ミス|油断|見誤|得意/,
+      literal: /伝説|昔話|伝承|妖怪|民話|絵本|ゲーム|相撲/,
+    }),
+  slot(/弘法も/, '筆', /の(?:誤り|あやまり)/, '弘法も筆の誤り', '得意な人でも失敗することがある',
+    { accepted: ['ふで'] }),
+  slot(/(?:溺|おぼ)れる(?:者|もの)は/, 'わら', /をも?(?:つか|掴|摑)む/, '溺れる者はわらをもつかむ',
+    '追い詰められると頼りないものにもすがる', {
+      accepted: ['藁', 'ワラ'],
+      literal: /水難|救命|浮輪|浮き輪|溺水|救助訓練|プール/,
+    }),
+  ...verbSlots(/(?:濡|ぬ)れ衣を/, /(?:[、，。！？!?」』）)]|$|た|て|る|な[いかくけ]|ます|まし|ません|ず|と|気分|よう|こと|ので|から)/,
+    '濡れ衣を着る／着せられる', '無実の罪や疑いを負う', [
+      ['passive', '着せられ', ['きせられ', '着させられ']],
+      ['past', '着た', ['きた', '着せた', 'きせた']],
+      ['connective', '着て', ['きて', '着せて', 'きせて']],
+      ['polite', '着', ['き', '着せ', 'きせ']],
+      ['dictionary', '着る', ['きる', '着せる', 'きせる']],
+    ], { literal: /雨で|乾か|びしょ濡れ|着替え|衣装|衣服/ }),
+  slot(/目から/, '鱗', /が落ち(?:る|た|て|ます|まし|な[いかくけ])/, '目から鱗が落ちる',
+    '見落としていたことが何かをきっかけに分かる', {
+      accepted: ['うろこ', 'ウロコ'],
+      alternativeSuggestions: ['うろこ'],
+      context: /教(?:え|わ)|発見|気(?:づ|付)|納得|目から.{1,8}が落ち(?:る|た)(?:思い|気分|よう)|方法|説明|見方|話を聞|なるほど|理解|疑問|知って|知り|意外/,
+      literal: /診察|眼科|点眼|洗眼|まぶた|コンタクトレンズ|ぬいぐるみ|目の飾り|目から(?:涙|なみだ|血|目やに|異物|ごみ|ゴミ|砂|ほこり|埃|まつ[毛げ]|睫毛)/,
+    }),
+  slot(PHRASE_START, '歯', /に(?:衣|きぬ)(?:を)?(?:着|き)せ(?:ぬ|な[いかくけ]|ず)/,
+    '歯に衣着せぬ', '遠慮せず率直に意見を述べる', { accepted: ['は'], surface: NOUN }),
+  slot(/目に入れても/, '痛', /くな[いかくけ]/, '目に入れても痛くない', '非常にかわいく思う',
+    {
+      accepted: ['いた'],
+      context: /かわい|可愛|愛[でし]|孫|子ども|子供|幼|愛[猫犬]|家族|親[ばバ]か|溺愛/,
+      literal: /眼科|点眼|洗眼|目薬|コンタクト|しみな|刺激性|試験結果/,
+    }),
+  ...verbSlots(/爪の(?:垢|あか)を/, /[、，]?(?:飲|の)(?:ま[なず]|み|む|め|ん[だで])/,
+    '爪の垢を煎じて飲む', 'すぐれた人を見習う', [
+      ['connective', '煎じて', ['せんじて']],
+    ], { literal: /民間療法|成分分析|衛生実験/ }),
+  slot(/(?:臍|へそ|ヘソ)で/, '茶', /を(?:沸|わ)か(?:す|し|さ|せ|そ)/, '臍で茶を沸かす',
+    'ばかばかしくて話にならない', { accepted: ['ちゃ', 'お茶', 'おちゃ'] }),
+  slot(/豆鉄砲を(?:食|く)(?:っ|らっ)た/, '鳩', /(?:のよう(?:な|に)|みたい(?:な|に)|同然|(?:の)?顔)/,
+    '豆鉄砲を食った鳩', '突然のことに驚き、きょとんとする', {
+      accepted: ['はと', 'ハト'],
+      literal: /鳥獣|猟[銃師]|狩猟|野鳥|動物園|餌台/,
+    }),
+  slot(/口は(?:災い|禍|わざわい)の/, '元', NOMINAL_END, '口は災いの元', '不注意な発言は災難を招く',
+    { accepted: ['もと', '基', '本', '門'] }),
+  slot(/(?:取り越し|取越し|とりこし)/, '苦労', NOMINAL_END, '取り越し苦労', 'まだ起きていないことをむやみに心配する',
+    { accepted: ['くろう'], context: /心配|不安|気[がに]か|気にし|懸念|考えすぎ|怖|恐|杞憂|夜も眠れ|悩|案じ|無用/ }),
+  slot(/火中の/, '栗', /を(?:拾|ひろ)(?:う|い|っ|わ|え)/, '火中の栗を拾う',
+    '他人のために危険を承知で引き受ける', {
+      accepted: ['くり', 'クリ'],
+      context: /尻込み|交渉|引き受け|覚悟|難[題航]|頼まれ|誰も|危険|巻き込ま|利害|火中の.{1,8}を拾う(?:よう|もの)/,
+      literal: /焼き芋|炭火|焚[き火]|たき火|かまど|調理|BBQ/,
+    }),
+  slot(new RegExp(BAIT + 'で'), '鯛', FISHING_VERB, 'エビで鯛を釣る',
+    '小さな出費や労力で大きな利益を得る', {
+      accepted: ['たい', 'タイ'], context: FIGURATIVE_FISHING, literal: ACTUAL_FISHING,
+    }),
+  slot(/(?:のれん|暖簾)に/, '腕', new RegExp('(?:押|お)し(?=' + NOMINAL_END.source + ')', 'u'),
+    'のれんに腕押し', '働きかけをしても手応えがない', {
+      accepted: ['うで'], surface: NOUN, literal: NOREN_LITERAL,
+    }),
+  slot(/(?:のれん|暖簾)に/, '腕押し', NOMINAL_END, 'のれんに腕押し',
+    '働きかけをしても手応えがない', {
+      accepted: ['うでおし', '腕おし', 'うで押し'],
+      context: /助言|忠告|異議|申し立て|意見|注意|響かな|通じな|手応え|空振り|反応|返事|返答|頼[んむ]|お願い|交渉|ことわざ/,
+      literal: NOREN_LITERAL,
+    }),
+  slot(/絵に(?:描|か)いた/, '餅', NOMINAL_END, '絵に描いた餅',
+    '実際には実現せず役に立たないもの', {
+      accepted: ['もち', 'モチ'],
+      context: /実現|実行|資金|予算|裏付け|構想|机上|空論|夢物語|計画倒れ|採算|確保でき|役に立た|達成/,
+      literal: PICTURE_LITERAL,
+    }),
+  slot(/帯に短し[、，]?(?:たすき|襷|タスキ)に/, '長し', NOMINAL_END, '帯に短したすきに長し',
+    'どの用途にも適さず中途半端である', { accepted: ['ながし'] }),
+  slot(/木を見て[、，]?/, '森', /を見(?:ず|な[いかくけ]|ぬ)/, '木を見て森を見ず',
+    '細部にとらわれて全体を見落とす', {
+      accepted: ['もり', '森林'],
+      context: /全体|傾向|大局|細部|細か|視野|個別|気を取られ|見逃|ことわざ|俯瞰|分類|木を見て.{1,8}を見ず(?:の状態|という)/,
+      literal: /観察会|植生調査|登山道|木々|野鳥観察|観光ルート/,
+    }),
+  ...verbSlots(/(?:石橋|いしばし)を/, /[、，]?(?:渡|わた)(?:ら|り|る|れ|ろ|っ)/,
+    '石橋をたたいて渡る', '慎重に安全を確かめて進む', [
+      ['connective', 'たたいて', ['叩いて', '敲いて']],
+    ], {
+      context: /慎重|用心|確認|点検|念(?:のため|入り)|事前|検討|安全|リスク|警戒|堅実|手堅|不安|予防|用意周到|準備|万全|備え/,
+      literal: /石造り|川幅|橋脚|橋桁|橋板|手すりの|遊歩道|試験荷重|歩行者|橋の強度|川(?:向こう|の対岸)|渓流|河原/,
+    }),
+  slot(/宝の/, '持ち', new RegExp('(?:腐れ|ぐされ)(?=' + NOMINAL_END.source + ')', 'u'),
+    '宝の持ち腐れ', '役に立つものを持っていながら活用しない', { accepted: ['もち'], surface: WORD + '{1,4}?' }),
+  slot(/宝の/, '持ち腐れ', NOMINAL_END, '宝の持ち腐れ', '役に立つものを持っていながら活用しない',
+    {
+      accepted: ['持ちぐされ', 'もちぐされ', 'もち腐れ'],
+      context: /使わ|使い|活[か用]|利用|使ってい|出番|持ってい|しまい|しまったまま|鍵を掛|寝かせ|生か[しすせ]|役に立|放置|眠らせ/,
+      literal: /宝の地図|宝探し|宝物殿|展示作品名/,
+    }),
+  slot(/立つ/, '鳥', /[、，]?(?:跡|あと)を(?:濁|にご)さ(?:ず|ぬ|な[いかくけ])/,
+    '立つ鳥跡を濁さず', '去る者は跡を見苦しくないように始末する', { accepted: ['とり'] }),
+  ...verbSlots(/長[いき](?:もの|物)には/, COMMAND_END, '長いものには巻かれろ',
+    '強い勢力には逆らわないほうがよい', [
+      ['imperative', '巻かれろ', ['まかれろ', '巻かれよ', 'まかれよ']],
+    ], { literal: /ひも|紐|ロープ|包帯|巻尺|チューブ|素材|部品|電源コード|ホース/ }),
+  slot(/弱り目に/, 'たたり目', NOMINAL_END, '弱り目にたたり目', '困っているときに不運が重なる',
+    { accepted: ['祟り目', 'たたりめ', '祟りめ'] }),
+  // 薬の一字が残り、ことわざを述べる形なら、未知の薬名も可変部分として照合できる。
+  slot(/(?:二|２|2)階から/, '目', /(?:薬|ぐすり)(?:だ|です|である|のよう|みたい|と(?:いう|言う|評|表現))/, '二階から目薬',
+    '遠回しで思うように効果が出ない', {
+      accepted: ['め'], surface: WORD + '{1,5}?',
+      literal: /窓から|薬箱|持ってき|取りに|薬局|おりて|持ち出|引き出し|手渡|降って|落ち|届いた|見つか|病室|階段|調剤|保管/,
+    }),
+  slot(/(?:二|２|2)階から/, '目薬', NOMINAL_END, '二階から目薬', '遠回しで思うように効果が出ない',
+    {
+      accepted: ['めぐすり', '目ぐすり'],
+      context: /遠回し|もどかし|伝聞|教え|進まな|効果|実感|効き目|歯がゆ|行き届か|とても届|のよう|例え|たとえ|ことわざ/,
+      literal: /窓から|薬箱|持ってき|取りに|薬局|おりて|持ち出|引き出し|手渡|降って|落ち|届いた|見つか|病室|階段|調剤|保管/,
+    }),
+  slot(/天は/, '二物', /を(?:与|あた)え(?:ず|ぬ|な[いかくけ])/, '天は二物を与えず',
+    '一人の人に優れた資質がいくつも備わることはめったにない',
+    { accepted: ['にぶつ', '２物', '2物'] }),
+  ...verbSlots(/急がば[、，]?/, COMMAND_END, '急がば回れ', '急ぐときこそ安全で確実な方法を取る', [
+    ['imperative', '回れ', ['まわれ', '廻れ', '迂回せよ', '回り道をせよ', '遠回りせよ', '遠回りしろ']],
+  ], { literal: /標語を考え|合言葉は|号令|消防訓練/ }),
+  slot(/転ば(?:ぬ|ない)先の/, '杖', NOMINAL_END, '転ばぬ先の杖', '前もって備えて失敗を防ぐ',
+    {
+      accepted: ['つえ'],
+      context: /先に|備え|念のため|と思い|と思う|と考え|として|予備|準備|失敗|無難|対策|気をつけ|大切|事前|用意|保存|ことわざ/,
+      literal: /階段|設置|取り付け|施工|介護|歩行|転倒予防|ホームセンター|バリアフリー/,
+    }),
+  slot(/仏の/, '顔', /も(?:三|３|3)度まで/, '仏の顔も三度まで', '寛容な人でも度重なる無礼には腹を立てる',
+    { accepted: ['かお', '御顔'] }),
+  slot(PHRASE_START, 'くも', /の子を散らす(?:よう(?:に|な)|かのよう|ほど)/, 'くもの子を散らす',
+    '大勢がいっせいに四方に逃げ散る', {
+      accepted: ['蜘蛛', 'クモ'], surface: NOUN,
+      context: /逃[げが]|散[りっら]|退散|四方|一斉|いっせい|群衆|人々|騒ぎ|驚[きい]|走り|空っぽ|消え/,
+      literal: /生態|野鳥|鳥の巣|観察|巣立|雛鳥|ヒナ/,
+    }),
+  slot(/(?:三|3|３)人寄れば[、，]?/, '文殊', /の(?:知恵|智慧|ちえ)/,
+    '三人寄れば文殊の知恵', '何人かで相談すれば良い考えが出る', { accepted: ['もんじゅ', '文珠'] }),
+  slot(/明日は明日の/, '風が吹く', END, '明日は明日の風が吹く', '先のことを心配しすぎない',
+    {
+      accepted: ['かぜが吹く', '風がふく', 'かぜがふく'],
+      surface: WORD + '{1,5}?が' + VERB_SURFACES.dictionary,
+      context: /気にし|思|考え|心配|仕方|失敗|明日のこと|明日には|なるよう|くよくよ|気楽|ことわざ|寝[たるよ]|切り替/,
+      literal: /天気予報|予報(?:士|では|によ)|降水|雨量|気象|気圧|前線|台風|降雪|積雪/,
+    }),
+  slot(/人の(?:ふり|振り)見て[、，]?我が/, 'ふり', /(?:を)?(?:直|なお)(?:せ|そ|す)/,
+    '人のふり見て我がふり直せ', '他人の行動を見て自分の行動を見直せ', { accepted: ['振り', '振'] }),
+
+  slot(/(?:一|１|1)寸の虫にも/, '五分', /の(?:魂|たましい)/,
+    '一寸の虫にも五分の魂', '小さく弱く見えても意地や誇りを持っている', { accepted: ['５分', '5分', 'ごぶ'] }),
+  slot(/千里の道も/, '一歩', /から(?:[、，。！？!?」』）)]|$|始|と|だ|です)/,
+    '千里の道も一歩から', '大きなこともまず身近な一歩から始まる', { accepted: ['１歩', '1歩', 'いっぽ'] }),
+  slot(/仏作って[、，]?/, '魂', /(?:を)?入れ(?:ず|ぬ|な[いかくけ])/,
+    '仏作って魂入れず', '形だけ整えて肝心な中身を欠く', { accepted: ['たましい'] }),
+  slot(/早起きは/, '三文', /の(?:得|徳|とく)/,
+    '早起きは三文の得', '早起きをすると何かしら良いことがある',
+    { accepted: ['３文', '3文', 'さんもん'] }),
+  slot(/(?:瓜|うり)の(?:つる|蔓)に/, '茄子', /は(?:な|成)ら(?:ぬ|ず|な[いかくけ])/,
+    '瓜のつるに茄子はならぬ', '子は生まれながら親の性質や能力を受け継ぐ',
+    { accepted: ['なす', 'ナス', 'なすび'], context: /親|素質|性格|似[たるて]|血筋|子[ど供]|受け継|遺伝|ことわざ/ }),
+
+  bodyPartSlot(/(?:自分|自身|己)の/, '首', /を(?:絞|し)め(?:る|た|て|ます|まし|ません|な[いかくけ]|ず|れば)/,
+    '自分の首を絞める', '自分の言動で自分を苦しい立場に追い込む', {
+      literal: /縄|ロープ|ひも|紐|止血|帯を|テープ|ベルト|靴|足首|血流|固定|緊縛|実際に/,
+    }),
+  bodyPartSlot(PHRASE_START, '膝', /を(?:打|う)(?:っ[たて]|[たちつてと])/,
+    '膝を打つ', '納得したり名案に気づいたりする', {
+      context: /納得|なるほど|得心|合点|感心|妙案|名案|分かった|わかった|腑に落ち|ひらめ[いき]|思いつ[いき]|(?:提案|意見|説明|助言)[^。！？]{0,24}(?:試作|取り[か掛]か|やってみ|作業を始|着手)/,
+      literal: /ぶつけ|ぶつか|転倒|机の角|打撲|負傷|診察|関節|痛み|怪我|けが|手当|腫れ|骨折|肘打ち|格闘/,
+    }),
+  bodyPartSlot(PHRASE_START, '肩', /の荷(?:が|も)(?:下|降|お)り(?:る|た|て|ます|まし|な[いかくけ]|ず|れば)/,
+    '肩の荷が下りる', '責任や負担から解放されて気持ちが楽になる', {
+      literal: /リュック|荷台|積み荷|積荷|ベルト|荷物を下ろ|担い|荷車|運搬|裾/,
+    }),
+  bodyPartSlot(PHRASE_START, '耳',
+    /が(?:痛|いた)(?:い|かった|く(?:なる|なった))(?:という)?(?:話|指摘|批判|批評|意見|忠告|内容|言葉)/,
+    '耳が痛い', '自分の欠点を指摘されて聞くのがつらく感じる', {
+      context: /図星|身に覚え|心当たり|思い当た|欠点|短所|弱点|言い返せ|苦手|自分(?:にも|自身|の)|反省|失敗|ミス|(?:指摘|忠告|批判)(?:は|も|が|には|を受|され)|たしなめ|叱ら|耳が痛|(?:痛|いた)い(?:という)?(?:指摘|批判|批評|意見|忠告|言葉)/,
+      literal: /音量|騒音|イヤホン|耳鳴り|聴覚|照明|まぶし|眩し|花粉|乾燥|眼科|歯科|診察|症状|刺激|発光|目薬|酸|負傷/,
+    }),
+  bodyPartSlot(/(?<=には)/, '目', /が(?:無|な)(?:い|く|かった|ければ)(?![ぁぃぅぇぉゃゅょっ])/,
+    '目がない', 'ある物事を非常に好む', {
+      context: /甘い[物も]|甘党|甘味|お菓子|おやつ|スイーツ|好物|好[きみ]|大好き|食べ[物も]|チョコ|アイス|お酒|甘いもの/,
+      literal: /人形|ぬいぐるみ|マネキン|模型|部品|首なし|魚|昆虫|からだ|体の|造形|イラスト/,
+    }),
+  bodyPartSlot(PHRASE_START, '手', /も(?:足|脚|あし)も(?:出|で)(?:な[いかくけ]|ず|ぬ|ません)/,
+    '手も足も出ない', 'まるで歯が立たず対抗できない', { literal: BLOCKED_LIMBS }),
+  bodyPartSlot(/(?:手|て)も/, '足', /も(?:出|で)(?:な[いかくけ]|ず|ぬ|ません)/,
+    '手も足も出ない', 'まるで歯が立たず対抗できない', { literal: BLOCKED_LIMBS }),
+  bodyPartSlot(PHRASE_START, '出鼻', /を(?:挫|くじ)(?:[かきくけこ]|い[たて])/,
+    '出鼻をくじかれる', '事を始めた矢先に妨げられて勢いを失う', {
+      context: /出発|始[めま]|開始|直前|一歩|門出|滑り出し|着手|発足|初日|開幕|開店|立ち上げ|早々|出よう|乗り出|初手|スタート|出だし|(?:張り切|意気込|早起き|集合場所|集合時刻)[^。！？]{0,32}(?:中止|延期|断念|打ち切|取りやめ|見送)/,
+      literal: /転倒|転ん|転び|転落|怪我|けが|打撲|捻挫|骨折|診察|ぶつけ|競技中|治療|手当|湿布|腫れ|痛[みめ]/,
+    }),
+  bodyPartSlot(PHRASE_START, '肩', /で風を(?:切|き)(?:[らりるれろ]|っ[たて])/,
+    '肩で風を切る', '得意そうに堂々と振る舞う', {
+      context: /得意|威張|堂々|自慢|横柄|鼻高|偉そう/,
+      literal: /自転車|バイク|滑走|疾走|風速|ヘルメット|防風/,
+    }),
+  bodyPartSlot(PHRASE_START, '口', /を(?:酸|す)っぱくして[、，]?(?:言|い[ういっわ]|注意|叱|伝|頼)/,
+    '口を酸っぱくして言う', '同じ注意や依頼をしつこいほど繰り返す'),
+  bodyPartSlot(PHRASE_START, '足', /が(?:地|じ)に(?:つ|着|付)(?:か(?:な[いかくけ]|ず|ぬ)|きません)/,
+    '足が地につかない', '気持ちが浮つき、落ち着かない', {
+      context: /落ち着|浮つ|浮かれ|興奮|緊張|喜び|うれし|嬉し|気[が分]|そわそわ/,
+      literal: /宙づり|宙吊り|体操|柔道|正座|跳躍|着地|空中|の高さ|浮遊|ぶら下が/,
+    }),
+  bodyPartSlot(PHRASE_START, '顔', /から火が(?:出|で)(?:る|た|て|そう|ます|まし)/,
+    '顔から火が出る', '非常に恥ずかしく感じる', {
+      context: /恥[ずを]|赤面|気まず|照れ|いたたまれ|穴があったら|面目/,
+      literal: /火傷|火花|発火|ドラゴン|怪獣|ロボット|炎|爆発/,
+    }),
+  slot(/(?:(?:お)?金|費用|予算|経費|資金)に/, '糸目',
+    /を(?:つ|付)け(?:な[いかくけ]|ず|ぬ|ません)/, '金に糸目をつけない',
+    '金額を惜しまずに使う', {
+      accepted: ['いとめ', '糸め', 'いと目', '上限', '歯止め', '制限', '目印', '印', '切れ目'],
+      surface: '(?:糸' + WORD + '{1,4}|' + WORD + '{1,4}目)',
+      literal: /紙幣|細工|お札|切り込み|刺繍|縫[いっ]|マーク|目印|見分け/,
+    }),
+];
+
+// 二つの役割を持つことわざは、辞書の順序から逆順を生成して検出する。
+const FISHING_REVERSAL = new RegExp('(' + CATCH + ')で(' + BAIT + ')(?=' + FISHING_VERB.source + ')', 'gu');
+
+// 文脈は同じ文・括弧内の短い範囲を見る。空白は Markdown の除外にも使われる。
+const CONTEXT_BOUNDARY = /[\s。！？!?「」『』（）()【】\[\]]/u;
+const CONTEXT_LIMIT = 56;
+
+export function contextAround(text: string, start: number, end: number): string {
+  const leftLimit = Math.max(0, start - CONTEXT_LIMIT);
+  const rightLimit = Math.min(text.length, end + CONTEXT_LIMIT);
+  let left = start;
+  let right = end;
+  while (left > leftLimit && !CONTEXT_BOUNDARY.test(text[left - 1])) {
+    left--;
+  }
+  while (right < rightLimit && !CONTEXT_BOUNDARY.test(text[right])) {
+    right++;
+  }
+  return text.slice(left, right);
+}
+
+// 一文字の追加・脱落・置換。短い語を別の実在語として使う場合は対象外。
+function isNearSpelling(actual: string, expected: string): boolean {
+  const first = Array.from(actual);
+  const second = Array.from(expected);
+  const lengthDifference = first.length - second.length;
+  if (Math.min(first.length, second.length) < 3 || Math.abs(lengthDifference) > 1) {
+    return false;
+  }
+  let left = 0;
+  while (left < Math.min(first.length, second.length) && first[left] === second[left]) {
+    left++;
+  }
+  let right = 0;
+  while (right < Math.min(first.length, second.length) - left
+      && first[first.length - right - 1] === second[second.length - right - 1]) {
+    right++;
+  }
+  return Math.max(first.length, second.length) - left - right <= 1;
+}
+
+interface Candidate {
+  start: number;
+  end: number;
+  replacement: string;
+  alternativeSuggestions?: readonly string[];
+  preferred: string;
+  meaning: string;
+}
+
+// 照合だけでは語の区切りが曖昧な場合、解析済みの形態素をまたいで消さない。
+function coversOnlyNominalSlot(tokens: readonly Token[], start: number, end: number): boolean {
+  let left = 0;
+  let right = tokens.length;
+  while (left < right) {
+    const middle = Math.floor((left + right) / 2);
+    if (tokens[middle].end <= start) {
+      left = middle + 1;
+    } else {
+      right = middle;
+    }
+  }
+  for (let i = left; i < tokens.length && tokens[i].start < end; i++) {
+    const token = tokens[i];
+    if (token.end > end || token.pos === '助詞' || token.pos === '助動詞'
+        || (token.start > start && (token.pos === '動詞' || token.pos === '形容詞')
+          && !token.conjugationForm.startsWith('連用'))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function checkIdiomSlots(ctx: ProofreadingRuleContext, tokens: readonly Token[] = []): ProofreadingDiagnostic[] {
+  // 同じ位置で文法上複数の活用に見えるときは、辞書順で最も具体的な形を採用する。
+  // 正用も先に位置を確保し、後続の汎用候補が正しい活用を上書きしないようにする。
+  const seenStarts = new Set<number>();
+  const candidates: Candidate[] = [];
+  for (const entry of ENTRIES) {
+    for (const match of ctx.text.matchAll(entry.pattern)) {
+      const [, anchor, actual] = match;
+      const start = match.index + anchor.length;
+      const end = start + actual.length;
+      if (seenStarts.has(start)) {
+        continue;
+      }
+      if (entry.replacement === actual || entry.accepted?.includes(actual)) {
+        seenStarts.add(start);
+        continue;
+      }
+      if (entry.nominal) {
+        // 「とは寝耳に水」のように一つ前の助詞を含む位置からも照合できる正用を守る。
+        if (/^[はもがにでとを]/u.test(actual) &&
+            (actual.slice(1) === entry.replacement || entry.accepted?.includes(actual.slice(1)))) continue;
+        const safe = tokens.length > 0
+          ? coversOnlyNominalSlot(tokens, start, end)
+          : !AMBIGUOUS_SHORT_FRAGMENT.test(ctx.text.slice(start, end + 2));
+        if (!safe) {
+          continue;
+        }
+      }
+      const context = entry.context || entry.literal ? contextAround(ctx.text, start, end) : '';
+      if (entry.literal?.test(context)) {
+        continue;
+      }
+      if (entry.context && !entry.context.test(context)
+          && ![entry.replacement, ...(entry.accepted ?? [])].some(form => isNearSpelling(actual, form))) {
+        continue;
+      }
+      seenStarts.add(start);
+      candidates.push({
+        start, end, replacement: entry.replacement, alternativeSuggestions: entry.alternativeSuggestions,
+        preferred: entry.preferred, meaning: entry.meaning,
+      });
+    }
+  }
+  for (const match of ctx.text.matchAll(FISHING_REVERSAL)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const context = contextAround(ctx.text, start, end);
+    if (FIGURATIVE_FISHING.test(context) && !ACTUAL_FISHING.test(context)) {
+      candidates.push({
+        start, end, replacement: match[2] + 'で' + match[1], preferred: 'エビで鯛を釣る',
+        meaning: '小さな出費や労力で大きな利益を得る',
+      });
+    }
+  }
+  return candidates
+    .filter(({ start }) => ctx.checkInBrackets || !ctx.bracketDetector.isInsideBracket(start, ctx.bracketRanges))
+    .map(({ start, end, replacement, alternativeSuggestions, preferred, meaning }) => ({
+      range: { start: ctx.offsetToPosition(start), end: ctx.offsetToPosition(end) },
+      code: 'idiom-usage',
+      severity: DiagnosticSeverity.Information,
+      suggestions: [replacement, ...(alternativeSuggestions ?? [])],
+      message: meaning + 'という意味なら「' + preferred + '」を検討してください。',
+    }));
+}

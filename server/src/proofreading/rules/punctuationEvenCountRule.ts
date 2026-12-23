@@ -1,5 +1,5 @@
 /**
- * 約物の偶数チェック（二点リーダ・ダッシュ・波線）
+ * 約物の偶数チェック（二点リーダ・三点リーダー・ダッシュ・波線）
  */
 
 import { DiagnosticSeverity } from '../../../../shared/src/types';
@@ -29,6 +29,13 @@ function checkSingleChar(ctx: ProofreadingRuleContext, spec: EvenSpec): Proofrea
     }
     const start = match.index;
     const end = match.index + match[0].length;
+    // 型番や略称の英数字をつなぐ横線は、文中のダッシュとは区別する。
+    if (spec.code === 'even-dash' && count === 1 &&
+        /[A-ZＡ-Ｚ0-9０-９]/u.test(ctx.text[start - 1] ?? '') &&
+        /[0-9０-９]/u.test(ctx.text[end] ?? '')) continue;
+    // 記号名の説明などで「…」のように単体を引用した箇所は維持する。
+    if (spec.code === 'even-leader' && count === 1 &&
+        ['「」', '『』', '“”', '""'].includes(ctx.text.slice(start - 1, start) + ctx.text.slice(end, end + 1))) continue;
     if (spec.code === 'even-wave' && count === 1) {
       let before = start - 1;
       let after = end;
@@ -37,6 +44,11 @@ function checkSingleChar(ctx: ProofreadingRuleContext, spec: EvenSpec): Proofrea
       if (/\d/.test(ctx.text[before] ?? '') && /\d/.test(ctx.text[after] ?? '')) continue;
     }
 
+    const suggestions = spec.code === 'even-leader' || spec.code === 'even-dash' ? [match[0] + spec.char] : undefined;
+    // 文中の長い連続では、続く地の文との区切りを保ちながら一字減らす選択肢もある。
+    if (count > 1 && /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(ctx.text[end] ?? '')) {
+      suggestions?.push(match[0].slice(1));
+    }
     diagnostics.push({
       range: {
         start: ctx.offsetToPosition(start),
@@ -45,6 +57,7 @@ function checkSingleChar(ctx: ProofreadingRuleContext, spec: EvenSpec): Proofrea
       message: `${spec.name}は偶数個で使用することを推奨します（現在: ${count}個）`,
       severity: DiagnosticSeverity.Information,
       code: spec.code,
+      ...(suggestions ? { suggestions } : {}),
     });
   }
 
@@ -59,6 +72,7 @@ export function checkPunctuationEvenCount(
 
   if (config.evenLeader) {
     specs.push({ char: '‥', name: '二点リーダ', code: 'even-leader' });
+    specs.push({ char: '…', name: '三点リーダー', code: 'even-leader' });
   }
   if (config.evenDash) {
     specs.push({ char: '―', name: 'ダッシュ', code: 'even-dash' });

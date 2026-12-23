@@ -1,0 +1,262 @@
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { HOMOPHONE_CONTEXT_LIMIT } from './homophoneContextPatterns';
+import {
+  HOMOPHONE_CATEGORIES,
+  HOMOPHONE_SEMANTIC_GROUPS,
+  HomophoneCategory,
+  HomophoneCue,
+  HomophoneForm,
+  HomophoneGroup,
+  HomophoneRole,
+  HomophoneSense
+} from './homophoneSemanticLexicon';
+
+interface CandidateOccurrence {
+  word: string;
+  start: number;
+  group: HomophoneGroup;
+  observed?: HomophoneSense;
+  ending?: string;
+}
+
+interface ContextWindow {
+  left: string;
+  leftClause: string;
+  right: string;
+  afterCase: string;
+  afterCaseObject: string;
+  afterCasePredicate: string;
+  afterCaseGoal: string;
+  afterCaseGoalPredicate: string;
+}
+
+export interface SemanticHomophoneFinding {
+  word: string;
+  start: number;
+  reading: string;
+  suggestion: string;
+  explanation: string;
+  severity: DiagnosticSeverity;
+}
+
+const GODAN_RA_ENDINGS = ['る', 'らない', 'らなかった', 'らず', 'りました', 'ります', 'り', 'った', 'って', 'れば', 'れ', 'ろう'];
+const WORDS = new Map<string, Omit<CandidateOccurrence, 'word' | 'start'>>();
+for (const group of HOMOPHONE_SEMANTIC_GROUPS) {
+  for (const observed of group.senses) {
+    if (group.inflection === 'godanRa') {
+      const stem = observed.word.slice(0, -1);
+      for (const ending of GODAN_RA_ENDINGS) WORDS.set(stem + ending, { group, observed, ending });
+    } else {
+      WORDS.set(observed.word, { group, observed });
+    }
+  }
+}
+const READINGS = new Map(HOMOPHONE_SEMANTIC_GROUPS.map(group => [group.reading, group]));
+const SURFACES = new RegExp([...WORDS.keys()].sort((a, b) => b.length - a.length).join('|'), 'gu');
+
+// マスクされた領域や別の文から語義の手がかりを取らない。
+const SENTENCE_BREAK = /[\s。！？!?「」『』（）()]/u;
+
+const NOMINAL_STATE = '(?:(?:と|に)(?:な(?:った|って|る|り)|した|する|された|される)|し(?:た|て)|であ(?:った|る))';
+const COMPOUND_HEAD = '(?:古い|新しい|地域の|地元の)?[\\p{Script=Han}\\p{Script=Katakana}ー]{0,12}';
+const CASE_PREFIX = /^[をがはでにもへ](?:は|も)?[、，]?/u;
+const CASE_OBJECT = /^([^、，を]{1,28})を(?:は|も)?[、，]?/u;
+const CASE_GOAL = /^([^、，にへを]{1,24})[にへ](?:は|も)?[、，]?/u;
+const NEGATED_ARGUMENT = /^[^、，を]{1,28}(?:では|で|じゃ)なく(?:て)?[、，]?/u;
+const MODIFIER = /^(?:もう一度|さらに|もっと|いっそう|少し|すぐに|順に|慎重に|丁寧に|一時的に|十分に|念入りに|漏れなく|一斉に|一度に|(?:再来|来|今|先|翌)[年月春夏秋冬週日朝晩](?:に|から|まで)?|(?:半|[0-9０-９一二三四五六七八九十百]+)(?:日間?|週間?|か月|ヶ月|時間?|分間?|秒間?|回)(?:ほど|だけ|後に|前に|以内に|に)?)/u;
+
+const FORM_PATTERNS: Record<HomophoneForm, RegExp> = {
+  action: /^(?:する|すれ|すべ|し(?:た|て|ま|な|よう|つつ|続け|始め|直[しす]|、|，|$)|さ[れせ])/u,
+  nominal: /^(?:[がはをもでのにへと]|$)/u,
+  object: /^を/u,
+  subject: /^[がはも]/u,
+  goal: /^[にへ]/u,
+  meansOrPlace: /^で/u,
+  compound: /^[\p{Script=Han}\p{Script=Katakana}]/u,
+  state: new RegExp(`^${NOMINAL_STATE}`, 'u'),
+  proposition: /^を/u,
+  measure: /^[がはものを]/u,
+  adverb: /^に/u,
+  // 活用語尾は候補収集時に取り込んであるため、後続の語を要求しない。
+  inflected: /^/u,
+};
+
+const ROLE_EXPRESSIONS: Partial<Record<HomophoneRole, (word: string) => string>> = {
+  object: word => `${word}を`,
+  subject: word => `${word}[がはも]`,
+  goal: word => `${word}[にへ]`,
+  comparison: word => `${word}と`,
+  medium: word => `${word}(?:で|内で|中で|を使って)`,
+  modifier: word => `${word}の$`,
+  prefix: word => `${word}$`,
+  suffix: word => `^${word}`,
+  lastObject: word => `${word}(?:だけ|のみ)?(?:をも?|も)$`,
+  afterCase: word => `^${word}`,
+  afterCaseObject: word => `${word}$`,
+  afterCasePredicate: word => `^${word}`,
+  afterCaseGoal: word => `${word}$`,
+  afterCaseGoalPredicate: word => `^${word}`,
+  afterState: word => `^${NOMINAL_STATE}${COMPOUND_HEAD}${word}`,
+};
+
+const CUE_PATTERNS = new Map<HomophoneRole, Map<HomophoneCategory, RegExp>>();
+for (const group of HOMOPHONE_SEMANTIC_GROUPS) {
+  for (const sense of group.senses) {
+    const cues = [...(sense.frames?.flatMap(frame => frame.needs) ?? []), ...(sense.counterevidence ?? [])];
+    for (const [role, category] of cues) {
+      const decorate = ROLE_EXPRESSIONS[role];
+      if (decorate === undefined) continue;
+      const rolePatterns = CUE_PATTERNS.get(role) ?? new Map<HomophoneCategory, RegExp>();
+      if (!rolePatterns.has(category)) {
+        rolePatterns.set(category, new RegExp(decorate(`(?:${HOMOPHONE_CATEGORIES[category].source})`), 'u'));
+        CUE_PATTERNS.set(role, rolePatterns);
+      }
+    }
+  }
+}
+
+function contextualCue([role, category]: HomophoneCue, context: ContextWindow): boolean {
+  const lexical = HOMOPHONE_CATEGORIES[category];
+  if (role === 'near') return lexical.test(context.left) || lexical.test(context.right);
+  if (role === 'left') return lexical.test(context.left);
+  if (role === 'right') return lexical.test(context.right);
+
+  const pattern = CUE_PATTERNS.get(role)?.get(category);
+  if (role === 'afterCase' || role === 'afterCaseObject' || role === 'afterCasePredicate' ||
+      role === 'afterCaseGoal' || role === 'afterCaseGoalPredicate') return pattern?.test(context[role]) ?? false;
+  if (role === 'suffix' || role === 'afterState') return pattern?.test(context.right) ?? false;
+  return pattern?.test(context.leftClause) ?? false;
+}
+
+function skipModifiers(text: string, offset: number, start: number, tokensAt: ReadonlyMap<number, Token>): number {
+  for (let count = 0; count < 3; count++) {
+    const surface = MODIFIER.exec(text.slice(offset))?.[0].length ?? 0;
+    const token = tokensAt.get(start + offset);
+    const parsed = token?.pos === '副詞' && text.startsWith(token.surface, offset) ? token.surface.length : 0;
+    const width = Math.max(surface, parsed);
+    if (width === 0) break;
+    offset += width;
+  }
+  return offset;
+}
+
+function afterCaseArgument(right: string, start: number, tokensAt: ReadonlyMap<number, Token>) {
+  const context = { afterCase: '', afterCaseObject: '', afterCasePredicate: '', afterCaseGoal: '', afterCaseGoalPredicate: '' };
+  const marker = CASE_PREFIX.exec(right);
+  if (!marker) return context;
+
+  const head = skipModifiers(right, marker[0].length, start, tokensAt);
+  context.afterCase = right.slice(head);
+  if (marker[0].startsWith('を')) {
+    const goal = CASE_GOAL.exec(context.afterCase);
+    if (goal) {
+      context.afterCaseGoal = goal[1];
+      context.afterCaseGoalPredicate = right.slice(skipModifiers(right, head + goal[0].length, start, tokensAt));
+    }
+  }
+
+  // 「Aではなく、Bを」のように目的語が言い直された場合は B と述語を結び付ける。
+  const negated = NEGATED_ARGUMENT.exec(context.afterCase)?.[0].length ?? 0;
+  const objectHead = negated === 0 ? head : skipModifiers(right, head + negated, start, tokensAt);
+  const object = CASE_OBJECT.exec(right.slice(objectHead));
+  if (object) {
+    context.afterCaseObject = object[1];
+    context.afterCasePredicate = right.slice(skipModifiers(right, objectHead + object[0].length, start, tokensAt));
+  }
+  return context;
+}
+
+function supportedSense(sense: HomophoneSense, context: ContextWindow): number {
+  if (sense.counterevidence?.some(cue => contextualCue(cue, context))) return 0;
+
+  let best = 0;
+  for (const frame of sense.frames ?? []) {
+    if (!FORM_PATTERNS[frame.form].test(context.right)) continue;
+    if (frame.form === 'proposition' && !/(?:という|との|とする|とした|といった)$/u.test(context.leftClause)) continue;
+    if (!frame.needs.every(cue => contextualCue(cue, context))) continue;
+    best = Math.max(best, frame.needs.length);
+  }
+  return best;
+}
+
+function normalizeReading(reading: string): string {
+  return reading.replace(/[ぁ-ゖ]/gu, character => String.fromCharCode(character.charCodeAt(0) + 0x60));
+}
+
+function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOccurrence[] {
+  const found = new Map<number, CandidateOccurrence>();
+  for (const match of text.matchAll(SURFACES)) {
+    const word = match[0];
+    const detail = WORDS.get(word);
+    if (detail !== undefined) found.set(match.index!, { word, start: match.index!, ...detail });
+  }
+
+  for (const token of tokens) {
+    if (text.slice(token.start, token.end) !== token.surface) continue;
+    const existing = found.get(token.start);
+    const reading = normalizeReading(token.reading ?? '');
+    if (existing?.ending !== undefined) {
+      // 「図っ／た」のような分割は許容し、活用語と異なる原形が確認できる場合は除く。
+      if (token.posDetail1 === '固有名詞' || (token.pos === '動詞' && token.baseForm !== '*' && token.baseForm !== existing.observed?.word)) {
+        found.delete(token.start);
+      }
+      continue;
+    }
+    if (existing !== undefined && existing.word === token.surface) {
+      // 辞書が異なる読みや固有名詞を示す位置は、文字列だけで置き換えない。
+      const expectedReading = existing.observed?.reading ?? existing.group.reading;
+      if (token.posDetail1 === '固有名詞' || (reading !== '' && reading !== '*' && reading !== expectedReading)) {
+        found.delete(token.start);
+      }
+      continue;
+    }
+
+    // 「消化機」のような未登録の複合語も、辞書の読みと強い文脈がそろうときに確かめる。
+    if (existing !== undefined || token.pos !== '名詞' || !/^(?:一般|サ変接続|副詞可能|形容動詞語幹)$/u.test(token.posDetail1)) continue;
+    if (!/^[\p{Script=Han}]{2,3}$/u.test(token.surface)) continue;
+    const group = READINGS.get(reading);
+    if (group !== undefined && group.inflection === undefined) found.set(token.start, { word: token.surface, start: token.start, group });
+  }
+  return [...found.values()];
+}
+
+export function detectSemanticHomophones(text: string, tokens: readonly Token[]): SemanticHomophoneFinding[] {
+  const findings: SemanticHomophoneFinding[] = [];
+  const tokensAt = new Map(tokens.map(token => [token.start, token]));
+  for (const occurrence of collectOccurrences(text, tokens)) {
+    const { word, start, group, observed, ending } = occurrence;
+    const end = start + word.length;
+    const left = text.slice(Math.max(0, start - HOMOPHONE_CONTEXT_LIMIT), start).split(SENTENCE_BREAK).pop() ?? '';
+    const right = text.slice(end, end + HOMOPHONE_CONTEXT_LIMIT).split(SENTENCE_BREAK, 1)[0];
+    const context = {
+      left,
+      leftClause: left.slice(Math.max(left.lastIndexOf('、'), left.lastIndexOf('，')) + 1),
+      right,
+      ...afterCaseArgument(right, end, tokensAt),
+    };
+
+    if (observed?.counterevidence?.some(cue => contextualCue(cue, context)) || (observed && supportedSense(observed, context) > 0)) continue;
+
+    let score = observed === undefined ? 1 : 0;
+    let suggestion: HomophoneSense | undefined;
+    for (const sense of group.senses) {
+      if (sense === observed) continue;
+      const strength = supportedSense(sense, context);
+      if (strength > score) {
+        suggestion = sense;
+        score = strength;
+      } else if (strength === score) {
+        suggestion = undefined;
+      }
+    }
+    if (suggestion === undefined) continue;
+    const replacement = ending === undefined ? suggestion.word : suggestion.word.slice(0, -1) + ending;
+    findings.push({
+      word, start, reading: ending === undefined ? group.reading : group.reading.slice(0, -1) + normalizeReading(ending),
+      suggestion: replacement,
+      explanation: `${suggestion.meaning}であれば「${replacement}」を検討してください。`,
+      severity: observed === undefined || suggestion.uncertain ? DiagnosticSeverity.Information : DiagnosticSeverity.Warning
+    });
+  }
+  return findings;
+}

@@ -65,7 +65,7 @@ describe('Issue #29: Markdown文書の診断', () => {
       '昨日、買いました。とても嬉しかったです。'
     ].join('\r\n');
     const errors = await diagnostics(text, 'missing-subject', 120, false, 'plaintext');
-    expect(errors.map(d => d.range.start.line)).toEqual([3, 3]);
+    expect(errors).toHaveLength(0);
   });
 
   it.each(['\n', '\r\n'])('手順の箇条書きで主語を補わせず、別項目の語尾を連結しない %j', async eol => {
@@ -74,7 +74,7 @@ describe('Issue #29: Markdown文書の診断', () => {
       '- [ ] ファイルを閉じます。', '', '昨日、買いました。', '本文です。本文です。本文です。'
     ].join(eol);
     const subjects = await diagnostics(text, 'missing-subject');
-    expect(subjects.map(d => d.range.start.line)).toEqual([5, 6, 6, 6]);
+    expect(subjects).toHaveLength(0);
     expect((await diagnostics(text, 'monotonous-ending')).map(d => d.range.start.line)).toEqual([6]);
   });
 
@@ -359,6 +359,28 @@ describe('Issue #29: Markdown文書の診断', () => {
     expect(await diagnostics('その時に確認する。', 'orthography-variant')).toHaveLength(1);
   });
 
+  it.each(['kanji-opening', 'orthography-variant'])('%s は時点を指す「時」と形式名詞を区別する', async (code) => {
+    const lines = [
+      'あの時の写真はどこにあるのだろう…。',
+      'その時の記録とこの時の映像を確認する。',
+      '時が流れる。',
+      '申請する時は身分証を持参する。',
+      '受付が始まる時の注意点を確認する。',
+      'その時に確認する。'
+    ];
+    const found = await diagnostics(lines.join('\n'), code);
+
+    expect(found.map(({ range, message }) => ({
+      start: range.start,
+      end: range.end,
+      candidate: message.includes('「とき」')
+    }))).toEqual([3, 4, 5].map(line => ({
+      start: { line, character: lines[line].indexOf('時') },
+      end: { line, character: lines[line].indexOf('時') + 1 },
+      candidate: true
+    })));
+  });
+
   it('正しい「答えた」を同じ表記へ変更するよう提案せず、異なる送り仮名は検出する', async () => {
     expect(await diagnostics('質問に答えた。', 'okurigana-variant')).toHaveLength(0);
     const found = await diagnostics('作業を行なう。', 'okurigana-variant');
@@ -366,9 +388,9 @@ describe('Issue #29: Markdown文書の診断', () => {
     expect(found[0].message).toContain('行う');
   });
 
-  it('「一致し」を補助動詞「致し」と誤認せず、実際の「致し」は検出する', async () => {
-    expect(await diagnostics('データと一致しています。', 'okurigana-variant')).toHaveLength(0);
-    const found = await diagnostics('お知らせ致します。', 'okurigana-variant');
+  it.each(['okurigana-variant', 'orthography-variant', 'kanji-opening'])('%s は複合語の末尾と補助動詞「致し」を区別する', async code => {
+    expect(await diagnostics('データと一致しています。結果は一致しました。企業を誘致します。', code)).toHaveLength(0);
+    const found = await diagnostics('お知らせ致します。', code);
     expect(found).toHaveLength(1);
     expect(found[0].message).toContain('いたし');
   });
@@ -566,11 +588,8 @@ describe('Issue #29: Markdown文書の診断', () => {
     expect(await diagnostics('本をに置く。', 'particle-sequence')).not.toHaveLength(0);
   });
 
-  it('取扱いは許容形と説明し、文書方針の提案とする', async () => {
-    const found = await diagnostics('データ取扱いについて。', 'okurigana-variant');
-    expect(found).toHaveLength(1);
-    expect(found[0].message).toMatch(/許容/);
-    expect(found[0].severity).toBe(DiagnosticSeverity.Information);
+  it('既定の解説・広報では取扱いと取り扱いの両方を許容する', async () => {
+    expect(await diagnostics('データ取扱いについて。取り扱いに注意。', 'okurigana-variant')).toHaveLength(0);
   });
 
   it('代表的な契約違反を同じアサーションが検出する', async () => {

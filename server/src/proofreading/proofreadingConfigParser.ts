@@ -99,6 +99,7 @@ function applyRootSettings(raw: Record<string, unknown>, config: ProofreadingSet
 
 function applyTypoSettings(raw: Record<string, unknown>, config: TypoCheckConfig): void {
   applyBoolean(raw, 'typo.enable', (v) => { config.enable = v; });
+  applyBoolean(raw, 'typo.wordUsage', (v) => { config.wordUsage = v; });
   applyBoolean(raw, 'typo.checkInBrackets', (v) => { config.checkInBrackets = v; });
   applyBoolean(raw, 'typo.raNuki', (v) => { config.raNuki = v; });
   applyBoolean(raw, 'typo.saIre', (v) => { config.saIre = v; });
@@ -128,7 +129,9 @@ function applyTermJournalistSettings(raw: Record<string, unknown>, config: TermJ
 
 function applyExpressionSettings(raw: Record<string, unknown>, config: ExpressionConfig): void {
   applyBoolean(raw, 'expression.enable', (v) => { config.enable = v; });
+  applyBoolean(raw, 'expression.tariMissing', (v) => { config.tariMissing = v; });
   applyBoolean(raw, 'expression.styleConsistency', (v) => { config.styleConsistency = v; });
+  applyBoolean(raw, 'expression.preferPolite', (v) => { config.preferPolite = v; });
   applyBoolean(raw, 'expression.redundant', (v) => { config.redundant = v; });
   applyBoolean(raw, 'expression.particleRepetition', (v) => { config.particleRepetition = v; });
   applyBoolean(raw, 'expression.doubleNegation', (v) => { config.doubleNegation = v; });

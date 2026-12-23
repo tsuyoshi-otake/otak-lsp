@@ -9,11 +9,41 @@
  */
 
 import {
+  AdvancedDiagnostic,
   AdvancedRulesConfig,
-  AdvancedGrammarErrorType
+  AdvancedGrammarErrorType,
+  RuleContext
 } from '../../../../shared/src/advancedTypes';
+import { Token } from '../../../../shared/src/types';
 import { MixDetectionRule, PatternInfo } from './mixDetectionRule';
 import { isNotEmpty } from '../../utils/arrayUtils';
+
+const DIGIT = '[0-9０-９]';
+const COORDINATE = `[+＋−－-]?${DIGIT}+(?:[.．]${DIGIT}+)?`;
+const COORDINATES = `${COORDINATE}(?:[ \\t　]*[,，][ \\t　]*${COORDINATE})+`;
+const COORDINATE_TUPLE = new RegExp(`[(（][ \\t　]*${COORDINATES}[ \\t　]*[)）]`, 'gu');
+const TUPLE_FIELD = '[\\p{Script=Han}\\p{Script=Katakana}\\p{Script=Latin}0-9０-９々ー_]+';
+const LABEL_TUPLE = new RegExp(`\\(${TUPLE_FIELD}(?:,${TUPLE_FIELD})+[)）]`, 'gu');
+const GROUPED_DIGITS = new RegExp(`(?<!${DIGIT})${DIGIT}{1,3}(?:[,，]${DIGIT}{3})+(?!${DIGIT})`, 'gu');
+
+function nonProsePunctuation(text: string): Set<number> {
+  const positions = new Set<number>();
+  // 行頭の設問・回答ラベル、小数点、数値の区切りは文の句読点として扱わない。
+  for (const match of text.matchAll(/^[ \t　]*[QAＱＡ][0-9０-９]*[.．]/gimu)) {
+    positions.add(match.index + match[0].length - 1);
+  }
+  for (const match of text.matchAll(/(?<=[0-9０-９])．(?=[0-9０-９])/gu)) {
+    positions.add(match.index);
+  }
+  for (const pattern of [COORDINATE_TUPLE, LABEL_TUPLE, GROUPED_DIGITS]) {
+    for (const match of text.matchAll(pattern)) {
+      for (const comma of match[0].matchAll(/[,，]/gu)) {
+        positions.add(match.index + comma.index);
+      }
+    }
+  }
+  return positions;
+}
 
 /**
  * Punctuation Style Mix Detection Rule
@@ -22,6 +52,14 @@ import { isNotEmpty } from '../../utils/arrayUtils';
 export class PunctuationStyleMixRule extends MixDetectionRule {
   name = 'punctuation-style-mix';
   description = '句読点スタイルの混在（、。と，．）を検出します';
+
+  check(tokens: Token[], context: RuleContext): AdvancedDiagnostic[] {
+    const diagnostics = super.check(tokens, context);
+    for (const diagnostic of diagnostics) {
+      if (context.documentText[diagnostic.range.start.character] === ',') diagnostic.suggestions = ['、'];
+    }
+    return diagnostics;
+  }
 
   /**
    * Collect punctuation patterns from text
@@ -41,10 +79,13 @@ export class PunctuationStyleMixRule extends MixDetectionRule {
       });
     }
 
-    // Western punctuation: ，．(full-width)
-    const westernCommas = this.findAllPositions(text, /，/g);
+    // 英文の半角コンマは、和文の読点との混在として数えない。
+    const westernCommas = this.findAllPositions(text, /，|(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]),(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])/gu);
     const westernPeriods = this.findAllPositions(text, /．/g);
-    const westernPositions = [...westernCommas, ...westernPeriods].sort((a, b) => a - b);
+    const excludedPositions = nonProsePunctuation(text);
+    const westernPositions = [...westernCommas, ...westernPeriods]
+      .filter(position => !excludedPositions.has(position))
+      .sort((a, b) => a - b);
 
     if (isNotEmpty(westernPositions)) {
       patterns.set('western', {
@@ -96,7 +137,7 @@ export class PunctuationStyleMixRule extends MixDetectionRule {
   private findAllPositions(text: string, regex: RegExp): number[] {
     const positions: number[] = [];
     let match;
-    const globalRegex = new RegExp(regex.source, 'g');
+    const globalRegex = new RegExp(regex);
     while ((match = globalRegex.exec(text)) !== null) {
       positions.push(match.index);
     }

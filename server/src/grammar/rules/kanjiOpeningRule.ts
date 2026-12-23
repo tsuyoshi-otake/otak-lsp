@@ -6,6 +6,8 @@
  */
 
 import { Token } from '../../../../shared/src/types';
+import { isFormalTimeToken, isShitagatteConjunction, preserveKanji } from './kanjiUsage';
+import { checkContextualKanaVariants } from './contextualKanaVariants';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -50,6 +52,7 @@ const KANJI_OPENING_RULES: Map<string, string> = new Map([
   // 副詞的表現
   ['予め', 'あらかじめ'],
   ['概ね', 'おおむね'],
+  ['凡そ', 'およそ'],
   ['既に', 'すでに'],
   ['直ぐ', 'すぐ'],
   ['未だ', 'いまだ'],
@@ -88,10 +91,9 @@ const KANJI_OPENING_RULES: Map<string, string> = new Map([
 
 /**
  * 形式名詞など、同じ表層でも読み/用法で開くべきでないケースがある語の制約
- * - 例: 「起動時」の「時」は読みが「ジ」であり、「とき」への置換は不自然
+ * - 「時」は名詞の種別も必要なため共通の判定を使う
  */
 const READING_CONSTRAINTS: ReadonlyMap<string, string> = new Map([
-  ['時', 'トキ'],
   ['事', 'コト'],
   ['物', 'モノ'],
   ['所', 'トコロ'],
@@ -102,6 +104,14 @@ const READING_CONSTRAINTS: ReadonlyMap<string, string> = new Map([
 ]);
 
 const MAX_RULE_LENGTH = Math.max(...Array.from(KANJI_OPENING_RULES.keys(), (key) => key.length));
+
+/** 数量の直前では辞書が「凡そ」を一般名詞に分類することがある。 */
+export function isOyosoAdverb(token: Token | undefined, next: Token | undefined): boolean {
+  if (token?.surface !== '凡そ') return false;
+  if (token.pos === '副詞') return !next || !['地区', '商事', '株式会社'].includes(next.surface);
+  return token.pos === '名詞' && token.posDetail1 === '一般' &&
+    next?.start === token.end && next.posDetail1 === '数';
+}
 
 /**
  * 漢字開きルール
@@ -124,6 +134,8 @@ export class KanjiOpeningRule implements AdvancedGrammarRule {
     const results: Array<{ kanji: string; opened: string; index: number }> = [];
 
     for (const [kanji, opened] of KANJI_OPENING_RULES) {
+      // 「凡そ」は形態素で副詞と確認できたときだけ開く。
+      if (kanji === '凡そ') continue;
       let index = text.indexOf(kanji);
       while (index !== -1) {
         if (this.isValidClosedKanjiOccurrence(text, kanji, index)) {
@@ -180,6 +192,7 @@ export class KanjiOpeningRule implements AdvancedGrammarRule {
       let concatenated = '';
 
       for (let j = i; j < tokens.length; j++) {
+        if (j > i && tokens[j - 1].end !== tokens[j].start) break;
         concatenated += tokens[j].surface;
         if (concatenated.length > MAX_RULE_LENGTH) {
           break;
@@ -189,6 +202,8 @@ export class KanjiOpeningRule implements AdvancedGrammarRule {
         if (!opened) {
           continue;
         }
+        // 「未だ」は文脈に応じた仮名候補を共通処理から返す。
+        if (concatenated === '未だ') continue;
 
         if (!this.isValidClosedKanjiTokenMatch(tokens, i, j, concatenated)) {
           continue;
@@ -224,6 +239,15 @@ export class KanjiOpeningRule implements AdvancedGrammarRule {
   }
 
   private isValidClosedKanjiTokenMatch(tokens: Token[], startIndex: number, endIndex: number, closedKanji: string): boolean {
+    if (closedKanji === '従って') {
+      return startIndex === endIndex && isShitagatteConjunction(tokens[startIndex], tokens[startIndex - 1]);
+    }
+    if (closedKanji === '凡そ') {
+      return startIndex === endIndex && isOyosoAdverb(tokens[startIndex], tokens[startIndex + 1]);
+    }
+    if (closedKanji === '時') {
+      return startIndex === endIndex && isFormalTimeToken(tokens[startIndex]);
+    }
     const expectedReading = READING_CONSTRAINTS.get(closedKanji);
     if (!expectedReading) {
       return true;
@@ -241,12 +265,13 @@ export class KanjiOpeningRule implements AdvancedGrammarRule {
    * 文法チェックを実行
    */
   check(tokens: Token[], context: RuleContext): AdvancedDiagnostic[] {
-    const diagnostics: AdvancedDiagnostic[] = [];
+    const diagnostics = checkContextualKanaVariants(tokens, context, 'kanji-opening');
     if (isNotEmpty(tokens)) {
       const closedKanji = this.detectClosedKanjiFromTokens(tokens);
       for (const item of closedKanji) {
+        if (preserveKanji(context, item.kanji, item.start)) continue;
         // 辞書にない複合語は別トークンへ分割されるため、原文の隣接文字も確認する。
-        if (READING_CONSTRAINTS.has(item.kanji) &&
+        if ((item.kanji === '時' || READING_CONSTRAINTS.has(item.kanji)) &&
             !this.isValidClosedKanjiOccurrence(context.documentText, item.kanji, item.start)) continue;
         diagnostics.push(new AdvancedDiagnostic({
           range: {
@@ -263,6 +288,7 @@ export class KanjiOpeningRule implements AdvancedGrammarRule {
       // 形態素トークンが無い場合は文字列検索でフォールバック
       const closedKanji = this.detectClosedKanji(context.documentText);
       for (const item of closedKanji) {
+        if (preserveKanji(context, item.kanji, item.index)) continue;
         diagnostics.push(new AdvancedDiagnostic({
           range: {
             start: { line: 0, character: item.index },

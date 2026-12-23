@@ -223,6 +223,8 @@ export class EnglishCaseMixRule extends MixDetectionRule {
       }
 
       const normalizedWord = word.toLowerCase();
+      // 英文の文頭で冠詞が大文字になるのは、用語の大小文字の揺れではない。
+      if (/^(?:The|An)$/u.test(word) && /(?:^|[.!?。！？\r\n])[ \t]*$/u.test(text.slice(Math.max(0, index - 12), index))) continue;
 
       if (!wordVariants.has(normalizedWord)) {
         wordVariants.set(normalizedWord, new Map<string, number>());

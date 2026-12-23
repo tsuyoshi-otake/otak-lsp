@@ -5,7 +5,7 @@
  * 要件: 3.1, 3.2, 3.3, 3.4, 3.5
  */
 
-import { Token } from '../../../../shared/src/types';
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -113,6 +113,24 @@ export class DoubleNegationRule implements AdvancedGrammarRule {
         code: 'double-negation',
         ruleName: this.name,
         suggestions: [negation.positiveForm || '肯定表現への書き換えを検討してください']
+      }));
+    }
+
+    const politeDoubleNegation = /ない(?:わけでは|ことは)ありません|なくはありません/y;
+    for (const token of tokens) {
+      // 「危ない」「危なく」など、語の一部の「ない」「なく」は否定として扱わない。
+      if (token.baseForm !== 'ない' || (token.pos !== '助動詞' && token.pos !== '形容詞')) continue;
+      politeDoubleNegation.lastIndex = token.start;
+      const match = politeDoubleNegation.exec(context.documentText);
+      if (!match) continue;
+
+      diagnostics.push(new AdvancedDiagnostic({
+        range: { start: { line: 0, character: token.start }, end: { line: 0, character: politeDoubleNegation.lastIndex } },
+        message: `「${match[0]}」は二重否定です。留保や控えめな言い方として使われることがあります。`,
+        severity: DiagnosticSeverity.Information,
+        code: 'double-negation',
+        ruleName: this.name,
+        suggestions: ['肯定表現に言い換える場合は、条件や留保が伝わる表現にしてください。']
       }));
     }
 

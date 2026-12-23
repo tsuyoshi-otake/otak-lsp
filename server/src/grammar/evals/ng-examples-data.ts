@@ -79,7 +79,9 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     examples: [
       { text: '彼がを見た', description: '「がを」の不適切な連続' },
       { text: '私をが呼んだ', description: '「をが」の不適切な連続' },
-      { text: '本にを置く', description: '「にを」の不適切な連続' }
+      { text: '本にを置く', description: '「にを」の不適切な連続' },
+      { text: '橋の補修は来月からを始めます。', correctText: '橋の補修は来月から始めます。' },
+      { text: '橋の補修は来月から始めます。', expectedDetection: false }
     ]
   },
 
@@ -91,9 +93,24 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     expectedRule: 'verb-particle-mismatch',
     status: 'IMPLEMENTED',
     examples: [
+      { text: '駅で到着しました。', correctText: '駅に到着しました。' },
+      { text: '駅に到着しました。', expectedDetection: false },
       { text: '公園を行く', correctText: '公園に行く', description: '「行く」は自動詞' },
       { text: '家を帰る', correctText: '家に帰る', description: '「帰る」は自動詞' },
-      { text: 'プールを泳ぐ', correctText: 'プールで泳ぐ', description: '「泳ぐ」は自動詞' }
+      { text: 'プールを泳ぐ', correctText: 'プールで泳ぐ', description: '「泳ぐ」は自動詞' },
+      { text: '出張の帰りに美術館を行った。', correctText: '出張の帰りに美術館に行った。' },
+      { text: '出張の帰りに美術館に行った。', expectedDetection: false },
+      { text: '休憩中は庭を歩いたり、絵を描いたりします。', expectedDetection: false },
+      { text: '保育士が園児に水筒が渡した。', correctText: '保育士が園児に水筒を渡した。' },
+      { text: '保育士が園児に水筒を渡した。', expectedDetection: false },
+      { text: '昼休みに同僚と駅前の喫茶店を待ち合わせた。', correctText: '昼休みに同僚と駅前の喫茶店で待ち合わせた。' },
+      { text: '昼休みに同僚と駅前の喫茶店で待ち合わせた。', expectedDetection: false },
+      { text: '配達員が事務所へ予備の鍵に届けた。', correctText: '配達員が事務所へ予備の鍵を届けた。' },
+      { text: '配達員が事務所へ予備の鍵を届けた。', expectedDetection: false },
+      { text: '受付の係員が明日の予定で知らせた。', correctText: '受付の係員が明日の予定を知らせた。' },
+      { text: '受付の係員が明日の予定を知らせた。', expectedDetection: false },
+      { text: '診察券は会計を済ませてから、受付を返してください。', correctText: '診察券は会計を済ませてから、受付に返してください。' },
+      { text: '診察券は会計を済ませてから、受付に返してください。', expectedDetection: false }
     ]
   },
 
@@ -126,7 +143,11 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
       {
         text: 'システムは正常に動作します。しかし、問題が残っている。',
         description: '「ます」と常体の混在'
-      }
+      },
+      { text: '朝の便は七時に出発する。乗り場は駅の東口です。', correctText: '朝の便は七時に出発する。乗り場は駅の東口だ。' },
+      { text: '朝の便は七時に出発する。乗り場は駅の東口だ。', expectedDetection: false },
+      { text: '机の上には見本を並べました。裏面には色の番号が書いてある。', correctText: '机の上には見本を並べました。裏面には色の番号が書いてあります。' },
+      { text: '机の上には見本を並べました。裏面には色の番号が書いてあります。', expectedDetection: false }
     ]
   },
 
@@ -169,6 +190,8 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     expectedRule: 'double-negation',
     status: 'IMPLEMENTED',
     examples: [
+      { text: '参加できないわけではありません。', correctText: '参加できます。' },
+      { text: '参加できます。', expectedDetection: false },
       { text: 'できないわけではない', correctText: 'できる', description: '典型的な二重否定' },
       { text: '知らないことはない', correctText: '知っている', description: '「ないことはない」パターン' },
       { text: '行かないとは言えない', description: '「ないとは言えない」パターン' },
@@ -186,7 +209,20 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     examples: [
       { text: '私は本を彼は読む', description: '「は」が2回出現' },
       { text: '東京の会社の社長の息子', description: '「の」が3回連続' },
-      { text: '私が彼が正しいと思う', description: '「が」が2回出現' }
+      { text: '私が彼が正しいと思う', description: '「が」が2回出現' },
+      { text: '出張の帰りに美術館に行った。', expectedDetection: false },
+      { text: '所長は先ほど研究室にお戻りになりました。', expectedDetection: false },
+      { text: '仕上げに生地の表面に卵黄を塗りました。', expectedDetection: false },
+      { text: 'どうぞ、席にお掛けください。', expectedDetection: false },
+      { text: '傘を持っていくかどうか、朝の天気予報を見て決めた。', expectedDetection: false },
+      { text: '決勝の接戦に観客は手に汗を握った。', expectedDetection: false },
+      { text: '工事の影響で、ここ三日間は北口は閉まっています。', expectedDetection: false },
+      { text: '車内で携帯電話で通話するのはお控えください。', expectedDetection: false },
+      { text: '視察先で熟練の職人が一瞬で部品を組み上げるのを見て、舌を巻いた。', expectedDetection: false },
+      { text: '働かずに大金を手にする濡れ手で粟のような話は信用しない。', expectedDetection: false },
+      { text: '鍵の紛失又は破損を確認した利用者は、その日のうちに管理人に報告する。', expectedDetection: false },
+      { text: '専用様式若しくは任意の様式による書面又は録音による申述を認める。', expectedDetection: false },
+      { text: '感染症にかかった職員は、出勤前に所属長に連絡する。', expectedDetection: false }
     ]
   },
 
@@ -266,11 +302,39 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     status: 'IMPLEMENTED',
     examples: [
       { text: 'Javascriptを使用します', correctText: 'JavaScriptを使用します' },
+      { text: '地図を QGSI で開いた。', correctText: '地図を QGIS で開いた。' },
+      { text: '地図を QGIS で開いた。', expectedDetection: false },
       { text: 'Githubで公開します', correctText: 'GitHubで公開します' },
       { text: 'chatgptで生成する', correctText: 'ChatGPTで生成する' },
       { text: 'awsのサービス', correctText: 'AWSのサービス' },
       { text: 'azureを使う', correctText: 'Azureを使う' },
-      { text: 'typescriptで開発', correctText: 'TypeScriptで開発' }
+      { text: 'typescriptで開発', correctText: 'TypeScriptで開発' },
+      { text: '資料はPowerpointで作成してください。', correctText: '資料はPowerPointで作成してください。' },
+      { text: '資料はPowerPointで作成してください。', expectedDetection: false },
+      { text: 'CSVを取り込み、csvに書き出す。', correctText: 'CSVを取り込み、CSVに書き出す。' },
+      { text: 'CSVを取り込み、CSVに書き出す。', expectedDetection: false },
+      { text: '研修ではPostgreSqlで売上データを集計した。', correctText: '研修ではPostgreSQLで売上データを集計した。' },
+      { text: '研修ではPostgreSQLで売上データを集計した。', expectedDetection: false },
+      { text: '資料の集計にはMicrosoft excelを使った。', correctText: '資料の集計にはMicrosoft Excelを使った。' },
+      { text: '資料の集計にはMicrosoft Excelを使った。', expectedDetection: false },
+      { text: '館内のWiFiは受付で配布するパスワードで利用できる。', correctText: '館内のWi-Fiは受付で配布するパスワードで利用できる。' },
+      { text: '館内のWi-Fiは受付で配布するパスワードで利用できる。', expectedDetection: false },
+      { text: '画面の表示を画像として記録するため、スクリーンセーバーを撮った。', correctText: '画面の表示を画像として記録するため、スクリーンショットを撮った。' },
+      { text: '画面の表示を画像として記録するため、スクリーンショットを撮った。', expectedDetection: false },
+      { text: 'この画像の横幅は800バイトです。', correctText: 'この画像の横幅は800ピクセルです。' },
+      { text: 'この画像の横幅は800ピクセルです。', expectedDetection: false },
+      { text: '各地点の緯度と経度をGpsで記録した。', correctText: '各地点の緯度と経度をGPSで記録した。' },
+      { text: '各地点の緯度と経度をGPSで記録した。', expectedDetection: false },
+      { text: '共有ライブラリの型定義を TypeScritp で書き直した。', correctText: '共有ライブラリの型定義を TypeScript で書き直した。' },
+      { text: '共有ライブラリの型定義を TypeScript で書き直した。', expectedDetection: false },
+      { text: '波形の変換処理をメモリ安全な Ruts に移した。', correctText: '波形の変換処理をメモリ安全な Rust に移した。' },
+      { text: '波形の変換処理をメモリ安全な Rust に移した。', expectedDetection: false },
+      { text: '先に届いた依頼から処理できるよう、未処理の依頼はスタックに入れる。', correctText: '先に届いた依頼から処理できるよう、未処理の依頼はキューに入れる。' },
+      { text: '先に届いた依頼から処理できるよう、未処理の依頼はキューに入れる。', expectedDetection: false },
+      { text: 'ログイン時に利用者が本人かを確かめる手続きを認可と呼ぶ。', correctText: 'ログイン時に利用者が本人かを確かめる手続きを認証と呼ぶ。' },
+      { text: 'ログイン時に利用者が本人かを確かめる手続きを認証と呼ぶ。', expectedDetection: false },
+      { text: '登録がすべて成功した場合にだけ、トランザクションをロールバックして変更を確定する。', correctText: '登録がすべて成功した場合にだけ、トランザクションをコミットして変更を確定する。' },
+      { text: '登録がすべて成功した場合にだけ、トランザクションをコミットして変更を確定する。', expectedDetection: false }
     ]
   },
 
@@ -288,7 +352,14 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
       { text: '宜しくお願いします', correctText: 'よろしくお願いします' },
       { text: '頂きます', correctText: 'いただきます' },
       { text: '約物を制御します。', expectedDetection: false, description: '複合語の一部は形式名詞ではない' },
-      { text: 'アイドル時に実行する。', expectedDetection: false, description: '接尾語「時」は「とき」ではない' }
+      { text: 'アイドル時に実行する。', expectedDetection: false, description: '接尾語「時」は「とき」ではない' },
+      { text: 'あの時の写真はどこにあるのだろう……。', expectedDetection: false },
+      { text: '式典には凡そ百人が出席した。', correctText: '式典にはおよそ百人が出席した。' },
+      { text: '式典にはおよそ百人が出席した。', expectedDetection: false },
+      { text: '実施者は平日に連絡が取れ、且つ、市内への出張が可能であることを要する。', correctText: '実施者は平日に連絡が取れ、かつ、市内への出張が可能であることを要する。' },
+      { text: '実施者は平日に連絡が取れ、かつ、市内への出張が可能であることを要する。', expectedDetection: false },
+      { text: 'この措置は利用を制限するものではなく、寧ろ利用者の安全を確保するためのものである。', correctText: 'この措置は利用を制限するものではなく、むしろ利用者の安全を確保するためのものである。' },
+      { text: 'この措置は利用を制限するものではなく、むしろ利用者の安全を確保するためのものである。', expectedDetection: false }
     ]
   },
 
@@ -304,10 +375,46 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     expectedRule: 'redundant-expression',
     status: 'IMPLEMENTED',
     examples: [
+      { text: '結果を見ることができます。', correctText: '結果を見られます。' },
+      { text: '結果を見られます。', expectedDetection: false },
       { text: '馬から落馬する', correctText: '落馬する', description: '「馬から」と「落馬」が重複' },
       { text: '後で後悔する', correctText: '後悔する', description: '「後で」と「後悔」が重複' },
       { text: '一番最初', correctText: '最初', description: '「一番」と「最初」が重複' },
-      { text: '各々それぞれ', correctText: 'それぞれ', description: '「各々」と「それぞれ」が重複' }
+      { text: '各々それぞれ', correctText: 'それぞれ', description: '「各々」と「それぞれ」が重複' },
+      { text: '停電に備えて、あらかじめ事前にデータを退避します。', correctText: '停電に備えて、事前にデータを退避します。' },
+      { text: '停電に備えて、事前にデータを退避します。', expectedDetection: false },
+      { text: '予算はおよそ30万円程度です。', correctText: '予算はおよそ30万円です。' },
+      { text: '予算はおよそ30万円です。', expectedDetection: false },
+      { text: '新入社員が初めての初出張から戻った。', correctText: '新入社員が初出張から戻った。' },
+      { text: '新入社員が初出張から戻った。', expectedDetection: false },
+      { text: '古い校舎を再び再利用する計画がある。', correctText: '古い校舎を再利用する計画がある。' },
+      { text: '古い校舎を再利用する計画がある。', expectedDetection: false },
+      { text: '交換用の電池は前もって事前に用意してください。', correctText: '交換用の電池は事前に用意してください。' },
+      { text: '交換用の電池は事前に用意してください。', expectedDetection: false },
+      { text: '濡れた上着はそのままの状態のままで紙袋に入れないでください。', correctText: '濡れた上着はそのまま紙袋に入れないでください。' },
+      { text: '濡れた上着はそのまま紙袋に入れないでください。', expectedDetection: false },
+      { text: '週末の演奏会は午後3時に開演開始です。', correctText: '週末の演奏会は午後3時に開演です。' },
+      { text: '週末の演奏会は午後3時に開演です。', expectedDetection: false },
+      { text: '棚の奥で偶然たまたま古い切符を見つけた。', correctText: '棚の奥でたまたま古い切符を見つけた。' },
+      { text: '棚の奥でたまたま古い切符を見つけた。', expectedDetection: false },
+      { text: '包みの中身は後であとから確かめよう。', correctText: '包みの中身はあとから確かめよう。' },
+      { text: '包みの中身はあとから確かめよう。', expectedDetection: false },
+      { text: '係員が利用者に無料で整理券を無償配布した。', correctText: '係員が利用者に無料で整理券を配布した。' },
+      { text: '係員が利用者に無料で整理券を配布した。', expectedDetection: false },
+      { text: '保護者の方におかれましては、記名の上でご提出ください。', correctText: '保護者の方は、記名の上でご提出ください。' },
+      { text: '保護者の方は、記名の上でご提出ください。', expectedDetection: false },
+      { text: 'この資料は作業の手順を順序立てて順番に説明している。', correctText: 'この資料は作業の手順を順序立てて説明している。' },
+      { text: 'この資料は作業の手順を順序立てて説明している。', expectedDetection: false },
+      { text: '運動会は午後四時に終了して終わります。', correctText: '運動会は午後四時に終了します。' },
+      { text: '運動会は午後四時に終了します。', expectedDetection: false },
+      { text: '暗く暗転した舞台に、一本の光が差した。', correctText: '暗転した舞台に、一本の光が差した。' },
+      { text: '暗転した舞台に、一本の光が差した。', expectedDetection: false },
+      { text: '夜が明ける頃、恩師の訃報の知らせを受けた。', correctText: '夜が明ける頃、恩師の訃報を受けた。' },
+      { text: '夜が明ける頃、恩師の訃報を受けた。', expectedDetection: false },
+      { text: '端子は二本あるが、片方の一方だけに印が付いている。', correctText: '端子は二本あるが、片方だけに印が付いている。' },
+      { text: '端子は二本あるが、片方だけに印が付いている。', expectedDetection: false },
+      { text: 'この寝台列車を利用する場合においては、乗車券のほかに寝台券が要る。', correctText: 'この寝台列車を利用する場合は、乗車券のほかに寝台券が要る。' },
+      { text: 'この寝台列車を利用する場合は、乗車券のほかに寝台券が要る。', expectedDetection: false }
     ]
   },
 
@@ -347,8 +454,9 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     expectedRule: 'missing-subject',
     status: 'IMPLEMENTED',
     examples: [
-      { text: '昨日、買いました。', description: '何を買ったか不明' },
-      { text: 'とても嬉しかったです。', description: '何が嬉しかったか不明（文脈による）' }
+      { text: '田中さんは見積書を作成し、佐藤さんは承認しました。取引先に見積書を送りました。', description: '前文のどちらが送ったのか不明' },
+      { text: '昨日、買いました。', expectedDetection: false, description: '単独の短文から動作主の曖昧さを推測しない' },
+      { text: 'とても嬉しかったです。', expectedDetection: false, description: '感想では主語の省略が自然' }
     ]
   },
 
@@ -388,6 +496,14 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     expectedRule: 'homophone',
     status: 'IMPLEMENTED',
     examples: [
+      { text: '休憩所で急速を取った。', correctText: '休憩所で休息を取った。' },
+      { text: '休憩所で休息を取った。', expectedDetection: false },
+      { text: '部長に以外な事実を伝えました。', correctText: '部長に意外な事実を伝えました。' },
+      { text: '部長に意外な事実を伝えました。', expectedDetection: false },
+      { text: '機械があれば参加します。', correctText: '機会があれば参加します。' },
+      { text: '機会があれば参加します。', expectedDetection: false },
+      { text: '風邪を引いて熱が出たので病院で受信しました。', correctText: '風邪を引いて熱が出たので病院で受診しました。' },
+      { text: '風邪を引いて熱が出たので病院で受診しました。', expectedDetection: false },
       { text: '意志が低い', correctText: '意識が低い / 志が低い', description: '「意志」と「意識」の混同' },
       { text: '移動の辞令を受け取る', correctText: '異動の辞令を受け取る', description: '人事の辞令' },
       { text: '完了の報告をします。', expectedDetection: false, description: '正常な報告' },
@@ -396,7 +512,29 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
       { text: '異動の制約があります。', expectedDetection: false, description: '人事異動の制約' },
       { text: '過程が良い。', expectedDetection: false, description: 'プロセスの評価' },
       { text: '被害は東京以外に多い。', expectedDetection: false, description: '東京を除く地域についての説明' },
-      { text: '結果は以外に多い。', correctText: '結果は意外に多い。', description: '予想外の意味' }
+      { text: '結果は以外に多い。', correctText: '結果は意外に多い。', description: '予想外の意味' },
+      { text: '部長の決済を得てから発注します。', correctText: '部長の決裁を得てから発注します。' },
+      { text: '部長の決裁を得てから発注します。', expectedDetection: false },
+      { text: '本調査の対照は全社員です。', correctText: '本調査の対象は全社員です。' },
+      { text: '本調査の対象は全社員です。', expectedDetection: false },
+      { text: '移行先には同じ構成のサーバーを二代用意します。', correctText: '移行先には同じ構成のサーバーを二台用意します。' },
+      { text: '移行先には同じ構成のサーバーを二台用意します。', expectedDetection: false },
+      { text: '保険会社が水害による損失を保証した。', correctText: '保険会社が水害による損失を補償した。' },
+      { text: '保険会社が水害による損失を補償した。', expectedDetection: false },
+      { text: '図書館で古い地図を閲覧するには、事前の予約が必用です。', correctText: '図書館で古い地図を閲覧するには、事前の予約が必要です。' },
+      { text: '図書館で古い地図を閲覧するには、事前の予約が必要です。', expectedDetection: false },
+      { text: '運送中の荷物の破損による損害を保証する。', correctText: '運送中の荷物の破損による損害を補償する。' },
+      { text: '運送中の荷物の破損による損害を補償する。', expectedDetection: false },
+      { text: '新しい学習計画を後悔したところ、反響があった。', correctText: '新しい学習計画を公開したところ、反響があった。' },
+      { text: '新しい学習計画を公開したところ、反響があった。', expectedDetection: false },
+      { text: '強い雨で外壁の塗装が剥がれ、補習が必要になった。', correctText: '強い雨で外壁の塗装が剥がれ、補修が必要になった。' },
+      { text: '強い雨で外壁の塗装が剥がれ、補修が必要になった。', expectedDetection: false },
+      { text: '予約客意外は控室に入れません。', correctText: '予約客以外は控室に入れません。' },
+      { text: '予約客以外は控室に入れません。', expectedDetection: false },
+      { text: '来月から路線バスの運賃を改訂する。', correctText: '来月から路線バスの運賃を改定する。' },
+      { text: '来月から路線バスの運賃を改定する。', expectedDetection: false },
+      { text: '採用の可否は書類と面接を踏まえて先行委員会が決める。', correctText: '採用の可否は書類と面接を踏まえて選考委員会が決める。' },
+      { text: '採用の可否は書類と面接を踏まえて選考委員会が決める。', expectedDetection: false }
     ]
   },
 
@@ -408,9 +546,23 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     expectedRule: 'honorific-error',
     status: 'IMPLEMENTED',
     examples: [
+      { text: '社長がおっしゃられました。', correctText: '社長がおっしゃいました。' },
+      { text: '社長がおっしゃいました。', expectedDetection: false },
+      { text: '先生がご覧になられました。', correctText: '先生がご覧になりました。' },
+      { text: '先生がご覧になりました。', expectedDetection: false },
       { text: 'お客様がおっしゃられました', correctText: 'お客様がおっしゃいました', description: '二重敬語' },
       { text: 'ご覧になられる', correctText: 'ご覧になる', description: '二重敬語' },
-      { text: '部長がお見えになられる', correctText: '部長がお見えになる', description: '二重敬語' }
+      { text: '部長がお見えになられる', correctText: '部長がお見えになる', description: '二重敬語' },
+      { text: '所長は先ほど研究室にお戻りになられました。', correctText: '所長は先ほど研究室にお戻りになりました。' },
+      { text: '所長は先ほど研究室にお戻りになりました。', expectedDetection: false },
+      { text: '明日は私が先生の研究室にお越しになります。', correctText: '明日は私が先生の研究室に伺います。' },
+      { text: '明日は私が先生の研究室に伺います。', expectedDetection: false },
+      { text: '私が来週、詳しい事情を先生にお聞きになります。', correctText: '私が来週、詳しい事情を先生にお聞きします。' },
+      { text: '私が来週、詳しい事情を先生にお聞きします。', expectedDetection: false },
+      { text: '先生はもう新しい職員室へ伺いましたか。', correctText: '先生はもう新しい職員室へいらっしゃいましたか。' },
+      { text: '先生はもう新しい職員室へいらっしゃいましたか。', expectedDetection: false },
+      { text: '私も後ほど、部長が書いた原稿をご覧になります。', correctText: '私も後ほど、部長が書いた原稿を拝見します。' },
+      { text: '私も後ほど、部長が書いた原稿を拝見します。', expectedDetection: false }
     ]
   },
 
@@ -424,7 +576,17 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     examples: [
       { text: '決して行きます', correctText: '決して行きません', description: '「決して」は否定文と呼応' },
       { text: 'たぶん行きません', correctText: 'たぶん行くでしょう', description: '「たぶん」は肯定推量と呼応' },
-      { text: 'もし晴れたら行かない', correctText: 'もし晴れたら行く', description: '「もし」は仮定の帰結と呼応' }
+      { text: 'もし晴れたら行かない', correctText: 'もし晴れたら行く', description: '「もし」は仮定の帰結と呼応' },
+      { text: 'この食堂では、めったに揚げ物を出します。', correctText: 'この食堂では、めったに揚げ物を出しません。' },
+      { text: 'この食堂では、めったに揚げ物を出しません。', expectedDetection: false },
+      { text: 'どんなに急いでいたら、交差点では一時停止してください。', correctText: 'どんなに急いでいても、交差点では一時停止してください。' },
+      { text: 'どんなに急いでいても、交差点では一時停止してください。', expectedDetection: false },
+      { text: '公演中は決して携帯電話を操作してください。', correctText: '公演中は決して携帯電話を操作しないでください。' },
+      { text: '公演中は決して携帯電話を操作しないでください。', expectedDetection: false },
+      { text: 'どうぞ、席にお掛けになる。', correctText: 'どうぞ、席にお掛けください。' },
+      { text: 'どうぞ、席にお掛けください。', expectedDetection: false },
+      { text: '平日の朝、この駅ではほとんど乗客を見かけます。', correctText: '平日の朝、この駅ではほとんど乗客を見かけません。' },
+      { text: '平日の朝、この駅ではほとんど乗客を見かけません。', expectedDetection: false }
     ]
   },
 
@@ -476,8 +638,10 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     status: 'IMPLEMENTED',
     examples: [
       { text: '早めに提出してください。', description: '期限が具体的でない' },
-      { text: 'だいたい1週間で届きます。', description: '期間が曖昧' },
-      { text: '少人数で実施します。', description: '人数が曖昧' }
+      { text: 'だいたい1週間で届きます。', expectedDetection: false, description: '所要日数を概数で示している' },
+      { text: 'だいたい同じ日数で届きます。', description: '日数の目安が示されていない' },
+      { text: '少人数で実施します。', description: '人数が曖昧' },
+      { text: '予算はおよそ30万円です。', expectedDetection: false }
     ]
   },
 
@@ -519,7 +683,9 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     status: 'IMPLEMENTED',
     examples: [
       { text: '東京都渋谷区松濤一丁目住所', description: '名詞が連続' },
-      { text: '品質管理体制強化計画書', description: '名詞が連続で読みにくい' }
+      { text: '品質管理体制強化計画書', description: '名詞が連続で読みにくい' },
+      { text: '補助事業の実績は、令和元年8月分から順に開示する。', expectedDetection: false },
+      { text: '河川敷の利用申請を電子化したのは令和元年6月である。', expectedDetection: false }
     ]
   },
 
@@ -565,13 +731,15 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     examples: [
       { text: '愛でる心を表わす', description: '「表わす」は許容形。本則への表記統一の提案' },
       { text: '結果を現わす', description: '「現わす」は許容形。本則への表記統一の提案' },
-      { text: '今月の売上げ', description: '「売上げ」は許容形。表記方針の参考提案' },
-      { text: '感謝の贈物', description: '「贈物」は公用文の省略形。表記方針の参考提案' },
+      { text: '今月の売上げ', expectedDetection: false, description: '公用文で使われる名詞の省略形を許容する' },
+      { text: '感謝の贈物', expectedDetection: false, description: '公用文で使われる名詞の省略形を許容する' },
       { text: '気持ちを表す', expectedDetection: false, description: '本則の表記' },
       { text: 'データの取り扱い', expectedDetection: false, description: '本則の表記' },
       { text: '感じて戴きたい', correctText: '感じていただきたい', description: '補助動詞「いただく」の送り誤り' },
       { text: '質問に答えた。', expectedDetection: false, description: '同じ送り仮名への変更は不要' },
-      { text: 'データと一致しています。', expectedDetection: false, description: '「一致し」を補助動詞「致し」と誤認しない' }
+      { text: 'データと一致しています。', expectedDetection: false, description: '「一致し」を補助動詞「致し」と誤認しない' },
+      { text: 'お問い合わせを受け付けた後、お問合せ番号をメールで知らせます。', correctText: 'お問い合わせを受け付けた後、お問い合わせ番号をメールで知らせます。' },
+      { text: 'お問い合わせを受け付けた後、お問い合わせ番号をメールで知らせます。', expectedDetection: false }
     ]
   },
 
@@ -586,7 +754,10 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
       { text: '出来るだけ早く対応します', correctText: 'できるだけ早く対応します' },
       { text: 'ご対応下さい', correctText: 'ご対応ください' },
       { text: 'ご連絡致します', correctText: 'ご連絡いたします' },
-      { text: 'アイドル時に実行する。', expectedDetection: false, description: '接尾語「時」は「とき」ではない' }
+      { text: 'アイドル時に実行する。', expectedDetection: false, description: '接尾語「時」は「とき」ではない' },
+      { text: 'この食堂では、めったに揚げ物を出しません。', expectedDetection: false },
+      { text: 'あの時の写真はどこにあるのだろう……。', expectedDetection: false },
+      { text: '受付の案内に従って、代替バスに乗り換えてください。', expectedDetection: false }
     ]
   },
 
@@ -612,7 +783,9 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     status: 'IMPLEMENTED',
     examples: [
       { text: 'メイルを送る', correctText: 'メールを送る', description: '長音の欠落' },
-      { text: 'デフォルトー値を設定', correctText: 'デフォルト値を設定', description: '長音の過剰' }
+      { text: 'デフォルトー値を設定', correctText: 'デフォルト値を設定', description: '長音の過剰' },
+      { text: '端末のネットワーク名は、ネットワ－ク設定の画面から確認できる。', correctText: '端末のネットワーク名は、ネットワーク設定の画面から確認できる。' },
+      { text: '端末のネットワーク名は、ネットワーク設定の画面から確認できる。', expectedDetection: false }
     ]
   },
 
@@ -641,7 +814,8 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
       { text: '十五人で5本の飲料を買った', correctText: '15人で5本の飲料を買った' },
       { text: '三人で5本の飲料を買った', correctText: '3人で5本の飲料を買った' },
       { text: '一方、2人が出発した。', expectedDetection: false, description: '「一方」は数詞ではない' },
-      { text: '一人で5本を買う。', expectedDetection: false, description: '慣用表記「一人」は除外する' }
+      { text: '一人で5本を買う。', expectedDetection: false, description: '慣用表記「一人」は除外する' },
+      { text: '予算はおよそ30万円です。', expectedDetection: false }
     ]
   },
 
@@ -719,7 +893,9 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     status: 'IMPLEMENTED',
     examples: [
       { text: '時間：10時/場所:会議室', correctText: '時間:10時/場所:会議室', description: 'コロンの全角半角混在' },
-      { text: 'A/BとC／Dを比較', correctText: 'A/BとC/Dを比較', description: 'スラッシュの全角半角混在' }
+      { text: 'A/BとC／Dを比較', correctText: 'A/BとC/Dを比較', description: 'スラッシュの全角半角混在' },
+      { text: '品番はA-12とB－14で、末尾の数字が色を示す。', correctText: '品番はA-12とB-14で、末尾の数字が色を示す。' },
+      { text: '品番はA-12とB-14で、末尾の数字が色を示す。', expectedDetection: false }
     ]
   },
 
@@ -897,9 +1073,9 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
       { text: 'A並びにBを確認する', correctText: 'A及びBを確認する', description: '「並びに」の単独使用（「及び」なし）' },
       { text: '書類並びに資料を提出してください', correctText: '書類及び資料を提出してください', description: '「並びに」の単独使用' },
       { text: '報告書並びに議事録を作成する', correctText: '報告書及び議事録を作成する', description: '「並びに」の単独使用' },
-      { text: 'A、B及びCを確認する', description: '3つ以上の要素を「及び」のみで並列（「並びに」の使用を提案）' },
-      { text: '甲、乙及び丙の三者で協議する', description: '3つ以上の要素を「及び」のみで並列' },
-      { text: '設計、開発及びテストを実施する', description: '3つ以上の要素を「及び」のみで並列' }
+      { text: 'A、B及びCを確認する', expectedDetection: false, description: '同列の要素は最後を「及び」で結ぶ' },
+      { text: '甲、乙及び丙の三者で協議する', expectedDetection: false, description: '同列の要素は最後を「及び」で結ぶ' },
+      { text: '設計、開発及びテストを実施する', expectedDetection: false, description: '同列の要素は最後を「及び」で結ぶ' }
     ]
   },
 
@@ -914,9 +1090,9 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
       { text: 'A若しくはBを選択する', correctText: 'A又はBを選択する', description: '「若しくは」の単独使用（「又は」なし）' },
       { text: '電話若しくはメールで連絡してください', correctText: '電話又はメールで連絡してください', description: '「若しくは」の単独使用' },
       { text: '承認若しくは却下を決定する', correctText: '承認又は却下を決定する', description: '「若しくは」の単独使用' },
-      { text: 'A、B又はCを選択する', description: '3つ以上の選択肢を「又は」のみで並列（「若しくは」の使用を提案）' },
-      { text: '赤、青又は緑のいずれかを選ぶ', description: '3つ以上の選択肢を「又は」のみで並列' },
-      { text: '月曜、水曜又は金曜に実施する', description: '3つ以上の選択肢を「又は」のみで並列' }
+      { text: 'A、B又はCを選択する', expectedDetection: false, description: '同列の選択肢は最後を「又は」で結ぶ' },
+      { text: '赤、青又は緑のいずれかを選ぶ', expectedDetection: false, description: '同列の選択肢は最後を「又は」で結ぶ' },
+      { text: '月曜、水曜又は金曜に実施する', expectedDetection: false, description: '同列の選択肢は最後を「又は」で結ぶ' }
     ]
   },
 
@@ -971,7 +1147,21 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
       { text: '邊野さん', correctText: '辺野さん', description: '「邊」は「辺」の旧字体' },
       { text: '國分さん', correctText: '国分さん', description: '「國」は「国」の旧字体' },
       { text: '龍の絵', correctText: '竜の絵', description: '「龍」は「竜」の旧字体' },
-      { text: '鐵道会社', correctText: '鉄道会社', description: '「鐵」は「鉄」の旧字体' }
+      { text: '鐵道会社', correctText: '鉄道会社', description: '「鐵」は「鉄」の旧字体' },
+      { text: '職員による記録の改竄を防ぐ。', correctText: '職員による記録の改ざんを防ぐ。' },
+      { text: '職員による記録の改ざんを防ぐ。', expectedDetection: false },
+      { text: '花壇の土はよく篩にかけてから使います。', correctText: '花壇の土はよくふるいにかけてから使います。' },
+      { text: '花壇の土はよくふるいにかけてから使います。', expectedDetection: false },
+      { text: '市は下水道の敷設に伴い、側溝の浚渫を実施する。', correctText: '市は下水道の敷設に伴い、側溝のしゅんせつを実施する。' },
+      { text: '市は下水道の敷設に伴い、側溝のしゅんせつを実施する。', expectedDetection: false },
+      { text: '利用者によるごみの投棄が屡々見られます。', correctText: '利用者によるごみの投棄がしばしば見られます。' },
+      { text: '利用者によるごみの投棄がしばしば見られます。', expectedDetection: false },
+      { text: '複数の申請窓口を一箇所に纏めます。', correctText: '複数の申請窓口を一箇所にまとめます。' },
+      { text: '複数の申請窓口を一箇所にまとめます。', expectedDetection: false },
+      { text: '同順位の候補者が複数あるときは、公開の抽籤で順位を決める。', correctText: '同順位の候補者が複数あるときは、公開の抽選で順位を決める。' },
+      { text: '同順位の候補者が複数あるときは、公開の抽選で順位を決める。', expectedDetection: false },
+      { text: '採取した水を濾過し、繊維や微粒子を取り除く。', correctText: '採取した水をろ過し、繊維や微粒子を取り除く。' },
+      { text: '採取した水をろ過し、繊維や微粒子を取り除く。', expectedDetection: false }
     ]
   },
 
@@ -1054,13 +1244,15 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
   // 二点リーダ偶数
   {
     id: 'even-leader',
-    name: '二点リーダ偶数',
-    description: '二点リーダは偶数個で使用',
+    name: '二点・三点リーダーの個数',
+    description: '二点・三点リーダーを偶数個で使用',
     expectedRule: 'even-leader',
     status: 'IMPLEMENTED',
     examples: [
       { text: 'これは‥テストです', correctText: 'これは‥‥テストです', description: '二点リーダが1個（奇数）' },
-      { text: 'あれは‥‥‥です', description: '二点リーダが3個（奇数）' }
+      { text: 'あれは‥‥‥です', description: '二点リーダが3個（奇数）' },
+      { text: 'まだ間に合うだろうか…。', correctText: 'まだ間に合うだろうか……。' },
+      { text: 'まだ間に合うだろうか……。', expectedDetection: false }
     ]
   },
 
@@ -1124,6 +1316,10 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
     expectedRule: 'bullet-punctuation',
     status: 'IMPLEMENTED',
     examples: [
+      { text: '・申請書の写し。', correctText: '・申請書の写し' },
+      { text: '・申請書の写し', expectedDetection: false },
+      { text: '・必要事項を記入する', correctText: '・必要事項を記入する。' },
+      { text: '・必要事項を記入する。', expectedDetection: false },
       // 名詞句に句点がある（不要な句点）
       { text: '- 項目。', description: '名詞句に不要な句点' },
       { text: '* 設定値。', description: '名詞句に不要な句点（*マーカー）' },
@@ -1177,6 +1373,139 @@ export const NG_EXAMPLE_CATEGORIES: NGExampleCategory[] = [
         text: '私の友人の妹の会社の社長の息子の学校の先生の家の庭の木の葉が落ち、東京大阪京都名古屋福岡横浜広島仙台神戸奈良金沢長野の工事報告書を確認し、同時に、申請し、登録し、検査し、整理し、保管し、共有し、再度確認した。',
         description: '長さ・読点・複数の連続指標が既定閾値を超える文'
       }
+    ]
+  },
+  {
+    id: 'kana-usage',
+    name: '仮名遣い・誤記',
+    description: '挨拶や依頼などの表記を確認する',
+    expectedRule: 'kana-usage',
+    status: 'IMPLEMENTED',
+    examples: [
+      { text: 'つずら折りの山道を歩いた。', correctText: 'つづら折りの山道を歩いた。' },
+      { text: 'つづら折りの山道を歩いた。', expectedDetection: false },
+      { text: '少しづつ進めます。', correctText: '少しずつ進めます。' },
+      { text: '少しずつ進めます。', expectedDetection: false },
+      { text: 'こんにちわ。', correctText: 'こんにちは。' },
+      { text: 'こんにちは。', expectedDetection: false },
+      { text: '会議はやむおえず中止しました。', correctText: '会議はやむを得ず中止しました。' },
+      { text: '会議はやむを得ず中止しました。', expectedDetection: false },
+      { text: 'よろしくお願いいたしまう。', correctText: 'よろしくお願いいたします。' },
+      { text: 'よろしくお願いいたします。', expectedDetection: false },
+      { text: '添付の見積書をご確人ください。', correctText: '添付の見積書をご確認ください。' },
+      { text: '添付の見積書をご確認ください。', expectedDetection: false },
+      { text: '障害の原因がわかたら共有します。', correctText: '障害の原因がわかったら共有します。' },
+      { text: '障害の原因がわかったら共有します。', expectedDetection: false },
+      { text: '対応状況は明日までにご連絡しまうす。', correctText: '対応状況は明日までにご連絡します。' },
+      { text: '対応状況は明日までにご連絡します。', expectedDetection: false },
+      { text: 'この端末は意外と使いずらい。', correctText: 'この端末は意外と使いづらい。' },
+      { text: 'この端末は意外と使いづらい。', expectedDetection: false },
+      { text: '紙の地図を持っていれば道に迷わづに済みます。', correctText: '紙の地図を持っていれば道に迷わずに済みます。' },
+      { text: '紙の地図を持っていれば道に迷わずに済みます。', expectedDetection: false },
+      { text: '煮汁を味見して、少しだけ塩を足すた。', correctText: '煮汁を味見して、少しだけ塩を足した。' },
+      { text: '煮汁を味見して、少しだけ塩を足した。', expectedDetection: false },
+      { text: '参加者には入館の許化が必要です。', correctText: '参加者には入館の許可が必要です。' },
+      { text: '参加者には入館の許可が必要です。', expectedDetection: false },
+      { text: '橋の修復工事は来年の春に完両する。', correctText: '橋の修復工事は来年の春に完了する。' },
+      { text: '橋の修復工事は来年の春に完了する。', expectedDetection: false },
+      { text: '空き瓶は中をすすいでから回収箱に入れください。', correctText: '空き瓶は中をすすいでから回収箱に入れてください。' },
+      { text: '空き瓶は中をすすいでから回収箱に入れてください。', expectedDetection: false },
+      { text: '仕上げに生地の表面に卵黄を塗りまし。', correctText: '仕上げに生地の表面に卵黄を塗りました。' },
+      { text: '仕上げに生地の表面に卵黄を塗りました。', expectedDetection: false },
+      { text: '昼食の準備が済むまで、絵本のつずきを読んだ。', correctText: '昼食の準備が済むまで、絵本のつづきを読んだ。' },
+      { text: '昼食の準備が済むまで、絵本のつづきを読んだ。', expectedDetection: false },
+      { text: '納品書と請求書を一枚づつ印刷してください。', correctText: '納品書と請求書を一枚ずつ印刷してください。' },
+      { text: '納品書と請求書を一枚ずつ印刷してください。', expectedDetection: false },
+      { text: '食べきれなかったパンは冷凍庫にしまうった。', correctText: '食べきれなかったパンは冷凍庫にしまった。' },
+      { text: '食べきれなかったパンは冷凍庫にしまった。', expectedDetection: false },
+      { text: '回覧板は次の世帯へ順番に回してくだいさ。', correctText: '回覧板は次の世帯へ順番に回してください。' },
+      { text: '回覧板は次の世帯へ順番に回してください。', expectedDetection: false },
+      { text: '保冷剤を冷凍庫で一晩冷やしておいてくだい。', correctText: '保冷剤を冷凍庫で一晩冷やしておいてください。' },
+      { text: '保冷剤を冷凍庫で一晩冷やしておいてください。', expectedDetection: false },
+      { text: '団地の掲示板に停電の予定を貼り出しまた。', correctText: '団地の掲示板に停電の予定を貼り出しました。' },
+      { text: '団地の掲示板に停電の予定を貼り出しました。', expectedDetection: false },
+      { text: '窓辺に一輪づつ花を飾った。', correctText: '窓辺に一輪ずつ花を飾った。' },
+      { text: '窓辺に一輪ずつ花を飾った。', expectedDetection: false },
+      { text: '子どものころは、この池でよく泳ぎた。', correctText: '子どものころは、この池でよく泳いだ。' },
+      { text: '子どものころは、この池でよく泳いだ。', expectedDetection: false },
+      { text: '傘を持っていくかどうか、朝の天気予方を見て決めた。', correctText: '傘を持っていくかどうか、朝の天気予報を見て決めた。' },
+      { text: '傘を持っていくかどうか、朝の天気予報を見て決めた。', expectedDetection: false },
+      { text: '封筒の裏面に差出人の住所を書いてくさい。', correctText: '封筒の裏面に差出人の住所を書いてください。' },
+      { text: '封筒の裏面に差出人の住所を書いてください。', expectedDetection: false },
+      { text: '道の向こうから配達員がちかずいてきた。', correctText: '道の向こうから配達員がちかづいてきた。' },
+      { text: '道の向こうから配達員がちかづいてきた。', expectedDetection: false },
+      { text: '券売機が故障して、切符が買いえなかった。', correctText: '券売機が故障して、切符が買えなかった。' },
+      { text: '券売機が故障して、切符が買えなかった。', expectedDetection: false },
+      { text: '受付の案奈意に従って、代替バスに乗り換えてください。', correctText: '受付の案内に従って、代替バスに乗り換えてください。' },
+      { text: '受付の案内に従って、代替バスに乗り換えてください。', expectedDetection: false },
+      { text: '翌月の注文は月抹までに受け付ける。', correctText: '翌月の注文は月末までに受け付ける。' },
+      { text: '翌月の注文は月末までに受け付ける。', expectedDetection: false },
+      { text: '荷物の下に養生シートを敷ておく。', correctText: '荷物の下に養生シートを敷いておく。' },
+      { text: '荷物の下に養生シートを敷いておく。', expectedDetection: false },
+      { text: 'まだ先頭との差があったが、そこじからで追い上げた。', correctText: 'まだ先頭との差があったが、そこぢからで追い上げた。' },
+      { text: 'まだ先頭との差があったが、そこぢからで追い上げた。', expectedDetection: false },
+      { text: '聞き役の弟は机にほおずえをついていた。', correctText: '聞き役の弟は机にほおづえをついていた。' },
+      { text: '聞き役の弟は机にほおづえをついていた。', expectedDetection: false }
+    ]
+  },
+  {
+    id: 'idiom-usage',
+    name: '慣用句の確認',
+    description: '意味に応じて選べる慣用句の別表現を示す',
+    expectedRule: 'idiom-usage',
+    status: 'IMPLEMENTED',
+    examples: [
+      { text: '急がば走れと考えた。', correctText: '急がば回れと考えた。' },
+      { text: '急がば回れと考えた。', expectedDetection: false },
+      { text: '彼の発言は的を得ています。', correctText: '彼の発言は的を射ています。' },
+      { text: '彼の発言は的を射ています。', expectedDetection: false },
+      { text: '相手に足元をすくわれました。', correctText: '相手に足をすくわれました。' },
+      { text: '相手に足をすくわれました。', expectedDetection: false },
+      { text: 'お客様に愛想を振りまきます。', correctText: 'お客様に愛嬌を振りまきます。' },
+      { text: 'お客様に愛嬌を振りまきます。', expectedDetection: false },
+      { text: '先方は協議に応じず、取りつく暇もありませんでした。', correctText: '先方は協議に応じず、取りつく島もありませんでした。' },
+      { text: '先方は協議に応じず、取りつく島もありませんでした。', expectedDetection: false },
+      { text: '保守費用が読めず、導入に二の足を引いています。', correctText: '保守費用が読めず、導入に二の足を踏んでいます。' },
+      { text: '保守費用が読めず、導入に二の足を踏んでいます。', expectedDetection: false },
+      { text: '選考委員長として佐藤さんに白羽の矢が刺さった。', correctText: '選考委員長として佐藤さんに白羽の矢が立った。' },
+      { text: '選考委員長として佐藤さんに白羽の矢が立った。', expectedDetection: false },
+      { text: '緊張して話の間が持たなかった。', correctText: '緊張して話の間が持てなかった。' },
+      { text: '緊張して話の間が持てなかった。', expectedDetection: false },
+      { text: '講師の説明を聞いて、ようやく疑問が腑に落ち着いた。', correctText: '講師の説明を聞いて、ようやく疑問が腑に落ちた。' },
+      { text: '講師の説明を聞いて、ようやく疑問が腑に落ちた。', expectedDetection: false },
+      { text: '何度頼んでも聞き流す兄には、馬の目に念仏だ。', correctText: '何度頼んでも聞き流す兄には、馬の耳に念仏だ。' },
+      { text: '何度頼んでも聞き流す兄には、馬の耳に念仏だ。', expectedDetection: false },
+      { text: '新入部員は監督の指導に耳を傾げた。', correctText: '新入部員は監督の指導に耳を傾けた。' },
+      { text: '新入部員は監督の指導に耳を傾けた。', expectedDetection: false },
+      { text: '苦労が実を結び、ようやく肩の荷が取れた。', correctText: '苦労が実を結び、ようやく肩の荷が下りた。' },
+      { text: '苦労が実を結び、ようやく肩の荷が下りた。', expectedDetection: false },
+      { text: '初対面の人に囲まれ、弟は借りてきた犬のように静かだった。', correctText: '初対面の人に囲まれ、弟は借りてきた猫のように静かだった。' },
+      { text: '初対面の人に囲まれ、弟は借りてきた猫のように静かだった。', expectedDetection: false },
+      { text: '二人は仲直りした。雨降って土固まるというところだ。', correctText: '二人は仲直りした。雨降って地固まるというところだ。' },
+      { text: '二人は仲直りした。雨降って地固まるというところだ。', expectedDetection: false },
+      { text: '決勝の接戦に観客は手に水を握った。', correctText: '決勝の接戦に観客は手に汗を握った。' },
+      { text: '決勝の接戦に観客は手に汗を握った。', expectedDetection: false },
+      { text: '大差で負けていたチームが逆転したと聞いて、耳を怪しんだ。', correctText: '大差で負けていたチームが逆転したと聞いて、耳を疑った。' },
+      { text: '大差で負けていたチームが逆転したと聞いて、耳を疑った。', expectedDetection: false },
+      { text: '帰省した兄は台所で腕を振り回し、家族の好物を作ってくれた。', correctText: '帰省した兄は台所で腕を振るい、家族の好物を作ってくれた。' },
+      { text: '帰省した兄は台所で腕を振るい、家族の好物を作ってくれた。', expectedDetection: false },
+      { text: '不正に関わり、推薦してくれた恩師の顔に土を塗った。', correctText: '不正に関わり、推薦してくれた恩師の顔に泥を塗った。' },
+      { text: '不正に関わり、推薦してくれた恩師の顔に泥を塗った。', expectedDetection: false }
+    ]
+  },
+  {
+    id: 'tari-missing',
+    name: '「たり」の脱落',
+    description: '動作の列挙で後の「たり」「だり」が省かれた箇所を確認する',
+    expectedRule: 'tari-missing',
+    status: 'IMPLEMENTED',
+    examples: [
+      { text: '休日は本を読んだり、映画を見ます。', correctText: '休日は本を読んだり、映画を見たりします。' },
+      { text: '休日は本を読んだり、映画を見たりします。', expectedDetection: false },
+      { text: '休日には川で泳いだり、山に登ります。', correctText: '休日には川で泳いだり、山に登ったりします。' },
+      { text: '休日には川で泳いだり、山に登ったりします。', expectedDetection: false },
+      { text: 'ミシンが苦手な叔父は、布を手で縫ったり、接着剤で貼るという。', correctText: 'ミシンが苦手な叔父は、布を手で縫ったり、接着剤で貼ったりするという。' },
+      { text: 'ミシンが苦手な叔父は、布を手で縫ったり、接着剤で貼ったりするという。', expectedDetection: false }
     ]
   }
 ];

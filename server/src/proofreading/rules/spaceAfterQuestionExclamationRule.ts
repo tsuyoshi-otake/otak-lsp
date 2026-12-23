@@ -9,22 +9,6 @@ import { ProofreadingDiagnostic, ProofreadingRuleContext, isClosingBracket } fro
 
 const QE_PATTERN = /[?!？！]/g;
 
-function hasFollowingWhitespace(text: string, startIndex: number): boolean {
-  let cursor = startIndex;
-  while (cursor < text.length) {
-    const ch = text[cursor];
-    if (/\s/.test(ch)) {
-      return true;
-    }
-    if (isClosingBracket(ch)) {
-      cursor += 1;
-      continue;
-    }
-    return cursor >= text.length;
-  }
-  return true;
-}
-
 export function checkSpaceAfterQuestionExclamation(ctx: ProofreadingRuleContext, markdownRanges?: readonly ExcludedRange[]): ProofreadingDiagnostic[] {
   const diagnostics: ProofreadingDiagnostic[] = [];
   const imageMarkers = new Set((markdownRanges ?? []).filter(r => r.type === 'link-marker' && ctx.text[r.start] === '!').map(r => r.start));
@@ -45,11 +29,7 @@ export function checkSpaceAfterQuestionExclamation(ctx: ProofreadingRuleContext,
     if (!next) {
       continue;
     }
-    if (/\s/.test(next) || /[?!？！]/.test(next)) {
-      continue;
-    }
-
-    if (hasFollowingWhitespace(ctx.text, index + 1)) {
+    if (/[\s?!？！]/u.test(next) || isClosingBracket(next)) {
       continue;
     }
 
@@ -61,6 +41,7 @@ export function checkSpaceAfterQuestionExclamation(ctx: ProofreadingRuleContext,
       message: '疑問符/感嘆符の後に空白がありません。後続の文が続く場合は1文字分空けてください。',
       severity: DiagnosticSeverity.Information,
       code: 'space-after-question-exclamation',
+      suggestions: [`${match[0]}　`],
     });
   }
 

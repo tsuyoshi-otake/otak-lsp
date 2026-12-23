@@ -7,6 +7,10 @@
  */
 
 import { Token } from '../../../../shared/src/types';
+import { isFormalTimeToken, isShitagatteConjunction, preserveKanji } from './kanjiUsage';
+import { isOyosoAdverb } from './kanjiOpeningRule';
+import { checkContextualKanaVariants } from './contextualKanaVariants';
+import { checkOrthographyMix } from './orthographyMix';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -19,7 +23,7 @@ import {
  * これらは前後に漢字が続く場合（複合語内）は検出対象外とする
  *
  * 例:
- * - 「時」→「とき」: 「その時」は変換推奨、「時間」「食事時」は除外
+ * - 「時」→「とき」: 「申請する時」は変換推奨、「時間」「食事時」は除外
  * - 「所」→「ところ」: 「その所」は変換推奨、「場所」「住所」は除外
  * - 「事」→「こと」: 「その事」は変換推奨、「食事」「事件」は除外
  */
@@ -118,6 +122,7 @@ const ORTHOGRAPHY_VARIANTS: Map<string, string> = new Map([
   ['殆ど', 'ほとんど'],
   ['僅か', 'わずか'],
   ['概ね', 'おおむね'],
+  ['凡そ', 'およそ'],
   ['予め', 'あらかじめ'],
   ['既に', 'すでに'],
   ['直ぐ', 'すぐ'],
@@ -213,14 +218,11 @@ export class OrthographyVariantRule implements AdvancedGrammarRule {
     // 重複を除去（同じ位置で複数マッチした場合、長い方を優先）
     const filtered: Array<{ variant: string; recommended: string; index: number }> = [];
     for (const item of results) {
-      const overlapping = filtered.find(
-        f => item.index >= f.index && item.index < f.index + f.variant.length
-      );
-      if (!overlapping) {
+      const last = filtered[filtered.length - 1];
+      if (!last || item.index >= last.index + last.variant.length) {
         filtered.push(item);
-      } else if (item.variant.length > overlapping.variant.length) {
-        const idx = filtered.indexOf(overlapping);
-        filtered[idx] = item;
+      } else if (item.variant.length > last.variant.length) {
+        filtered[filtered.length - 1] = item;
       }
     }
 
@@ -231,17 +233,36 @@ export class OrthographyVariantRule implements AdvancedGrammarRule {
    * 文法チェックを実行
    */
   check(tokens: Token[], context: RuleContext): AdvancedDiagnostic[] {
-    const diagnostics: AdvancedDiagnostic[] = [];
+    const diagnostics = !context.config.enableKanjiOpening && !context.config.proofreadingNotationKatakanaOnly
+      ? checkContextualKanaVariants(tokens, context, 'orthography-variant')
+      : [];
+    if (!context.config.proofreadingNotationKatakanaOnly) {
+      for (const item of checkOrthographyMix(context.documentText)) diagnostics.push(item);
+    }
     const variants = this.detectVariants(context.documentText);
     const tokensByStart = new Map(tokens.map((token, index) => [token.start, index]));
 
     for (const item of variants) {
+      const tokenIndex = tokensByStart.get(item.index) ?? -1;
+      const previous = tokens[tokenIndex - 1];
+      if (item.variant === '従って' && tokens.length > 0 &&
+          !isShitagatteConjunction(tokens[tokenIndex], previous)) continue;
+      if (item.variant === '未だ' && tokens.length > 0) continue;
+      if (preserveKanji(context, item.variant, item.index, tokens.length > 0 ? tokens[tokenIndex] ?? null : undefined)) continue;
       // 「カ月」のような漢字を含む数量表現はカタカナ語には含めない。
       if (context.config.proofreadingNotationKatakanaOnly && !/^[\p{Script=Katakana}ー]+$/u.test(item.variant.normalize('NFKC'))) continue;
-      const tokenIndex = tokensByStart.get(item.index) ?? -1;
-      // 接尾語「時」（ジ）と形式名詞「時」（トキ）は同じ表層でも用法が異なる。
-      if (item.variant === '時' && tokens.length > 0 &&
-          (tokens[tokenIndex]?.surface !== '時' || tokens[tokenIndex]?.reading !== 'トキ')) continue;
+      // 「一致しました」「誘致します」などの複合語の末尾を開かない。
+      if (item.variant.startsWith('致') && tokens.length > 0 && tokens[tokenIndex]?.baseForm !== '致す') continue;
+      // 漢字開きも有効なら、同じ箇所の「およそ」は漢字開きの候補だけを出す。
+      if (item.variant === '凡そ' &&
+          (context.config.enableKanjiOpening || !isOyosoAdverb(tokens[tokenIndex], tokens[tokenIndex + 1]))) continue;
+      if (item.variant === '時' && tokens.length > 0 && !isFormalTimeToken(tokens[tokenIndex])) continue;
+      // 「1か所」の数詞接尾辞と単独の形式名詞「所（ところ）」を区別する。
+      if (item.variant === '所' && tokens.length > 0 &&
+          (tokens[tokenIndex]?.surface !== '所' || tokens[tokenIndex]?.reading !== 'トコロ')) continue;
+      // 「二つの区画から成る」は構成を表す本動詞なので漢字を保つ。
+      if (tokens[tokenIndex]?.baseForm === '成る' && previous?.end === item.index &&
+          previous.pos === '助詞' && previous.surface === 'から') continue;
       if (item.variant === '更に' && (tokens[tokenIndex]?.surface !== item.variant || tokens[tokenIndex]?.pos !== '副詞')) continue;
       if (AUXILIARY_VERB_VARIANTS.has(item.variant)) {
         const current = tokens[tokenIndex];

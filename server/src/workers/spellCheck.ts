@@ -2,6 +2,7 @@ import nspell from 'nspell';
 import { aff, dic } from 'otak-english-dictionary';
 import { Diagnostic, DiagnosticSeverity } from '../../../shared/src/types';
 import { TERM_NOTATION_DICTIONARIES } from '../dictionaries/termNotationDictionary';
+import { isKnownTechnicalTerm, technicalSpelling } from '../dictionaries/technicalSpelling';
 import { computeLineStarts, offsetToLineAndCharacter } from '../utils/lineStarts';
 
 // 表記辞書の正規表記だけを使う。大文字小文字以外の違いを含む誤表記は除く。
@@ -12,6 +13,12 @@ const incorrectTerms = new Set(notationEntries
 const canonicalTerms = new Set(notationEntries
   .map(([, correct]) => correct.toLowerCase())
   .filter(correct => /^[a-z]{3,}$/.test(correct) && !incorrectTerms.has(correct)));
+
+// Wifi に Wife を示さないよう、辞書にあるハイフンの脱落は一般英語の推測より優先する。
+const missingHyphen = new Map(notationEntries.filter(([variant, standard]) =>
+  /^[A-Za-z]+$/.test(variant) && standard.includes('-') &&
+  standard.replace(/-/g, '').toLowerCase() === variant.toLowerCase()
+));
 
 export interface SpellWorkerRequest {
   kind: 'spell';
@@ -146,10 +153,17 @@ export function checkSpelling(request: SpellWorkerRequest): SpellWorkerResult {
         !(request.checkAllCaps && /^[A-Z]{3,}$/.test(word))) continue;
     let suggestions = cache.get(match[0]);
     if (suggestions === undefined) {
-      suggestions = canonicalTerms.has(word.toLowerCase()) || checker.correct(word) ? null : word.length <= 24 ? checker.suggest(word).slice(0, 3) : [];
+      const standard = missingHyphen.get(word);
+      if (canonicalTerms.has(word.toLowerCase()) || isKnownTechnicalTerm(word) || checker.correct(word)) suggestions = null;
+      else if (standard) suggestions = [standard];
+      else suggestions = word.length <= 24 ? checker.suggest(word).slice(0, 3) : [];
       cache.set(match[0], suggestions);
     }
     if (suggestions === null) continue;
+    // 文脈依存の候補は単語単位のキャッシュに書き戻さない。
+    const preferred = technicalSpelling(request.text, start, word) ??
+      (word === 'cler' && /^[ \t]*(?:ボタン|コマンド|キー|操作)/u.test(request.text.slice(end, end + 12)) ? 'clear' : undefined);
+    if (preferred) suggestions = [preferred, ...suggestions.filter(s => s !== preferred)].slice(0, 3);
     if (diagnostics.length >= request.maxDiagnostics) return { diagnostics, truncated: true };
     diagnostics.push({
       range: { start: offsetToLineAndCharacter(lineStarts, start), end: offsetToLineAndCharacter(lineStarts, end) },

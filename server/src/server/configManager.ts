@@ -361,6 +361,10 @@ export function createConfigManager(
     if (typeof enableMatawaWakushikuwa === 'boolean') {
       patch.enableMatawaWakushikuwa = enableMatawaWakushikuwa;
     }
+    const preferKanjiConjunctions = getSetting(settings, 'official.preferKanjiConjunctions');
+    if (typeof preferKanjiConjunctions === 'boolean') {
+      patch.preferKanjiConjunctions = preferKanjiConjunctions;
+    }
 
     const enableJouyouKanji = getSetting(settings, 'official.enableJouyouKanji');
     if (typeof enableJouyouKanji === 'boolean') {

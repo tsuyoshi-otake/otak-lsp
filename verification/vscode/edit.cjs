@@ -4,6 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const ambiguousSubject = '田中さんは見積書を作成し、佐藤さんは承認しました。取引先に見積書を送りました。';
+
 async function waitForDiagnostics(doc, expected, requireAdvanced = false) {
   // 診断が空のままでも通る検証を避けるため、必ず対照の二重助詞と位置まで照合する。
   const read = () => vscode.languages.getDiagnostics(doc.uri).filter(d => d.source?.startsWith('otak-lsp'));
@@ -40,7 +42,7 @@ async function editLongDocument(name, fixture, anchor, mistake, correction) {
   const editor = await open(name);
   const doc = editor.document;
   const text = fs.readFileSync(path.join(__dirname, 'fixtures', fixture), 'utf8').trimEnd();
-  const control = '\n\n昨日、買いました。\n私はは写真を保存した。';
+  const control = '\n\n' + ambiguousSubject + '\n私はは写真を保存した。';
   assert(await editor.edit(builder => {
     builder.replace(new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), text + control);
   }));
@@ -87,14 +89,17 @@ exports.run = async () => {
     const prose = [
       'いつもお世話になっております。田中と申します。よろしくお願いします。',
       '私は公園を歩きます。空を飛ぶ鳥を見た。彼は川沿いを走った。私は家を出た。',
-      '開始は2026年12月16日（水）12時30分15秒です。',
-      '私は学校を行く。昨日、買いました。', '私はは学生です。'
+      '開始は2026年12月16日（水）12時30分15秒です。少しづつ進めます。先生がご覧になられました。',
+      '私は学校を行く。昨日、買いました。' + ambiguousSubject, '私はは学生です。'
     ];
     await vscode.commands.executeCommand('type', { text: prose.join('\n') });
     const diagnostics = await waitForDiagnostics(plain.document, [[4, 1, 'はは']], true);
     const lines = code => diagnostics.filter(d => d.code === code).map(d => d.range.start.line);
     assert.deepEqual(lines('verb-particle-mismatch'), [3]);
     assert.deepEqual(lines('missing-subject'), [3]);
+    assert.deepEqual(lines('kana-usage'), [2]);
+    assert.deepEqual(diagnostics.filter(d => d.code === 'honorific-error')
+      .map(d => plain.document.getText(d.range)), ['ご覧になられました']);
     assert.deepEqual(lines('noun-chain'), []);
     assert(await plain.document.save());
 
@@ -103,7 +108,7 @@ exports.run = async () => {
     const prefix = '😀「https://example.org/日本語（解説）」私';
     const markdown = [
       '# 手順', '', '1. 設定を開きます。', '2. 値を選択します。', '- [ ] 変更を保存します。',
-      '昨日、買いました。', prefix + 'はは学生です。', '例は`私はは学生です。`です。', '私はは出発した。'
+      ambiguousSubject, prefix + 'はは学生です。', '例は`私はは学生です。`です。', '私はは出発した。'
     ];
     assert(await editor.edit(builder => builder.insert(new vscode.Position(0, 0), markdown.join('\n'))));
     const first = await waitForDiagnostics(doc, [[6, prefix.length, 'はは'], [8, 1, 'はは']], true);

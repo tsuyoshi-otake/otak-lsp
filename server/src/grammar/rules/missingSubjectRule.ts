@@ -1,134 +1,123 @@
-/**
- * MissingSubjectRule
- * 主語の欠如を検出する
- * Feature: remaining-grammar-rules
- * 要件: 2.1, 2.2, 2.3
- */
-
 import { Token } from '../../../../shared/src/types';
 import {
+  AdvancedDiagnostic,
   AdvancedGrammarRule,
   AdvancedRulesConfig,
   RuleContext,
-  AdvancedDiagnostic,
   Sentence
 } from '../../../../shared/src/advancedTypes';
 
-// 発話者が明らかなあいさつ・応答・名乗り。文全体が該当するときだけ除外する。
-const FIXED_EXPRESSIONS = [
-  /^(?:いつも|平素より)?お世話になって(?:おります|います)。$/,
-  /^(?:お疲れ(?:さま|様)です|お待たせしました|お手数をおかけします|以上です)。$/,
-  /^(?:承知|了解|失礼)(?:いた)?しました。$/,
-  /^(?:ご(?:協力|確認|理解|検討)のほど[、，]?)?(?:どうぞ|何卒)?よろしくお願い(?:いた|致)?します。$/,
-  /^[\p{L}・]{1,12}と申します。$/u
-];
+const SUBJECT_PARTICLES = new Set(['は', 'が', 'も']);
+const HUMAN_PRONOUNS = new Set(['私', 'わたし', '僕', '俺', '彼', '彼女', 'あなた', '君']);
+const PERSON_NOUN = /(?:人|者|員|長|師|さん|さま|様|氏|君|くん)$|^(?:父|母|兄|姉|弟|妹|夫|妻|生徒|学生|子供|子ども)$/;
+const NAME_SUFFIX = /(?:さん|さま|様|氏|君|くん)$/;
+const BRACKETS = /[「」『』（）()]/;
 
-/**
- * 主語欠如検出ルール
- */
+/** 助詞に隣接する名詞列から、動作主になりうる人物名・人称・役割名を取り出す。 */
+function getActorBefore(tokens: Token[], particleIndex: number): string | undefined {
+  let end = tokens[particleIndex].start;
+  let name = '';
+  let isPersonalName = false;
+  for (let i = particleIndex - 1; i >= 0; i--) {
+    const token = tokens[i];
+    if (token.pos !== '名詞' || token.end !== end) {
+      break;
+    }
+    name = token.surface + name;
+    end = token.start;
+    isPersonalName ||= token.posDetail2 === '人名';
+  }
+
+  if (isPersonalName || HUMAN_PRONOUNS.has(name) || PERSON_NOUN.test(name)) {
+    return name.replace(NAME_SUFFIX, '') || name;
+  }
+  return undefined;
+}
+
+/** 読点で分かれた別々の動作に、異なる人物が明示されているかを確認する。 */
+function hasCompetingActors(sentence: Sentence): boolean {
+  if (!sentence.text.trimEnd().endsWith('。') || BRACKETS.test(sentence.text)) {
+    return false;
+  }
+
+  let previousActor: string | undefined;
+  let actor: string | undefined;
+  let hasVerb = false;
+  for (const [i, token] of sentence.tokens.entries()) {
+    if (token.surface === '、' || token.surface === '，' || token.surface === '。') {
+      if (actor && hasVerb) {
+        if (previousActor && actor !== previousActor) {
+          return true;
+        }
+        previousActor = actor;
+      }
+      actor = undefined;
+      hasVerb = false;
+    } else if (token.pos === '助詞' && SUBJECT_PARTICLES.has(token.surface) && !hasVerb) {
+      actor ??= getActorBefore(sentence.tokens, i);
+    } else if (token.pos === '動詞') {
+      hasVerb = true;
+    }
+  }
+  return false;
+}
+
+/** 単独の依頼・予定・感想などを避け、目的語を伴う過去の行為に絞る。 */
+function reportsActionWithoutActor(sentence: Sentence, text: string): boolean {
+  if (!/[ただ]。$/.test(text) || BRACKETS.test(text)) {
+    return false;
+  }
+
+  const { tokens } = sentence;
+  let index = tokens.length - 1;
+  if (tokens[index]?.surface !== '。') {
+    return false;
+  }
+  index--;
+  while (tokens[index]?.pos === '助動詞') {
+    index--;
+  }
+  return tokens[index]?.pos === '動詞' &&
+    tokens.some(token => token.pos === '助詞' && token.surface === 'を') &&
+    !tokens.some(token => token.pos === '助詞' && SUBJECT_PARTICLES.has(token.surface));
+}
+
+/** 文脈で動作主が曖昧になる場合を検出する。 */
 export class MissingSubjectRule implements AdvancedGrammarRule {
   name = 'missing-subject';
-  description = '主語が欠如している文を検出します';
+  description = '複数の動作主のうち誰が行ったか曖昧な文を検出します';
 
-  /**
-   * 主語欠如の可能性があるか判定
-   */
-  private shouldReport(sentence: Sentence): boolean {
-    const trimmed = sentence.text.trim();
-    if (!trimmed) {
-      return false;
-    }
-
-    // Markdownのコードフェンス行は対象外
-    if (/^(\s*(?:>\s*)*)(`{3,}|~{3,})(.*)$/.test(trimmed)) {
-      return false;
-    }
-
-    // 短い文で主語指標（は、が）がない場合
-    if (trimmed.length >= 25) {
-      return false;
-    }
-    if (trimmed.includes('は') || trimmed.includes('が')) {
-      return false;
-    }
-    // 「犬も猫も好きです」「写真もあります」。副詞の「とても」は含めない。
-    if (sentence.tokens.some((token, i) => token.surface === 'も' && token.pos === '助詞' &&
-        sentence.tokens[i - 1]?.pos === '名詞' && sentence.tokens[i - 1].end === token.start)) {
-      return false;
-    }
-
-    if (FIXED_EXPRESSIONS.some(expression => expression.test(trimmed))) {
-      return false;
-    }
-
-    return (
-      trimmed.endsWith('ました。') ||
-      trimmed.endsWith('ます。') ||
-      trimmed.endsWith('です。') ||
-      trimmed.endsWith('かったです。')
-    );
-  }
-
-  private computeTrimmedOffsets(sentence: Sentence): { startOffset: number; endOffset: number } | null {
-    const raw = sentence.text;
-    const trimmed = raw.trim();
-    if (!trimmed) {
-      return null;
-    }
-
-    const startInSentence = raw.indexOf(trimmed);
-    if (startInSentence < 0) {
-      return null;
-    }
-
-    const startOffset = sentence.start + startInSentence;
-    const endOffset = startOffset + trimmed.length;
-    if (endOffset <= startOffset) {
-      return null;
-    }
-
-    return { startOffset, endOffset };
-  }
-
-  /**
-   * 文法チェックを実行
-   * @param tokens トークンリスト
-   * @param context ルールコンテキスト
-   * @returns 診断情報のリスト
-   */
   check(_tokens: Token[], context: RuleContext): AdvancedDiagnostic[] {
+    const { sentences, documentText } = context;
     const diagnostics: AdvancedDiagnostic[] = [];
 
-    for (const sentence of context.sentences) {
-      if (!this.shouldReport(sentence)) {
-        continue;
-      }
+    for (let i = 1; i < sentences.length; i++) {
+      const sentence = sentences[i];
+      const previous = sentences[i - 1];
+      const trimmedStart = sentence.text.trimStart();
+      const text = trimmedStart.trimEnd();
+      const start = sentence.start + (sentence.text.length - trimmedStart.length);
 
-      const offsets = this.computeTrimmedOffsets(sentence);
-      if (!offsets) {
+      // 別の段落やMarkdownの箇条書き・表セルの間で動作主を引き継がない。
+      const gap = documentText.slice(previous.end, start);
+      if (previous.end > start || !/^[\t \u3000]*$/.test(gap) ||
+          !reportsActionWithoutActor(sentence, text) || !hasCompetingActors(previous)) {
         continue;
       }
 
       diagnostics.push(new AdvancedDiagnostic({
         range: {
-          start: { line: 0, character: offsets.startOffset },
-          end: { line: 0, character: offsets.endOffset }
+          start: { line: 0, character: start },
+          end: { line: 0, character: start + text.length }
         },
-        message: '主語が明示されていない可能性があります。主語を明示することを検討してください',
+        message: '直前の文に複数の動作主がいます。この文の動作主を明示すると分かりやすくなります',
         code: 'missing-subject',
-        ruleName: this.name,
-        suggestions: ['「私は」「彼は」などの主語を追加']
+        ruleName: this.name
       }));
     }
-
     return diagnostics;
   }
 
-  /**
-   * ルールが有効かどうかを確認
-   * @param config 設定
-   * @returns 有効な場合true
-   */
   isEnabled(config: AdvancedRulesConfig): boolean {
     return config.enableMissingSubject;
   }

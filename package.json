@@ -2,7 +2,7 @@
   "name": "otak-lsp",
   "displayName": "otak-lsp",
   "description": "日本語形態素解析VSCode拡張機能（外部依存なし）。文法チェック、セマンティックハイライト、ホバー情報を提供します。kuromoji-optimized内蔵でMeCab不要。",
-  "version": "1.0.30",
+  "version": "1.0.31",
   "publisher": "odangoo",
   "license": "MIT",
   "icon": "images/otak-lsp.png",
@@ -529,7 +529,7 @@
         "otakLsp.advanced.enableMissingSubject": {
           "type": "boolean",
           "default": true,
-          "description": "主語の欠如検出の有効/無効",
+          "description": "直前の文に複数の動作主があり、次の文で誰の動作か曖昧な場合に主語の明示を提案します。",
           "scope": "resource"
         },
         "otakLsp.advanced.enableTwistedSentence": {
@@ -788,6 +788,12 @@
           "description": "公文書ルール：「又は/若しくは」使い分けチェックの有効/無効（公用文作成の考え方に基づく）",
           "scope": "resource"
         },
+        "otakLsp.official.preferKanjiConjunctions": {
+          "type": "boolean",
+          "default": false,
+          "description": "告示・通知向けに「および」「または」「ならびに」「もしくは」の漢字表記を提案します。対応する接続詞の使い分けチェックが有効なときに適用します。",
+          "scope": "resource"
+        },
         "otakLsp.official.enableJouyouKanji": {
           "type": "boolean",
           "default": true,
@@ -860,6 +866,12 @@
           "description": "誤字チェックカテゴリの有効/無効",
           "scope": "resource"
         },
+        "otakLsp.proofreading.typo.wordUsage": {
+          "type": "boolean",
+          "default": true,
+          "description": "仮名遣い、誤字、慣用表現を確認し、書き換え候補を表示します。",
+          "scope": "resource"
+        },
         "otakLsp.proofreading.typo.checkInBrackets": {
           "type": "boolean",
           "default": true,
@@ -916,7 +928,7 @@
             "custom"
           ],
           "default": "public-text",
-          "description": "送り仮名チェックモード。現在、選択肢による診断の切替とカスタム辞書は未対応です。",
+          "description": "「申込み」「取扱い」などの名詞の送り仮名を選びます。public-text（解説・広報）は両表記を許容、public-text-honkoku（公用文）は省略形、custom は従来の統一候補を示します。独自辞書の指定には対応していません。",
           "scope": "resource"
         },
         "otakLsp.proofreading.termBase.okurigana": {
@@ -973,10 +985,22 @@
           "description": "文体の統一チェック",
           "scope": "resource"
         },
+        "otakLsp.proofreading.expression.preferPolite": {
+          "type": "boolean",
+          "default": false,
+          "description": "文体の統一チェックで、解説・広報向けに文末を敬体（です・ます）にそろえる提案をします。オフの場合は文書内の文体の混在を検出します。",
+          "scope": "resource"
+        },
         "otakLsp.proofreading.expression.redundant": {
           "type": "boolean",
           "default": true,
-          "description": "冗長な表現（重ね言葉）の検出",
+          "description": "重ね言葉や「見ることができます」などの回りくどい表現を検出します。",
+          "scope": "resource"
+        },
+        "otakLsp.proofreading.expression.tariMissing": {
+          "type": "boolean",
+          "default": true,
+          "description": "動作を並べる文で後半の「たり」「だり」が抜けている可能性を指摘します。",
           "scope": "resource"
         },
         "otakLsp.proofreading.expression.particleRepetition": {
@@ -994,7 +1018,7 @@
         "otakLsp.proofreading.expression.twistedSentence": {
           "type": "boolean",
           "default": true,
-          "description": "回りくどい表現の検出",
+          "description": "主語と述語の対応が不自然なねじれ文を検出します。",
           "scope": "resource"
         },
         "otakLsp.proofreading.charType.enable": {
@@ -1101,7 +1125,7 @@
         "otakLsp.proofreading.punctuation.evenLeader": {
           "type": "boolean",
           "default": true,
-          "description": "二点リーダは偶数個を要求",
+          "description": "二点リーダ（‥）と三点リーダー（…）を偶数個にそろえる提案をします。",
           "scope": "resource"
         },
         "otakLsp.proofreading.punctuation.evenDash": {

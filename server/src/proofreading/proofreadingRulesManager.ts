@@ -16,6 +16,12 @@ import {
   ProofreadingRuleContext,
 } from './rules/proofreadingRuleTypes';
 import { checkEraFirstYear } from './rules/eraFirstYearRule';
+import { checkWordUsage } from './rules/wordUsageRule';
+import { checkRepeatedTerms } from './rules/repeatedTerm';
+import { checkKanaVerbSpelling } from './rules/kanaVerbSpelling';
+import { checkIdiomUsage } from './rules/idiomUsage';
+import { checkVerbConjugation } from './rules/verbConjugationRule';
+import { checkTariMissing } from './rules/tariMissingRule';
 import { checkCharTypeRunLength } from './rules/charTypeRunLengthRule';
 import { checkPunctuationEvenCount } from './rules/punctuationEvenCountRule';
 import { checkSpaceAfterQuestionExclamation } from './rules/spaceAfterQuestionExclamationRule';
@@ -53,10 +59,10 @@ export class ProofreadingRulesManager {
    * テキストをチェック
    *
    * @param text 対象テキスト
-   * @param _tokens トークン（現状未使用）
+   * @param tokens 診断用トークン（並立助詞と述語の判定に使用）
    * @param precomputedLineStarts 既に算出済みの lineStarts。指定時は再計算しない
    */
-  checkText(text: string, _tokens: Token[], precomputedLineStarts?: number[], config: ProofreadingSettingsConfig = this.config, markdownRanges?: readonly ExcludedRange[]): Diagnostic[] {
+  checkText(text: string, tokens: Token[], precomputedLineStarts?: number[], config: ProofreadingSettingsConfig = this.config, markdownRanges?: readonly ExcludedRange[]): Diagnostic[] {
     this.lineStarts = precomputedLineStarts ?? computeLineStarts(text);
     const categories = config.categories;
     const checkInBrackets = categories.typo.checkInBrackets;
@@ -73,6 +79,18 @@ export class ProofreadingRulesManager {
     const diagnostics: ProofreadingDiagnostic[] = [];
     // 誤字カテゴリの括弧設定は、長さ・約物の検査には適用しない。
     const nonTypoContext: ProofreadingRuleContext = { ...ctx, checkInBrackets: true };
+
+    if (categories.typo.enable && categories.typo.wordUsage) {
+      for (const diagnostic of checkWordUsage(ctx, tokens)) diagnostics.push(diagnostic);
+      for (const diagnostic of checkRepeatedTerms(ctx)) diagnostics.push(diagnostic);
+      for (const diagnostic of checkKanaVerbSpelling(ctx, tokens)) diagnostics.push(diagnostic);
+      for (const diagnostic of checkIdiomUsage(ctx, tokens)) diagnostics.push(diagnostic);
+      for (const diagnostic of checkVerbConjugation(ctx, tokens)) diagnostics.push(diagnostic);
+    }
+
+    if (categories.expression.enable && categories.expression.tariMissing) {
+      for (const diagnostic of checkTariMissing(nonTypoContext, tokens)) diagnostics.push(diagnostic);
+    }
 
     if (categories.typo.enable && categories.typo.eraFirstYear) {
       diagnostics.push(...checkEraFirstYear(ctx));
@@ -103,7 +121,7 @@ export class ProofreadingRulesManager {
         diagnostics.push(...checkSpaceAfterQuestionExclamation(nonTypoContext, markdownRanges));
       }
       if (categories.punctuation.duplicatePunctuation) {
-        diagnostics.push(...checkDuplicatePunctuation(nonTypoContext));
+        for (const diagnostic of checkDuplicatePunctuation(nonTypoContext, tokens)) diagnostics.push(diagnostic);
       }
       if (categories.punctuation.periodBeforeCloseBracket) {
         diagnostics.push(...checkPeriodBeforeCloseBracket(nonTypoContext));
@@ -120,6 +138,7 @@ export class ProofreadingRulesManager {
       severity: d.severity,
       code: d.code,
       source: 'otak-lsp-proofreading',
+      suggestions: d.suggestions,
     }));
   }
 }

@@ -112,14 +112,12 @@ export function maskTableContent(text: string, excludedRanges: ExcludedRange[]):
   return buildMaskedTextByMaskRanges(text, tableRanges, TABLE_PRESERVED_CHARS);
 }
 
-/** 表や箇条書きの手順「〜ます。」は動作主が明らかで、箇条書きの各項目は独立している。 */
-function adjustStructuredSentences(
+/** 箇条書きの各項目をまたいで同じ文末が連続したと判定しない。 */
+function separateListItems(
   context: RuleContext,
-  excludedRanges: ExcludedRange[],
-  rule: 'missing-subject' | 'monotonous-ending'
+  excludedRanges: ExcludedRange[]
 ): Sentence[] {
-  const markers = excludedRanges.filter(r =>
-    r.type === 'list-marker' || (rule === 'missing-subject' && r.type === 'table'));
+  const markers = excludedRanges.filter(r => r.type === 'list-marker');
   if (!markers.length) return context.sentences;
 
   const sentences: Sentence[] = [];
@@ -129,14 +127,11 @@ function adjustStructuredSentences(
   for (const sentence of context.sentences) {
     while (markerIndex < markers.length && markers[markerIndex].start <= sentence.start) {
       const marker = markers[markerIndex++];
-      lineEnd = marker.type === 'table' ? marker.end : context.documentText.indexOf('\n', marker.end);
+      lineEnd = context.documentText.indexOf('\n', marker.end);
       if (lineEnd < 0) lineEnd = context.documentText.length;
     }
     const item = sentence.start < lineEnd ? markerIndex : -1;
-    if (rule === 'missing-subject' && item !== -1 && sentence.text.trimEnd().endsWith('ます。')) {
-      continue;
-    }
-    if (rule === 'monotonous-ending' && sentences.length > 0 && item !== previousItem) {
+    if (sentences.length > 0 && item !== previousItem) {
       const start = sentences[sentences.length - 1].end;
       sentences.push(new Sentence({ text: ' ', tokens: [], start, end: start + 1 }));
     }
@@ -365,13 +360,11 @@ export function buildRuleContextForRule(
     };
   }
 
-  if ((rule.name === 'monotonous-ending' || rule.name === 'missing-subject') && excludedRanges) {
-    const sentences = adjustStructuredSentences(baseContext, excludedRanges, rule.name);
+  if (rule.name === 'monotonous-ending' && excludedRanges) {
+    const sentences = separateListItems(baseContext, excludedRanges);
     return {
       ...baseContext,
-      sentences: rule.name === 'monotonous-ending'
-        ? insertBoundariesBetweenTableRows(sentences, baseContext.documentText, excludedRanges)
-        : sentences
+      sentences: insertBoundariesBetweenTableRows(sentences, baseContext.documentText, excludedRanges)
     };
   }
 

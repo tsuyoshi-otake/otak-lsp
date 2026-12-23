@@ -37,12 +37,12 @@ describe('Japanese Grammar Evals', () => {
       expect(result.detectionRate).toBeGreaterThanOrEqual(DETECTION_RATE_THRESHOLD);
     });
 
-    it('should have 72 total categories', () => {
-      expect(result.totalCategories).toBe(72);
+    it('should have 75 total categories', () => {
+      expect(result.totalCategories).toBe(75);
     });
 
-    it('should have all 72 categories implemented', () => {
-      expect(result.implementedCategories).toBe(72);
+    it('should have all 75 categories implemented', () => {
+      expect(result.implementedCategories).toBe(75);
     });
   });
 
@@ -138,7 +138,7 @@ describe('Japanese Grammar Evals', () => {
   describe('Summary Output', () => {
     it('should generate summary without errors', () => {
       expect(result.timestamp).toBeDefined();
-      expect(result.categories.length).toBe(72); // さ入れ表現を含む全カテゴリ
+      expect(result.categories.length).toBe(75); // さ入れ表現を含む全カテゴリ
     });
 
     it('should have valid detection counts', () => {

@@ -3,7 +3,7 @@
 
 # ルールリファレンス
 
-otak-lsp v1.0.30 に同梱される文法・文体・表記ルールの一覧です。
+otak-lsp v1.0.31 に同梱される文法・文体・表記ルールの一覧です。
 真実源は `server/src/grammar/advancedRuleRegistry.ts`（高度ルール）と `server/src/grammar/checker.ts`（基本ルール）です。
 
 | 種別 | 件数 |
@@ -12,7 +12,7 @@ otak-lsp v1.0.30 に同梱される文法・文体・表記ルールの一覧で
 | 高度ルール（うち公文書 4） | 58 |
 | 合計 | 62 |
 
-> このほかに校正設定（`otakLsp.proofreading.*`）のチェック群があります。検出カテゴリの実測一覧は README の「Detection Coverage」（evalsから自動生成）を参照してください。
+> このほかに校正設定（`otakLsp.proofreading.*`）で有効にできるチェックがあります。各カテゴリの評価例は [README の「開発と評価」](../README.md#開発と評価) を参照してください。
 
 ## 基本ルール
 
@@ -31,7 +31,7 @@ otak-lsp v1.0.30 に同梱される文法・文体・表記ルールの一覧で
 
 | ルールID | 説明 | 設定キー | 軽量 |
 |---|---|---|---|
-| `style-consistency` | 文体の混在（敬体/常体）を検出します | `otakLsp.advanced.enableStyleConsistency` |  |
+| `style-consistency` | 文体の混在（敬体/常体）を検出し、設定に応じて敬体への統一を提案します | `otakLsp.advanced.enableStyleConsistency` |  |
 | `ra-nuki-detection` | ら抜き言葉を検出します | `otakLsp.advanced.enableRaNukiDetection` |  |
 | `sa-ire-detection` | 五段動詞のさ入れ表現を検出します | `otakLsp.proofreading.typo.saIre` |  |
 | `double-negation` | 二重否定を検出します | `otakLsp.advanced.enableDoubleNegation` |  |
@@ -49,7 +49,7 @@ otak-lsp v1.0.30 に同梱される文法・文体・表記ルールの一覧で
 | `monotonous-ending` | 文末表現の単調さを検出します | `otakLsp.advanced.enableMonotonousEnding` |  |
 | `long-sentence` | 長すぎる文を検出します | `otakLsp.advanced.enableLongSentence` |  |
 | `sahen-verb` | サ変動詞の「〜をする」パターンを検出します | `otakLsp.advanced.enableSahenVerb` |  |
-| `missing-subject` | 主語が欠如している文を検出します | `otakLsp.advanced.enableMissingSubject` |  |
+| `missing-subject` | 複数の動作主のうち誰が行ったか曖昧な文を検出します | `otakLsp.advanced.enableMissingSubject` |  |
 | `twisted-sentence` | ねじれ文（主語と述語の不対応）を検出します | `otakLsp.advanced.enableTwistedSentence` |  |
 | `homophone` | 同音異義語の誤用を検出します | `otakLsp.advanced.enableHomophone` |  |
 | `honorific-error` | 敬語の誤用（二重敬語など）を検出します | `otakLsp.advanced.enableHonorificError` |  |

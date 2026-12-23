@@ -8,6 +8,7 @@
 import { NumeralStyleMixRule } from './numeralStyleMixRule';
 import { RuleContext, Sentence, DEFAULT_ADVANCED_RULES_CONFIG } from '../../../../shared/src/advancedTypes';
 import * as fc from 'fast-check';
+import { MeCabAnalyzer } from '../../mecab/analyzer';
 
 describe('NumeralStyleMixRule', () => {
   let rule: NumeralStyleMixRule;
@@ -73,6 +74,46 @@ describe('NumeralStyleMixRule', () => {
       const diagnostics = rule.check([], context);
 
       expect(diagnostics.length).toBe(0);
+    });
+  });
+
+  describe('算用数字に付く位取り', () => {
+    const analyzer = new MeCabAnalyzer();
+
+    it.each([
+      '予算はおよそ30万円です。',
+      '総額は２．５億円です。',
+      '費用は5百万円です。',
+      '残高は１億2,500万円です。'
+    ])('%s では位取りを独立した漢数字に数えない', async text => {
+      const diagnostics = rule.check(await analyzer.analyze(text), createContext(text));
+
+      expect(diagnostics).toHaveLength(0);
+    });
+
+    it('位取りを除外したうえで、別の漢数字の混在と数値を保つ候補は示す', async () => {
+      const text = '十五人で30万円を用意し、6件に配分した。';
+      const diagnostics = rule.check(await analyzer.analyze(text), createContext(text));
+
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]).toMatchObject({
+        code: 'numeral-style-mix',
+        suggestions: ['アラビア数字「15」に変更して統一する'],
+        range: { start: { line: 0, character: 0 }, end: { line: 0, character: 2 } }
+      });
+    });
+
+    it('位取りを伴う算用数字を誤った漢数字に変更する候補を出さない', async () => {
+      const text = '初年度は三千万円で、翌年度は30万円だった。';
+      const diagnostics = rule.check(await analyzer.analyze(text), createContext(text));
+      const start = text.indexOf('30');
+
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]).toMatchObject({
+        code: 'numeral-style-mix',
+        suggestions: [],
+        range: { start: { line: 0, character: start }, end: { line: 0, character: start + 2 } }
+      });
     });
   });
 

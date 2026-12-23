@@ -67,7 +67,7 @@ export class NoParticleChainRule implements AdvancedGrammarRule {
         let hasClauseBoundary = false;
         while (tokenIndex < sentence.tokens.length && sentence.tokens[tokenIndex].start < current.start) {
           const token = sentence.tokens[tokenIndex++];
-          if (['動詞', '形容詞', '助動詞'].includes(token.pos) ||
+          if (['動詞', '形容詞', '助動詞', '接続詞'].includes(token.pos) ||
               (token.pos === '助詞' && ['を', 'が', 'は', 'に', 'で', 'へ'].includes(token.surface))) {
             hasClauseBoundary = true;
           }

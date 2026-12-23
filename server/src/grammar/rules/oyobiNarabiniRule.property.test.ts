@@ -1,21 +1,18 @@
 /**
- * OyobiNarabiniRuleのプロパティベーステスト
+ * OyobiNarabiniRuleの接続詞の使い分けと、告示・通知向けの表記を検証する。
  * Feature: official-document-rules
- * Property 1: 接続詞検出の完全性（及び/並びに）
- * Property 2: 単独使用警告の正確性（並びに）
- * 検証: 要件 1.1, 1.3
  */
 
 import * as fc from 'fast-check';
 import { OyobiNarabiniRule } from './oyobiNarabiniRule';
-import { Token } from '../../../../shared/src/types';
+import { Token, DiagnosticSeverity } from '../../../../shared/src/types';
 import { DEFAULT_ADVANCED_RULES_CONFIG, RuleContext, Sentence } from '../../../../shared/src/advancedTypes';
 
-describe('Property-Based Tests: OyobiNarabiniRule', () => {
+describe('OyobiNarabiniRule', () => {
   const rule = new OyobiNarabiniRule();
 
-  const createToken = (surface: string, pos: string, start: number): Token => {
-    return new Token({
+  const createToken = (surface: string, pos: string, start: number): Token =>
+    new Token({
       surface,
       pos,
       posDetail1: '*',
@@ -29,228 +26,116 @@ describe('Property-Based Tests: OyobiNarabiniRule', () => {
       start,
       end: start + surface.length
     });
-  };
 
-  const createSentence = (text: string, start: number): Sentence => {
-    return new Sentence({
-      text,
-      tokens: [createToken(text, '名詞', start)],
-      start,
-      end: start + text.length
-    });
-  };
+  const createSentence = (
+    text: string,
+    start = 0,
+    tokens = Array.from(text.matchAll(/及び|および|並びに|ならびに/gu),
+      match => createToken(match[0], '接続詞', start + (match.index ?? 0)))
+  ): Sentence => new Sentence({ text, tokens, start, end: start + text.length });
 
-  const createContext = (text: string, sentences: Sentence[]): RuleContext => ({
+  const createContext = (text: string, sentences: Sentence[], preferKanjiConjunctions?: boolean): RuleContext => ({
     documentText: text,
     sentences,
-    config: { ...DEFAULT_ADVANCED_RULES_CONFIG, enableOyobiNarabini: true }
+    config: { ...DEFAULT_ADVANCED_RULES_CONFIG, enableOyobiNarabini: true, preferKanjiConjunctions }
   });
 
-  /**
-   * Feature: official-document-rules, Property 1: 接続詞検出の完全性（及び/並びに）
-   * 任意のテキストに「及び」「並びに」が含まれる場合、
-   * findConjunctionsメソッドはすべての出現箇所を検出する。
-   *
-   * 検証: 要件 1.1
-   */
-  describe('Property 1: 接続詞検出の完全性（及び/並びに）', () => {
-    it('「及び」を含むテキストでは、すべての「及び」が検出される', () => {
-      fc.assert(
-        fc.property(
-          fc.array(fc.constantFrom('A', 'B', 'C', 'D', 'E'), { minLength: 2, maxLength: 5 }),
-          (elements) => {
-            // 要素を「及び」で結合
-            const text = elements.join('及び');
-            const matches = rule.findConjunctions(text);
+  it('「並びに」を単独使用した箇所ごとに警告する', () => {
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom('項目A', '項目B', '項目C'), { minLength: 2, maxLength: 4 }), items => {
+        const text = items.join('並びに');
+        const sentence = createSentence(text);
+        const diagnostics = rule.check(sentence.tokens, createContext(text, [sentence]));
 
-            // 「及び」の数は要素数 - 1
-            const expectedOyobiCount = elements.length - 1;
-            const actualOyobiCount = matches.filter(m => m.type === 'oyobi').length;
-
-            expect(actualOyobiCount).toBe(expectedOyobiCount);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
-
-    it('「並びに」を含むテキストでは、すべての「並びに」が検出される', () => {
-      fc.assert(
-        fc.property(
-          fc.array(fc.constantFrom('グループ1', 'グループ2', 'グループ3'), { minLength: 2, maxLength: 4 }),
-          (groups) => {
-            // グループを「並びに」で結合
-            const text = groups.join('並びに');
-            const matches = rule.findConjunctions(text);
-
-            // 「並びに」の数はグループ数 - 1
-            const expectedNarabiniCount = groups.length - 1;
-            const actualNarabiniCount = matches.filter(m => m.type === 'narabini').length;
-
-            expect(actualNarabiniCount).toBe(expectedNarabiniCount);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
-
-    it('「及び」と「並びに」が混在するテキストでは、両方が正しく検出される', () => {
-      fc.assert(
-        fc.property(
-          fc.integer({ min: 1, max: 3 }),
-          fc.integer({ min: 1, max: 2 }),
-          (oyobiCount, narabiniCount) => {
-            // 「A及びB」のようなグループを作成し、「並びに」で結合
-            const groups: string[] = [];
-            for (let i = 0; i < narabiniCount + 1; i++) {
-              const elements: string[] = [];
-              for (let j = 0; j < oyobiCount + 1; j++) {
-                elements.push(`要素${i}_${j}`);
-              }
-              groups.push(elements.join('及び'));
-            }
-            const text = groups.join('並びに');
-            const matches = rule.findConjunctions(text);
-
-            const actualOyobiCount = matches.filter(m => m.type === 'oyobi').length;
-            const actualNarabiniCount = matches.filter(m => m.type === 'narabini').length;
-
-            // 各グループ内の「及び」の数 × グループ数
-            const expectedOyobiCount = oyobiCount * (narabiniCount + 1);
-            expect(actualOyobiCount).toBe(expectedOyobiCount);
-            expect(actualNarabiniCount).toBe(narabiniCount);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
-
-    it('「及び」「並びに」を含まないテキストでは、検出結果が空である', () => {
-      fc.assert(
-        fc.property(
-          fc.constantFrom(
-            'これはテストです',
-            'AとBとC',
-            '私は学生です',
-            '今日は晴れています'
-          ),
-          (text) => {
-            const matches = rule.findConjunctions(text);
-            expect(matches).toHaveLength(0);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
+        expect(diagnostics).toHaveLength(items.length - 1);
+        for (const diagnostic of diagnostics) {
+          expect(diagnostic.code).toBe('oyobi-narabini');
+          expect(diagnostic.severity).toBe(DiagnosticSeverity.Information);
+          expect(diagnostic.suggestions).toEqual(['「及び」に変更する']);
+        }
+      }),
+      { numRuns: 30 }
+    );
   });
 
-  /**
-   * Feature: official-document-rules, Property 2: 単独使用警告の正確性（並びに）
-   * 「並びに」が含まれ「及び」が含まれない文では、警告が出力される。
-   * 「及び」のみ、または「及び」と「並びに」の両方を含む文では、
-   * 単独使用警告は出力されない。
-   *
-   * 検証: 要件 1.3
-   */
-  describe('Property 2: 単独使用警告の正確性（並びに）', () => {
-    it('「並びに」単独使用では警告が出力される', () => {
-      fc.assert(
-        fc.property(
-          fc.array(fc.constantFrom('項目A', '項目B', '項目C'), { minLength: 2, maxLength: 4 }),
-          (items) => {
-            // 「並びに」のみで結合（「及び」なし）
-            const text = items.join('並びに');
-            const sentence = createSentence(text, 0);
-            const context = createContext(text, [sentence]);
-            const tokens = [createToken(text, '名詞', 0)];
+  it('同列の3項目以上を「及び」で結んでも警告しない', () => {
+    fc.assert(
+      fc.property(fc.uniqueArray(fc.constantFrom('氏名', '住所', '年齢', '電話番号', '職業'), {
+        minLength: 3, maxLength: 5
+      }), items => {
+        const text = `${items.slice(0, -1).join('、')}及び${items[items.length - 1]}を記載する。`;
+        const sentence = createSentence(text);
+        expect(rule.check(sentence.tokens, createContext(text, [sentence], true))).toHaveLength(0);
+      }),
+      { numRuns: 30 }
+    );
+  });
 
-            const diagnostics = rule.check(tokens, context);
+  it('別の文にある「および」は「並びに」の単独使用警告を抑制しない', () => {
+    const first = '氏名および住所を記載する。';
+    const second = '申請書並びに添付資料を提出する。';
+    const text = first + second;
+    const sentences = [createSentence(first), createSentence(second, first.length)];
+    const start = text.indexOf('並びに');
 
-            // 「並びに」の数だけ警告が出る
-            const expectedWarningCount = items.length - 1;
-            expect(diagnostics.length).toBe(expectedWarningCount);
-            diagnostics.forEach(d => {
-              expect(d.code).toBe('oyobi-narabini');
-              expect(d.message).toContain('並びに');
-              expect(d.message).toContain('及び');
-            });
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
+    expect(rule.check(sentences.flatMap(sentence => sentence.tokens), createContext(text, sentences))).toMatchObject([{
+      code: 'oyobi-narabini',
+      range: { start: { line: 0, character: start }, end: { line: 0, character: start + '並びに'.length } },
+      suggestions: ['「及び」に変更する']
+    }]);
+  });
 
-    it('「及び」のみの使用では単独使用警告は出力されない', () => {
-      fc.assert(
-        fc.property(
-          fc.array(fc.constantFrom('A', 'B'), { minLength: 2, maxLength: 2 }),
-          (items) => {
-            // 「及び」のみで結合
-            const text = items.join('及び');
-            const sentence = createSentence(text, 0);
-            const context = createContext(text, [sentence]);
-            const tokens = [createToken(text, '名詞', 0)];
+  it.each([
+    { text: '氏名、所属および役職を名簿に記す。', expected: [['および', '及び']] },
+    { text: '原本ならびに写しを添える。', expected: [['ならびに', '及び']] },
+    { text: '職員及び家族ならびに来賓を招く。', expected: [['ならびに', '並びに']] },
+    { text: '職員および家族並びに来賓を招く。', expected: [['および', '及び']] },
+    { text: '職員および家族ならびに来賓を招く。', expected: [['および', '及び'], ['ならびに', '並びに']] },
+    { text: '職員及び家族並びに来賓を招く。', expected: [] }
+  ])('告示・通知向けの表記を有効にした場合だけ「$text」に漢字を提案する', ({ text, expected }) => {
+    const sentence = createSentence(text);
 
-            const diagnostics = rule.check(tokens, context);
+    expect(rule.check(sentence.tokens, createContext(text, [sentence]))).toHaveLength(0);
+    expect(rule.check(sentence.tokens, createContext(text, [sentence], false))).toHaveLength(0);
+    expect(rule.check(sentence.tokens, createContext(text, [sentence], true)).map(diagnostic => [
+      text.slice(diagnostic.range.start.character, diagnostic.range.end.character),
+      diagnostic.suggestions[0]
+    ])).toEqual(expected.map(([surface, replacement]) => [surface, `「${replacement}」に変更する`]));
+  });
 
-            // 単独使用警告（「並びに」に関する警告）は出ない
-            const narabiniWarnings = diagnostics.filter(d =>
-              d.message.includes('「並びに」は「及び」と組み合わせて使用します')
-            );
-            expect(narabiniWarnings).toHaveLength(0);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
+  it('トークンがない呼び出しは、従来の漢字の単独使用だけを文面から指摘する', () => {
+    const first = '申請書並びに添付資料を提出する。';
+    const second = '氏名、所属および役職を名簿に記す。';
+    const text = first + second;
+    const start = text.indexOf('並びに');
+    const sentences = [createSentence(first, 0, []), createSentence(second, first.length, [])];
 
-    it('「及び」と「並びに」の両方を含む文では単独使用警告は出力されない', () => {
-      fc.assert(
-        fc.property(
-          fc.constantFrom(
-            'A及びB並びにC及びD',
-            '甲及び乙並びに丙及び丁',
-            '項目1及び項目2並びに項目3及び項目4'
-          ),
-          (text) => {
-            const sentence = createSentence(text, 0);
-            const context = createContext(text, [sentence]);
-            const tokens = [createToken(text, '名詞', 0)];
+    expect(rule.check([], createContext(text, sentences, true))).toMatchObject([{
+      code: 'oyobi-narabini',
+      range: { start: { line: 0, character: start }, end: { line: 0, character: start + '並びに'.length } },
+      suggestions: ['「及び」に変更する']
+    }]);
+  });
 
-            const diagnostics = rule.check(tokens, context);
+  it('「ならび」と「に」が続く動詞の用法と、動詞の「及び」には提案を出さない', () => {
+    const text = '列にならびに行くと、参加者は百人に及びます。';
+    const tokens = [
+      createToken('ならび', '動詞', text.indexOf('ならび')),
+      createToken('に', '助詞', text.indexOf('ならび') + 'ならび'.length),
+      createToken('及び', '動詞', text.indexOf('及び'))
+    ];
 
-            // 単独使用警告は出ない
-            const narabiniWarnings = diagnostics.filter(d =>
-              d.message.includes('「並びに」は「及び」と組み合わせて使用します')
-            );
-            expect(narabiniWarnings).toHaveLength(0);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
+    expect(rule.check(tokens, createContext(text, [createSentence(text, 0, tokens)], true))).toHaveLength(0);
+  });
 
-    it('接続詞を含まない文では警告は出力されない', () => {
-      fc.assert(
-        fc.property(
-          fc.constantFrom(
-            'これはテストです',
-            'AとBとC',
-            '私は学生です',
-            '今日は晴れています'
-          ),
-          (text) => {
-            const sentence = createSentence(text, 0);
-            const context = createContext(text, [sentence]);
-            const tokens = [createToken(text, '名詞', 0)];
+  it('動詞の「及び」が同じ文にあっても「並びに」の単独使用を指摘する', () => {
+    const text = '百人に及びますが、原本並びに写しが必要です。';
+    const tokens = [
+      createToken('及び', '動詞', text.indexOf('及び')),
+      createToken('並びに', '接続詞', text.indexOf('並びに'))
+    ];
 
-            const diagnostics = rule.check(tokens, context);
-
-            expect(diagnostics).toHaveLength(0);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
+    expect(rule.check(tokens, createContext(text, [createSentence(text, 0, tokens)], true))
+      .map(diagnostic => diagnostic.suggestions)).toEqual([['「及び」に変更する']]);
   });
 });

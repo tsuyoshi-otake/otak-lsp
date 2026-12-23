@@ -578,7 +578,7 @@ describe('Property-Based Tests: Official Document Rules - 診断メッセージ�
       );
     });
 
-    it('3つ以上の要素並列時の提案メッセージにも根拠が含まれる', () => {
+    it('同列の要素が3つ以上あっても階層化を提案しない', () => {
       fc.assert(
         fc.property(
           // 3つ以上の要素を「及び」のみで並列するパターン
@@ -599,22 +599,7 @@ describe('Property-Based Tests: Official Document Rules - 診断メッセージ�
               enableOyobiNarabini: true
             });
 
-            const diagnostics = rule.check([], context);
-            
-            // 診断が出力されることを確認
-            expect(diagnostics.length).toBeGreaterThan(0);
-            
-            for (const diagnostic of diagnostics) {
-              // 5.1: 問題の説明が含まれる
-              expect(diagnostic.message).toBeTruthy();
-              
-              // 5.2: 修正案が含まれる
-              expect(diagnostic.suggestions).toBeDefined();
-              expect(diagnostic.suggestions!.length).toBeGreaterThan(0);
-              
-              // 5.3: 根拠となる基準名が含まれる
-              expect(diagnostic.message).toMatch(/公用文作成の考え方|内閣告示/);
-            }
+            expect(rule.check([], context)).toHaveLength(0);
           }
         ),
         { numRuns: 30 }
@@ -670,7 +655,7 @@ describe('Property-Based Tests: Official Document Rules - 診断メッセージ�
       );
     });
 
-    it('3つ以上の選択肢並列時の提案メッセージにも根拠が含まれる', () => {
+    it('同列の選択肢が3つ以上あっても階層化を提案しない', () => {
       fc.assert(
         fc.property(
           // 3つ以上の選択肢を「又は」のみで並列するパターン
@@ -691,22 +676,7 @@ describe('Property-Based Tests: Official Document Rules - 診断メッセージ�
               enableMatawaWakushikuwa: true
             });
 
-            const diagnostics = rule.check([], context);
-            
-            // 診断が出力されることを確認
-            expect(diagnostics.length).toBeGreaterThan(0);
-            
-            for (const diagnostic of diagnostics) {
-              // 5.1: 問題の説明が含まれる
-              expect(diagnostic.message).toBeTruthy();
-              
-              // 5.2: 修正案が含まれる
-              expect(diagnostic.suggestions).toBeDefined();
-              expect(diagnostic.suggestions!.length).toBeGreaterThan(0);
-              
-              // 5.3: 根拠となる基準名が含まれる
-              expect(diagnostic.message).toMatch(/公用文作成の考え方|内閣告示/);
-            }
+            expect(rule.check([], context)).toHaveLength(0);
           }
         ),
         { numRuns: 30 }

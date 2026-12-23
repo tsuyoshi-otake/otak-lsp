@@ -5,8 +5,9 @@
  */
 
 import { DoubleNegationRule } from './doubleNegationRule';
-import { Token } from '../../../../shared/src/types';
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { DEFAULT_ADVANCED_RULES_CONFIG, RuleContext } from '../../../../shared/src/advancedTypes';
+import { MeCabAnalyzer } from '../../mecab/analyzer';
 
 describe('DoubleNegationRule', () => {
   let rule: DoubleNegationRule;
@@ -126,6 +127,41 @@ describe('DoubleNegationRule', () => {
 
       expect(diagnostics.length).toBeGreaterThan(0);
       expect(diagnostics[0].suggestions.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('丁寧形の二重否定', () => {
+    const analyzer = new MeCabAnalyzer();
+
+    it.each([
+      ['参加できないわけではありません。', 'ないわけではありません'],
+      ['手伝えないことはありません。', 'ないことはありません'],
+      ['興味がなくはありません。', 'なくはありません']
+    ])('%s の留保に配慮した情報を表示する', async (text, expression) => {
+      const diagnostics = rule.check(await analyzer.analyze(text), createContext(text));
+
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]).toMatchObject({
+        code: 'double-negation',
+        severity: DiagnosticSeverity.Information,
+        range: {
+          start: { line: 0, character: text.indexOf(expression) },
+          end: { line: 0, character: text.length - 1 }
+        }
+      });
+      expect(diagnostics[0].message).toContain(expression);
+      expect(diagnostics[0].suggestions[0]).toContain('留保');
+    });
+
+    it.each([
+      '参加できません。',
+      '参加できない理由はありません。',
+      '参加できるわけではありません。',
+      '参加できます。',
+      '危ないわけではありません。',
+      '危なくはありません。'
+    ])('%s では二重否定を指摘しない', async (text) => {
+      expect(rule.check(await analyzer.analyze(text), createContext(text))).toHaveLength(0);
     });
   });
 

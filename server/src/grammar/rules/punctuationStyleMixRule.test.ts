@@ -30,6 +30,48 @@ describe('PunctuationStyleMixRule', () => {
   });
 
   describe('basic detection', () => {
+    it('和文中の半角コンマにだけ和文の読点を提案する', () => {
+      context.documentText = '😀作業は、採寸,裁断、縫製の順に行う。';
+      const diagnostics = rule.check(emptyTokens, context);
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]).toMatchObject({
+        suggestions: ['、'],
+        range: { start: { character: context.documentText.indexOf(',') }, end: { character: context.documentText.indexOf(',') + 1 } }
+      });
+      context.documentText = '価格は1,000円です。標題は Apples, Pears です。';
+      expect(rule.check(emptyTokens, context)).toEqual([]);
+    });
+
+    it.each([
+      'A．利用には、申請書が必要です。',
+      '　Ｑ２．窓口は開いていますか。\r\nＡ２．午前中は、開いています。',
+      '濃度は0.75％、上限は1．25％です。',
+      '利用者は1，500人、会場は二つです。',
+      '原点から（−2．5，4，7）の位置に、目印を置きます。',
+      '記録欄に(北端,南端)と(出発,到着)を入力します。'
+    ])('文の区切りとして使わない記号を混在に数えない %s', text => {
+      context.documentText = text;
+      expect(rule.check(emptyTokens, context)).toEqual([]);
+    });
+
+    it('ラベルや数値があっても、本文の欧文句読点を元の位置で診断する', () => {
+      context.documentText = '😀資料です。\r\nＡ２．値は（−2.5，4）です。係数は８．７です。しかし，次回は未定です。';
+      const expectedStart = context.documentText.lastIndexOf('，');
+      const diagnostics = rule.check(emptyTokens, context);
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]).toMatchObject({
+        code: 'punctuation-style-mix',
+        range: { start: { character: expectedStart }, end: { character: expectedStart + 1 } }
+      });
+    });
+
+    it('括弧内の文章に使われた句読点は混在を検査する', () => {
+      context.documentText = '予備があります。（北端，南端のどちらでも使えます。）';
+      const diagnostics = rule.check(emptyTokens, context);
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0].range.start.character).toBe(context.documentText.indexOf('，'));
+    });
+
     it('should detect mix of Japanese and Western punctuation (comma)', () => {
       context.documentText = 'これは例文です。しかし，これは混在している。';
       const diagnostics = rule.check(emptyTokens, context);

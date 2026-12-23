@@ -34,11 +34,34 @@ describe('AmbiguousTermRule', () => {
     expect(diagnostics.length).toBeGreaterThan(0);
   });
 
-  it('should detect approximate expression', () => {
-    const text = 'だいたい1週間で届きます。';
+  it.each([
+    'およそ30万円です。',
+    'おおよそ２．５億円を見込む。',
+    'だいたい1週間で届きます。',
+    'およそ三週間で完了する。',
+    'だいたい ５件です。'
+  ])('%s のように数値がある概数表現は指摘しない', text => {
+    expect(rule.check([], createContext(text))).toHaveLength(0);
+  });
+
+  it('数値のない概数表現だけを指摘し、明示を求める', () => {
+    const text = 'だいたい1週間で届きます。送料はおおよそ同じ金額です。';
+    const start = text.indexOf('おおよそ');
     const diagnostics = rule.check([], createContext(text));
 
-    expect(diagnostics.length).toBeGreaterThan(0);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toMatchObject({
+      code: 'ambiguous-term',
+      suggestions: ['範囲や日数を数値で示す'],
+      range: {
+        start: { line: 0, character: start },
+        end: { line: 0, character: start + 'おおよそ'.length }
+      }
+    });
+  });
+
+  it('「一部」のような数量を表さない語は具体的な数値と区別する', () => {
+    expect(rule.check([], createContext('対象はおよそ一部の機器です。'))).toHaveLength(1);
   });
 
   it('should not flag when no ambiguous terms exist', () => {

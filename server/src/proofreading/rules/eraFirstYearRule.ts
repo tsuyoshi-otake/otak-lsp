@@ -27,6 +27,7 @@ export function checkEraFirstYear(ctx: ProofreadingRuleContext): ProofreadingDia
       message: `「${match[0]}」は「${match[1]}元年」と表記することを推奨します`,
       severity: DiagnosticSeverity.Information,
       code: 'era-first-year',
+      suggestions: [`${match[1]}元年`],
     });
   }
 

@@ -59,7 +59,7 @@ describe('Issue #8: 文書別の校正辞書', () => {
   it('公用文や送り仮名の付け方で許容される表記を誤りとして警告しない', async () => {
     const document = TextDocument.create(pathToFileURL(path.join(directory, 'okurigana-accepted.txt')).href, 'plaintext', 1,
       '表わす。行なう。売上げ。取扱い。贈物。');
-    const config = resolveConfiguration({ proofreading: { termBase: { enable: true, okurigana: true } } });
+    const config = resolveConfiguration({ proofreading: { termBase: { enable: true, okurigana: true, okuriganaMode: 'custom' } } });
     const result = await analyzer.analyze(document, config.config, config.advancedConfig, false, undefined, undefined, config.proofreadingConfig);
     const diagnostics = result.diagnostics.filter(d => d.code === 'okurigana-variant');
     expect(diagnostics.map(d => document.getText(d.range))).toEqual(['表わす', '行なう', '売上げ', '取扱い', '贈物']);
@@ -77,17 +77,21 @@ describe('Issue #8: 文書別の校正辞書', () => {
         new MeCabAnalyzer(), new CommentExtractor(), new MarkdownFilter(), new TokenFilter(),
         new GrammarChecker(), manager, new ProofreadingRulesManager(),
       );
-      const document = TextDocument.create(pathToFileURL(path.join(directory, 'okurigana-worker.txt')).href, 'plaintext', 1, '表わす。贈物。');
-      const run = async (enabled: boolean) => {
-        const config = resolveConfiguration({ proofreading: { termBase: { enable: true, okurigana: enabled } } });
+      const document = TextDocument.create(pathToFileURL(path.join(directory, 'okurigana-worker.txt')).href, 'plaintext', 1,
+        '表わす。贈物。申し込みの期限。');
+      const run = async (enabled: boolean, okuriganaMode?: string) => {
+        const config = resolveConfiguration({ proofreading: { termBase: { enable: true, okurigana: enabled, okuriganaMode } } });
         config.advancedConfig.parallelExecution = { enabled: true, maxWorkers: 2, workerScript };
         const result = await parallelAnalyzer.analyze(document, config.config, config.advancedConfig, false, undefined, undefined, config.proofreadingConfig);
         expect(manager.hasActiveWorkerPool()).toBe(true);
         return result.diagnostics.filter(d => d.code === 'okurigana-variant')
           .map(d => [document.getText(d.range), d.severity]);
       };
-      expect(await run(true)).toEqual([['表わす', 3], ['贈物', 3]]);
+      expect(await run(true)).toEqual([['表わす', 3]]);
+      expect(await run(true, 'custom')).toEqual([['表わす', 3], ['贈物', 3]]);
+      expect(await run(true, 'public-text-honkoku')).toEqual([['表わす', 3], ['申し込み', 3]]);
       expect(await run(false)).toEqual([]);
+      expect(await run(true)).toEqual([['表わす', 3]]);
     } finally {
       await manager.shutdown();
     }
@@ -352,6 +356,33 @@ describe('Issue #8: 文書別の校正辞書', () => {
     expect(result.status).toBe('completed');
     expect(result.diagnostics.filter(d => d.code === 'spell-unknown-word').map(d => document.getText(d.range)))
       .toEqual(['ngnix', 'kubernates', 'reasearch']);
+  }, 20000);
+
+  it('技術名と操作名をスペル候補の先頭に出し、別の文脈の候補と混同しない', async () => {
+    const text = 'cler は未知語。入力を消す cler ボタン。Grafnaa の設定。Grafana と Ansible を使う。';
+    const document = TextDocument.create(pathToFileURL(path.join(directory, 'suggestions.txt')).href, 'plaintext', 1, text);
+    const config = resolveConfiguration({ proofreading: { spell: { enable: true, checkUppercase: true } } });
+    const result = await analyzer.analyze(document, config.config, config.advancedConfig, false,
+      undefined, undefined, config.proofreadingConfig);
+    expect(result.status).toBe('completed');
+    const spell = result.diagnostics.filter(d => d.code === 'spell-unknown-word');
+    expect(spell.map(d => document.getText(d.range))).toEqual(['cler', 'cler', 'Grafnaa']);
+    expect(spell[0].data.suggestions[0]).not.toBe('clear');
+    expect(spell[1].data.suggestions[0]).toBe('clear');
+    expect(spell[2].data.suggestions[0]).toBe('Grafana');
+  }, 20000);
+
+  it('ハイフンが抜けた技術用語のスペル候補を表記辞書に合わせる', async () => {
+    const document = TextDocument.create(pathToFileURL(path.join(directory, 'hyphen.txt')).href, 'plaintext', 1,
+      'Wifiを使う。Wi-Fiを使う。Reasearch');
+    const config = resolveConfiguration({ proofreading: { spell: { enable: true, checkUppercase: true } } });
+    const result = await analyzer.analyze(document, config.config, config.advancedConfig, false,
+      undefined, undefined, config.proofreadingConfig);
+    expect(result.status).toBe('completed');
+    const spell = result.diagnostics.filter(d => d.code === 'spell-unknown-word');
+    expect(spell.map(d => document.getText(d.range))).toEqual(['Wifi', 'Reasearch']);
+    expect(spell[0].data.suggestions).toEqual(['Wi-Fi']);
+    expect(spell[1].data.suggestions).toContain('Research');
   }, 20000);
 
   it('ファイル名・パスの断片を指摘せず、文末の英語の誤字は検出する', async () => {

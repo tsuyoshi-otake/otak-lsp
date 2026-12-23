@@ -378,7 +378,7 @@ async function runGrammarChecks(
       return diags;
     }),
     Promise.resolve().then(() => {
-      // 校正はトークンを使わず本文を直接走査する。構造判定・ハイライトに渡す本文は維持する。
+      // 本文を直接走査する校正ルールにも表の除外を反映する。構造判定・ハイライトには元の本文を渡す。
       const tables = languageId === 'markdown' && !config.markdown.analyzeTables
         ? excludedRanges.filter(range => range.type === 'table') : [];
       const proofreadingText = tables.length ? buildMaskedTextByMaskRanges(textToAnalyze, tables) : textToAnalyze;

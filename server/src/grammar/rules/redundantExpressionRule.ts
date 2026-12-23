@@ -5,7 +5,7 @@
  * 要件: 1.1, 1.2, 1.3, 1.4, 1.5
  */
 
-import { Token } from '../../../../shared/src/types';
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -13,6 +13,10 @@ import {
   AdvancedDiagnostic,
   RedundantExpression
 } from '../../../../shared/src/advancedTypes';
+import { ADDITIONAL_CONTEXTUAL_REDUNDANCIES, ContextualRedundantPattern } from './redundantExpressionPatterns';
+import { SEMANTIC_REDUNDANCIES, SIMPLER_PHRASES } from './redundantPhrasePatterns';
+
+const ADVANCE_MODIFIERS = ['あらかじめ', '予め', '前もって', 'まえもって'];
 
 /**
  * 冗長表現パターンと修正提案
@@ -35,10 +39,131 @@ const REDUNDANT_PATTERNS: Map<string, string> = new Map([
   ['連日続く', '連日'],
   ['日本に来日', '来日'],
   ['あらかじめ予約', '予約'],
+  ...ADVANCE_MODIFIERS.flatMap((modifier): Array<[string, string]> => [
+    [`${modifier}事前に`, '事前に'],
+    [`事前に${modifier}`, '事前に']
+  ]),
   ['必ず必要', '必要'],
   ['全て全員', '全員'],
   ['今現在', '現在']
 ]);
+
+const QUANTITY_DIGITS = '[0-9０-９〇零一二三四五六七八九十百千万億兆]+';
+const APPROXIMATE_QUANTITY = new RegExp(
+  '((?:おおよそ|およそ|だいたい|概ね|おおむね|(?<!\\p{Script=Han})約)' +
+  `${QUANTITY_DIGITS}(?:[.,．，]${QUANTITY_DIGITS})*` +
+  '(?:か月|カ月|ヶ月|週間|時間|分間|[人円年月日件個本回倍割分秒台冊枚％%])?)' +
+  '(?:程度|ぐらい|くらい|ほど)',
+  'gu'
+);
+
+// 二つの費用表現の間は、配布・提供などの直接目的語に絞る。
+const FREE_DISTRIBUTION = new RegExp(
+  String.raw`((?:無料|無償)で(?:[おご]?[\p{Script=Han}\p{Script=Katakana}ー]+を)?)` +
+  '(?:無料|無償)で?(配布|配付|頒布|提供|交付|貸与|譲渡)' +
+  String.raw`(?=する|した|します|して|しな|され|させ|[、。！？!?\r\n]|$)`,
+  'gu'
+);
+
+// 宛先に続く短い依頼文に絞り、挨拶などで使う改まった言い方にも配慮する。
+const FORMAL_REQUEST = new RegExp(
+  '(?<=方々|[者員人様]の方|さま|皆さん|各位|自治体|各[社校]|各団体|取引先|[者員様])' +
+  'におかれましては' +
+  String.raw`(?=[、，,][^。！？!?\r\n]{0,96}(?:ください|お願いします|お願いいたします|お願い申し上げます)(?=[。！？!?\r\n]|$))`,
+  'g'
+);
+
+/** 文脈に応じて簡潔化できる表現。固定の候補がなければ捕捉群を順に連結する。 */
+const CONTEXTUAL_REDUNDANT_PATTERNS: readonly ContextualRedundantPattern[] = [
+  {
+    pattern: APPROXIMATE_QUANTITY,
+    condition: '同じ概数を表している場合'
+  },
+  {
+    pattern: /(?:初めて|はじめて)の(初(?:出張|出勤|登校|参加|挑戦|対面|訪問|出演|出場|登場))(?!者|枠|賞)/g,
+    condition: '同じ初回の出来事を指している場合'
+  },
+  {
+    pattern: /(?:再び|ふたたび)(再(?:利用|使用|開(?!発)|稼働|起動|設定|提出|送信|確認|検討|実行|試行|申請))/g,
+    condition: '同じ反復を表している場合'
+  },
+  {
+    pattern: /((?:こ|そ|あ)のまま)の(?:状態|形|姿)のまま/g,
+    condition: '特定の状態・形・姿を言い分ける必要がない場合'
+  },
+  {
+    pattern: /(開(?:演|会|幕|講|場|館|店|業))(?:の|を)?開始/g,
+    condition: '同じ開始を指している場合'
+  },
+  {
+    pattern: /偶然(?:にも|に)?(たまたま|偶々)/g,
+    condition: '同じ偶然性を表している場合'
+  },
+  {
+    // 「たまたま偶然の一致に気づいた」など、後ろの「偶然」が名詞となる形は除く。
+    pattern: /(たまたま|偶々)偶然(?![のにがをはもとでへかだ性])/g,
+    condition: '同じ偶然性を表している場合'
+  },
+  {
+    pattern: /(?<![の\p{Script=Han}])(?:後|あと)で((?:後|あと)から)/gu,
+    condition: '同じ時点や順序を指している場合'
+  },
+  {
+    pattern: /(?<![の\p{Script=Han}])(?:後|あと)から((?:後|あと)で)/gu,
+    condition: '同じ時点や順序を指している場合'
+  },
+  {
+    pattern: FREE_DISTRIBUTION,
+    condition: '同じ配布・提供などの費用を指している場合'
+  },
+  {
+    pattern: FORMAL_REQUEST,
+    condition: '案内を短くし、敬意をほかの表現で保てる場合',
+    replacement: 'は'
+  },
+  {
+    pattern: /(順序(?:立てて|だてて|を立てて)|順を追って)順(?:番|序)に/g,
+    condition: '同じ順序を表している場合'
+  },
+  {
+    pattern: /順(?:番|序)に(順序(?:立てて|だてて|を立てて)|順を追って)/g,
+    condition: '同じ順序を表している場合'
+  },
+  {
+    pattern: /((?:終了|終結|閉会)し)て(?:終|お)わ(?:り(ます|ました)|っ(た))(?=[。！？!?」』）\r\n]|$)/g,
+    condition: '同じ出来事の終了を指している場合'
+  },
+  {
+    pattern: /(?:終了|終結|閉会)して((?:終|お)わる)(?=[。！？!?」』）\r\n]|$)/g,
+    condition: '同じ出来事の終了を指している場合'
+  },
+  ...ADDITIONAL_CONTEXTUAL_REDUNDANCIES,
+  ...SEMANTIC_REDUNDANCIES,
+  ...SIMPLER_PHRASES
+];
+
+const GODAN_POTENTIAL_ENDINGS = new Map([
+  ['う', 'え'], ['く', 'け'], ['ぐ', 'げ'], ['す', 'せ'], ['つ', 'て'],
+  ['ぬ', 'ね'], ['ぶ', 'べ'], ['む', 'め'], ['る', 'れ']
+]);
+
+/** 可能形の「る」の直前までを返す。 */
+function potentialStem(verb: Token): string | undefined {
+  const surface = verb.surface;
+  if (verb.conjugation.startsWith('サ変') && surface.endsWith('する')) {
+    return `${surface.slice(0, -2)}でき`;
+  }
+  if (surface === '来る') return '来られ';
+  if (surface === 'くる') return 'こられ';
+  if (verb.conjugation.startsWith('一段') && surface.endsWith('る')) {
+    return `${surface.slice(0, -1)}られ`;
+  }
+  if (verb.conjugation.startsWith('五段')) {
+    const ending = GODAN_POTENTIAL_ENDINGS.get(surface.slice(-1));
+    if (ending !== undefined) return surface.slice(0, -1) + ending;
+  }
+  return undefined;
+}
 
 /**
  * 冗長表現検出ルール
@@ -91,6 +216,46 @@ export class RedundantExpressionRule implements AdvancedGrammarRule {
         code: 'redundant-expression',
         ruleName: this.name,
         suggestions: [expression.suggestion]
+      }));
+    }
+
+    for (const { pattern, condition, replacement } of CONTEXTUAL_REDUNDANT_PATTERNS) {
+      for (const match of context.documentText.matchAll(pattern)) {
+        const [expression, ...parts] = match;
+        const candidates = typeof replacement === 'function' ? replacement(parts) : replacement ?? parts.join('');
+        const suggestions = typeof candidates === 'string' ? [candidates] : candidates;
+        const start = match.index!;
+        diagnostics.push(new AdvancedDiagnostic({
+          range: { start: { line: 0, character: start }, end: { line: 0, character: start + expression.length } },
+          message: `「${expression}」は、${condition}、「${suggestions[0]}」と簡潔に表現できます。`,
+          severity: DiagnosticSeverity.Information,
+          code: 'redundant-expression',
+          ruleName: this.name,
+          suggestions
+        }));
+      }
+    }
+
+    // 文末の可能表現に絞り、別の語句や除外範囲をまたいだ一致を避ける。
+    const wordyPotential = /ことが(できます|できる)(?=[。！？!?」』）\r\n]|$)/y;
+    for (const verb of tokens) {
+      if (verb.pos !== '動詞' || verb.posDetail1 !== '自立' || verb.conjugationForm !== '基本形' ||
+          verb.surface === 'ある' || verb.surface === 'できる') continue;
+
+      wordyPotential.lastIndex = verb.end;
+      const match = wordyPotential.exec(context.documentText);
+      if (!match) continue;
+
+      const stem = potentialStem(verb);
+      if (stem === undefined) continue;
+      const suggestion = stem + (match[1] === 'できます' ? 'ます' : 'る');
+      diagnostics.push(new AdvancedDiagnostic({
+        range: { start: { line: 0, character: verb.start }, end: { line: 0, character: wordyPotential.lastIndex } },
+        message: `文脈に応じて「${verb.surface}${match[0]}」を「${suggestion}」と簡潔に表現できます。`,
+        severity: DiagnosticSeverity.Information,
+        code: 'redundant-expression',
+        ruleName: this.name,
+        suggestions: [suggestion]
       }));
     }
 

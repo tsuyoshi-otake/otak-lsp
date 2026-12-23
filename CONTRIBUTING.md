@@ -1,18 +1,23 @@
 # コントリビューションガイド
 
-otak-lsp は **実装を真実源（source of truth）** とし、ドキュメントは可能な限り自動生成・自動検証します。
-README やドキュメントを手で実装に追従させるのではなく、生成物とCIガードで乖離を防ぎます。
+## 開発を始める
 
-## 真実源とドキュメントの対応
+1. `npm ci` でロックファイルに従って依存関係をインストールします。
+2. `npm run compile` で拡張機能をビルドします。
+3. VS Code でリポジトリを開き、F5 キーで拡張機能の開発ホストを起動します。
 
-| ドキュメント | 真実源 | 生成 | 検証 |
+クライアントの入口は `client/src/extension.ts`、言語サーバーの入口は `server/src/main.ts`、共通型は `shared/src/` にあります。VSIX を作成するには `npm run package` を実行します。
+
+## ドキュメントの更新
+
+| ドキュメント | 参照元 | 生成 | 検証 |
 |---|---|---|---|
 | `docs/configuration.md`（全設定） | `package.json` の `contributes.configuration` | `npm run docs:config` | `npm run check:config` |
 | `docs/rules.md`（全ルール） | `server/src/grammar/advancedRuleRegistry.ts` / `checker.ts` | `npm run docs:rules` | `npm run check:rules` |
 | 用語図鑑カテゴリ（README表） | `server/src/hover/generatedGlossaryData/` ほか辞書データ | （手動） | `npm run audit:glossary -- --strict` |
-| Detection Coverage（README） | `server/src/grammar/evals/ng-examples-data.ts` | `npm run evals:update-readme` | （evals） |
+| [README の評価例](README.md#開発と評価) | `server/src/grammar/evals/ng-examples-data.ts` | `npm run evals:update-readme` | `npm run evals` |
 
-まとめて検証: `npm run check:consistency`（CIでも実行されます）。
+`npm run check:consistency` で設定・ルール・用語図鑑をまとめて検証できます。README の評価例は `<!-- EVALS-START -->` と `<!-- EVALS-END -->` の間が自動更新されます。
 
 ## よくある変更の手順
 
@@ -30,7 +35,7 @@ README やドキュメントを手で実装に追従させるのではなく、�
 3. `npm run docs:rules` で `docs/rules.md` を再生成する
 4. ルール数が変わる場合は README の「高度ルールN種」も更新する
    （`rulesCount.readme.test.ts` が一致を強制します）
-5. evals（`ng-examples-data.ts`）に検出例を追加し、`npm run evals:update-readme` で Coverage を更新する
+5. `ng-examples-data.ts` に評価例を追加し、`npm run evals:update-readme` で README に反映する
 
 ### 用語図鑑カテゴリを追加・変更したとき
 
@@ -48,8 +53,13 @@ npm run check:consistency
 npm test
 ```
 
-README を変更した場合は `readme.regression.test.ts` のスナップショット更新が必要になることがあります
-（`npx jest server/src/grammar/readme.regression.test.ts -u`）。意図した変更であることを確認してから更新してください。
+README 自体も文法チェックの回帰テストに使います。編集前に次のテストが通ることを確認してください。
+
+```bash
+npm test -- --runInBand --runTestsByPath server/src/grammar/readme.regression.test.ts
+```
+
+編集後にテストが失敗したら、`npm run check:readme` で指摘箇所を確認します。行番号の移動や例文の変更など、差分を説明できる場合だけ上のコマンドに `--updateSnapshot` を加えて更新します。
 
 ## 大きな機能追加
 
@@ -57,10 +67,7 @@ README を変更した場合は `readme.regression.test.ts` のスナップシ�
 新しい文法ルール群のような、診断の挙動を大きく変える機能は、
 `/kiro:spec-init` から仕様→設計→タスクの順で進めることを推奨します。
 
-### インライン抑制ディレクティブ
+## インライン抑制ディレクティブ
 
-特定行・特定ルールの診断を抑制する `otak-lsp-disable-next-line` などのディレクティブを
-サポートしています（実装: `server/src/grammar/suppressionDirectives.ts`）。走査は原文に対して
-行い、Markdown の `<!-- -->` でも各言語のコメントでも機能します。拡張機能本体（`documentAnalyzer`）
-と README ドッグフード経路（`check-readme` / `readme.regression`）の両方で同じ抑制が適用されます。
-使い方は README「特定の箇所だけ警告を抑制したい（インライン抑制）」を参照してください。
+[インライン抑制](README.md#インライン抑制)は `server/src/grammar/suppressionDirectives.ts` が原文から読み取ります。
+拡張機能本体（`documentAnalyzer`）と README の診断（`check-readme`、`readme.regression`）は同じ抑制処理を使います。

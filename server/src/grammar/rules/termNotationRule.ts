@@ -5,8 +5,9 @@
  * 要件: 10.1, 10.2, 10.3, 10.4, 10.5, 12.1, 12.2, 12.3, 12.4, 12.5, 13.4
  */
 
-import { Token } from '../../../../shared/src/types';
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { findHtmlTagRanges } from '../technicalTextRanges';
+import { technicalSpelling } from '../../dictionaries/technicalSpelling';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -34,6 +35,75 @@ type CompiledDictionary = {
   phraseTrieRoot: PhraseTrieNode;
   maxPhraseWords: number;
 };
+
+// 定義や用途を同じ文中に明示したときに限り、取り違えの可能性を示す。
+// キャプチャした語句だけを置換し、説明自体や後続の助詞には触れない。
+const TECHNICAL_CONTEXT = [
+  { pattern: /(?:画面|表示内容)[^。！？\r\n]{0,18}(?:記録|保存|共有)[^。！？\r\n]{0,12}?(スクリーンセーバー)(?=を(?:撮|取得))/gu,
+    replacement: 'スクリーンショット', purpose: '画面の内容を画像に残す場合' },
+  { pattern: /(?:画像|写真|イラスト)の(?:横幅|縦幅|幅|高さ)(?:は|が|を)[ \t]*[0-9０-９]+[ \t]*(バイト)/gu,
+    replacement: 'ピクセル', purpose: '画像の寸法を画素数で表す場合' },
+  { pattern: /(?:先に(?:届いた|入れた|受けた)[^。！？\r\n]{0,10}から|先入れ先出し|到着順)[^。！？\r\n]{0,25}?(スタック)(?=に(?:入れ|積|格納)|を使)/gu,
+    replacement: 'キュー', purpose: '先に入れたデータから順に取り出す場合' },
+  { pattern: /(?:変更を取り消|以前の版に戻|元に戻)[^。！？\r\n]{0,16}?(ロールフォワード)/gu,
+    replacement: 'ロールバック', purpose: '変更を取り消して元の状態に戻す場合' },
+  { pattern: /(?:秒|分|単位時間)(?:あたり|当たり)に?[^。！？\r\n]{0,14}(?:件数|処理量|転送量)を(レイテンシー?)/gu,
+    replacement: 'スループット', purpose: '単位時間当たりの処理量を示す場合' },
+  { pattern: /本人(?:か|であること)を(?:確かめる|確認する)(?:手続き|処理|仕組み|こと)を(認可)/gu,
+    replacement: '認証', purpose: '本人であることを確認する場合' },
+  { pattern: /(?:同じ画素値|元のデータ|元の画像)を(?:完全に)?復元できる(?:方式|形式|こと)[^。！？\r\n]{0,14}?(非可逆圧縮)(?=を(?:選|使|採用))/gu,
+    replacement: '可逆圧縮', purpose: '圧縮前のデータを完全に復元する場合' },
+  { pattern: /(?:同じ|重複)[^。！？\r\n]{0,16}(?:行|レコード)を[1１一](?:件|行)だけ残す(?:作業|処理|操作|こと)を(正規化)/gu,
+    replacement: '重複排除', purpose: '同じ行を一つにまとめる場合' },
+  { pattern: /(?:結果|処理)[^。！？\r\n]{0,12}まで呼び出し元が待つ[^。！？\r\n]{0,12}?(非同期)(?=で|処理)/gu,
+    replacement: '同期', purpose: '呼び出し元が処理の完了まで待つ場合' },
+  { pattern: /実行を(?:止め|中断し|一時停止し)て[^。！？\r\n]{0,16}?(ウォッチ式)(?=を設定)/gu,
+    replacement: 'ブレークポイント', purpose: '指定した位置で実行を止める場合' },
+  { pattern: /中央の(?:[2２二]つ?の?)?(?:値|数値)(?:の平均)?を(最頻値)/gu,
+    replacement: '中央値', purpose: '順に並べたデータの中央を表す場合' },
+  { pattern: /(?:トランザクション|変更)を(ロールバック)(?=して(?:変更|更新|処理)を確定)/gu,
+    replacement: 'コミット', purpose: 'トランザクションの変更を確定する場合' },
+  { pattern: /(?:(?:数値|整数)(?:専用|型)?の?(?:引数|変数)に文字列|文字列(?:専用|型)?の?(?:引数|変数)に(?:数値|整数))を(?:渡|代入)[^。！？\r\n]{0,12}?(構文エラー)/gu,
+    replacement: '型エラー', purpose: '引数や変数の型と値の型が合わない場合' },
+  { pattern: /(?:トークン列|字句列)[^。！？\r\n]{0,18}?構文木を(?:組み立て|生成す|作)[^。！？\r\n]{0,9}?(レキサー?)/gu,
+    replacement: 'パーサー', purpose: '字句の列から構文木を作る場合' },
+  { pattern: /(?:ソースコード|原始プログラム)を(?:機械語|実行形式)(?:へ|に)(?:翻訳|変換)[^。！？\r\n]{0,14}?(インタープリター?)/gu,
+    replacement: 'コンパイラー', purpose: 'ソースをあらかじめ機械語に変換する場合' },
+  { pattern: /オブジェクト(?:ファイル|コード)[^。！？\r\n]{0,16}?実行(?:ファイル|形式)に(?:まとめ|結合)[^。！？\r\n]{0,12}?(ローダー?)/gu,
+    replacement: 'リンカー', purpose: '複数のオブジェクトを結合して実行形式を作る場合' },
+  { pattern: /(?:原本|データ|元のファイル)を(?:失|紛失)[^。！？\r\n]{0,14}?(?:復元|復旧)[^。！？\r\n]{0,32}?(キャッシュ)(?=として|を(?:作|保存))/gu,
+    replacement: 'バックアップ', purpose: '消失に備えて復旧用の複製を保存する場合' },
+  { pattern: /(?:前回|直前)(?:の|に取得した)バックアップ(?:から|以降)[^。！？\r\n]{0,14}?(?:だけ|のみ)を(?:保存|記録|コピー)[^。！？\r\n]{0,12}?(差分バックアップ)/gu,
+    replacement: '増分バックアップ', purpose: '最後の完全バックアップではなく直前の取得分を基準にする場合' },
+  { pattern: /(?:社内端末|利用者|クライアント)(?:の代理で|に代わって)[^。！？\r\n]{0,26}?(リバースプロキシー?)/gu,
+    replacement: 'フォワードプロキシ', purpose: 'クライアント側で通信を中継する場合' },
+  { pattern: /(?:サーバー?|クラウド)[^。！？\r\n]{0,22}?(?:手元|ローカル|自分の端末)[^。！？\r\n]{0,12}?(?:取り込|取得|保存)[^。！？\r\n]{0,14}?(アップロード)/gu,
+    replacement: 'ダウンロード', purpose: 'サーバーから端末にデータを受け取る場合' },
+  { pattern: /(?:ルートディレクトリー?|ファイルシステムのルート)から(?:始まる|の)(相対パス)/gu,
+    replacement: '絶対パス', purpose: '起点が作業ディレクトリに依存しない場合' },
+  { pattern: /(?:文字数|長さ)(?:が|は)(?:ゼロ|[0０零])(?:文字)?の(ヌル|NULL)(?!文字)/gu,
+    replacement: '空文字列', purpose: '値の欠如と区別して長さゼロの文字列を表す場合' },
+  { pattern: /(?:同時に読|同時に参照)[^。！？\r\n]{0,12}?(?:書き込み|更新)(?:は|を)(?:待|禁止|防)[^。！？\r\n]{0,15}?(排他ロック)/gu,
+    replacement: '共有ロック', purpose: '複数の読み取りを許して書き込みだけを制限する場合' },
+  { pattern: /参照できる[^。！？\r\n]{0,16}?(?:登録済み|存在する)[^。！？\r\n]{0,25}?(主キー)(?=制約)/gu,
+    replacement: '外部キー', purpose: '参照先に存在する値だけを許す参照整合性制約の場合' },
+  { pattern: /(?:Content-Type|Content-Length|User-Agent|Cache-Control)(?:[ \t]*)(?:は|を)(ペイロード)(?=に(?:含め|置|記載))/giu,
+    replacement: 'ヘッダー', purpose: 'HTTP のフィールドを格納する場合' },
+  { pattern: /同じ入力[^。！？\r\n]{0,12}?同じ(?:出力|結果)を返す[^。！？\r\n]{0,14}?(冪等性)/gu,
+    replacement: '決定性', purpose: '同じ入力に対して常に同じ結果が得られる性質を表す場合' },
+  { pattern: /(?:順序|並び順)(?:が|は)(?:不要|無関係)[^。！？\r\n]{0,12}?(?:同じ値|重複)[^。！？\r\n]{0,10}?(?:だけ保持|許さない)[^。！？\r\n]{0,14}?(リスト)(?=を|と|です)/gu,
+    replacement: '集合', purpose: '重複を許さず要素の順序を区別しない型の場合' },
+  { pattern: /(?:ハードディスク|SSD|磁気ディスク)に(?:残る|保存する|記録する)[^。！？\r\n]{0,15}?(主記憶装置)/gu,
+    replacement: '補助記憶装置', purpose: '永続的な保存に用いるディスク装置の場合' },
+  { pattern: /(?:各ビット|複数のビット)を(?:別々|複数)の(?:線|信号線)[^。！？\r\n]{0,10}?(?:一度に|同時に)送[^。！？\r\n]{0,20}?(シリアル通信)/gu,
+    replacement: 'パラレル通信', purpose: '複数の線でビットを並行に送る場合' },
+  { pattern: /中央の(?:専用)?サーバー?に(?:だけ|のみ)(?:要求|接続)[^。！？\r\n]{0,16}?(ピアツーピア)/gu,
+    replacement: 'クライアントサーバー', purpose: '各端末が中央のサーバーだけに要求する構成の場合' },
+  { pattern: /(ビット深度)(?=(?:は|を|が|：)\s*[0-9０-９.]+\s*[kM]?Hz\b)/gu,
+    replacement: 'サンプリング周波数', purpose: '音声の標本化の頻度を Hz で表す場合' },
+  { pattern: /コミットに(?:名前|目印)を付け[^。！？\r\n]{0,16}?追従させない[^。！？\r\n]{0,16}?(ブランチ)/gu,
+    replacement: 'タグ', purpose: '特定のコミットに固定した名前を付ける場合' },
+];
 
 /**
  * 技術用語表記統一ルール
@@ -237,7 +307,8 @@ export class TermNotationRule implements AdvancedGrammarRule {
       }
 
       const token = tokens[i];
-      const correct = singleWord.get(token.value);
+      const correct = singleWord.get(token.value) ??
+        (config.enableWebTechDictionary ? technicalSpelling(text, token.start, token.value) : undefined);
       if (correct) {
         results.push({
           incorrect: token.value,
@@ -389,6 +460,29 @@ export class TermNotationRule implements AdvancedGrammarRule {
       }));
     }
 
+    // 表記自体は正しいので、用途を特定できる短い文脈に限って確認を促す。
+    if (context.config.enableWebTechDictionary) {
+      for (const { pattern, replacement, purpose } of TECHNICAL_CONTEXT) {
+        for (const match of text.matchAll(pattern)) {
+          const end = match.index! + match[0].length;
+          // 比較や否定で正しい区別を述べている場合は、逆の用語を勧めない。
+          if (/^(?:ではな|でなく|とは異な|と区別|じゃな|とは呼ば|を使わ)/u.test(text.slice(end, end + 6))) continue;
+          if (/[ \t]{2,}/u.test(match[0])) continue;
+          if (this.isInExcludedRegion(match.index!, match[0].length, excludedRanges)) continue;
+          diagnostics.push(new AdvancedDiagnostic({
+            range: {
+              start: { line: 0, character: end - match[1].length },
+              end: { line: 0, character: end }
+            },
+            message: `${purpose}は「${replacement}」が適切か確認してください。`,
+            severity: DiagnosticSeverity.Information,
+            code: 'term-notation',
+            ruleName: this.name,
+            suggestions: [replacement]
+          }));
+        }
+      }
+    }
     return diagnostics;
   }
 

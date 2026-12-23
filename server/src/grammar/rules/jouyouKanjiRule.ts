@@ -89,6 +89,147 @@ interface NonJouyouKanjiMatch {
   exclusionReason: ExclusionReason;
   suggestion?: NonJouyouAlternative;
   shinjitaiSuggestion?: string;
+  wordReading?: WordReading;
+}
+
+interface WordReading {
+  start: number;
+  word: string;
+  replacement: string;
+  alternatives?: readonly string[];
+}
+
+const WORD_READINGS: ReadonlyMap<string, string> = new Map([
+  ['腑', 'ふ'],
+  ['浚渫', 'しゅんせつ'],
+  ['屡々', 'しばしば'],
+  ['抽籤', '抽選'], ['罹患', 'り患'], ['脆弱', 'ぜい弱'],
+  ['濾過', 'ろ過'], ['梱包', 'こん包'], ['蝿', 'ハエ'], ['碍子', 'がい子'],
+  ['黴', 'カビ'], ['水溜まり', '水たまり'], ['灌水', 'かん水'],
+  ['檻', 'おり'], ['梯子', 'はしご'], ['箒', 'ほうき'],
+  ['忌憚', 'きたん'], ['悉く', 'ことごとく'], ['煤', 'すす'],
+  ['錆', 'さび'], ['鑿', 'のみ'], ['蝋', 'ろう'], ['窪み', 'くぼみ'],
+  ['堰', 'せき'], ['樋', 'とい'], ['庇', 'ひさし'], ['鉤', 'かぎ']
+]);
+
+// 連濁する複合語は、独立した語とは別の読みで提案する。
+const COMPOUND_READINGS: ReadonlyMap<string, string> = new Map([
+  ['取水堰', '取水ぜき'], ['固定堰', '固定ぜき'], ['可動堰', '可動ぜき'],
+  ['雨樋', '雨どい'], ['軒樋', '軒どい'], ['縦樋', '縦どい'], ['竪樋', '縦どい'],
+  ['鉤括弧', 'かぎ括弧'], ['螺子', 'ねじ']
+]);
+
+// 一般語の平仮名表記と、標準和名としても使われる片仮名表記。
+const SPECIES_NAMES: ReadonlyMap<string, readonly [string, string]> = new Map([
+  ['蟻', ['アリ', 'あり']], ['鰹', ['カツオ', 'かつお']], ['鮭', ['サケ', 'さけ']],
+  ['鯉', ['コイ', 'こい']], ['狸', ['タヌキ', 'たぬき']],
+  ['榎', ['エノキ', 'えのき']], ['椿', ['ツバキ', 'つばき']]
+]);
+
+const VERB_INITIAL_READINGS: ReadonlyMap<string, string> = new Map([
+  ['濡れる', 'ぬ'],
+  ['濡らす', 'ぬ'],
+  ['窪む', 'くぼ'],
+  ['庇う', 'かば'],
+  ['貰う', 'もら'],
+  ['纏める', 'まと']
+]);
+
+function hasVariationSelectorAt(text: string, position: number): boolean {
+  const codePoint = text.codePointAt(position);
+  return codePoint !== undefined &&
+    ((codePoint >= 0xFE00 && codePoint <= 0xFE0F) || (codePoint >= 0xE0100 && codePoint <= 0xE01EF));
+}
+
+function getTokenWordReading(text: string, token: Token, previousToken?: Token, nextToken?: Token): WordReading | undefined {
+  if (token.posDetail1 === '固有名詞') return undefined;
+  let start = token.start;
+  let word = token.surface;
+  const compound = COMPOUND_READINGS.get(word);
+  let replacement = compound ?? WORD_READINGS.get(word);
+  let alternatives: readonly string[] | undefined;
+  // 辞書によって「取水」「堰」、「鉤」「括弧」のように分割されることがある。
+  const precedingCompound = previousToken?.end === token.start && previousToken.posDetail1 !== '固有名詞'
+    ? COMPOUND_READINGS.get(previousToken.surface + word)
+    : undefined;
+  const followingCompound = nextToken?.start === token.end && nextToken.posDetail1 !== '固有名詞'
+    ? COMPOUND_READINGS.get(word + nextToken.surface)
+    : undefined;
+  if (precedingCompound && previousToken) {
+    start = previousToken.start;
+    word = previousToken.surface + word;
+    replacement = precedingCompound;
+  } else if (followingCompound && nextToken) {
+    word += nextToken.surface;
+    replacement = followingCompound;
+  } else if (token.pos === '名詞') {
+    const species = SPECIES_NAMES.get(word);
+    if (species && (token.reading === species[0] || token.reading === '*')) {
+      replacement = species[0];
+      alternatives = [species[1]];
+    } else if (word === '雁' && ['カリ', 'ガン', '*'].includes(token.reading)) {
+      replacement = 'ガン';
+      alternatives = token.reading === 'カリ' ? ['かり'] : ['がん'];
+    } else if (word === '歪み' && ['ユガミ', 'ヒズミ', '*'].includes(token.reading)) {
+      const strain = token.reading === 'ヒズミ';
+      replacement = strain ? 'ひずみ' : 'ゆがみ';
+      alternatives = [strain ? 'ゆがみ' : 'ひずみ'];
+    } else if (word === '鉤' && /(?:安全帯|命綱|胴[ベべ]ルト|ハーネス|ロープ|チェーン|つり具|吊り具)の$/u
+      .test(text.slice(Math.max(0, start - 8), start))) {
+      replacement = 'フック';
+      alternatives = ['かぎ'];
+    }
+  }
+  if (token.pos === '動詞' && token.baseForm === '取り纏める' && word.startsWith('取り纏')) {
+    replacement = word.replace('纏', 'まと');
+  }
+  if (word === '灌' && nextToken?.surface === '水' && token.end === nextToken.start &&
+      nextToken.posDetail1 !== '固有名詞') {
+    word += nextToken.surface;
+    replacement = WORD_READINGS.get(word);
+  }
+  let initialReading = token.pos === '動詞' ? VERB_INITIAL_READINGS.get(token.baseForm) : undefined;
+  if (token.pos === '動詞' && token.baseForm === '滲む') {
+    if (token.reading.startsWith('ニジ')) initialReading = 'にじ';
+    if (token.reading.startsWith('シ')) initialReading = 'し';
+  }
+  if (token.pos === '動詞' && token.baseForm === '歪む') {
+    if (token.reading.startsWith('ユガ')) initialReading = 'ゆが';
+    if (token.reading.startsWith('ヒズ')) initialReading = 'ひず';
+  }
+  if (initialReading && word[0] === token.baseForm[0] && /^[ぁ-ゖ]+$/u.test(word.slice(1))) {
+    // 活用語尾は表層形を残し、隣接する「ます」は「まとめます」のように候補へ含める。
+    if (nextToken?.pos === '助動詞' && token.end === nextToken.start &&
+        ((token.baseForm === '纏める' && nextToken.surface === 'ます') ||
+         (['滲む', '歪む', '窪む', '庇う'].includes(token.baseForm) && nextToken.baseForm === 'た'))) {
+      word += nextToken.surface;
+    }
+    replacement = `${initialReading}${word.slice(1)}`;
+  }
+  if (!replacement || !text.startsWith(word, start) || hasVariationSelectorAt(text, start + word.length)) {
+    return undefined;
+  }
+  return { start, word, replacement, alternatives };
+}
+
+/** 読みが文脈で決まる場合は、置換候補と同じ範囲を返す。 */
+function getContextualWordReading(text: string, { kanji, position }: NonJouyouKanjiMatch): WordReading | undefined {
+  if (kanji === '摺' && text.startsWith('摺り見本', position) && !hasVariationSelectorAt(text, position + 4)) {
+    return { start: position, word: '摺り見本', replacement: '印刷見本' };
+  }
+  if (kanji === '斡' && text.startsWith('斡旋', position) &&
+      !hasVariationSelectorAt(text, position + 2)) {
+    return { start: position, word: '斡旋', replacement: 'あっせん' };
+  }
+  if (kanji === '竄' && text[position - 1] === '改') {
+    return { start: position - 1, word: '改竄', replacement: '改ざん' };
+  }
+  // 「篩骨」などの熟語や動詞「篩う」に、道具の読みを当てない。
+  if (kanji === '篩' && !/\p{Script=Han}/u.test(text[position - 1] ?? '') &&
+      /^(?:[にはをがでも、。]|$)/u.test(text.slice(position + 1, position + 2))) {
+    return { start: position, word: '篩', replacement: 'ふるい' };
+  }
+  return undefined;
 }
 
 /**
@@ -111,6 +252,12 @@ const ADDRESS_KEYWORDS = [
  * ひらがな表記または代替漢字を使用することが推奨される。
  */
 export class JouyouKanjiRule implements AdvancedGrammarRule {
+  // 「弘法」は一般名詞とも解析される。大師の呼称として使う場合に限って名前として扱う。
+  private isHistoricalName(text: string, position: number): boolean {
+    return text.startsWith('弘法', position) &&
+      /^(?:大師|も[^、。！？\s]{1,6}の(?:誤り|あやまり)|筆を選ば)/u.test(text.slice(position + 2, position + 15));
+  }
+
   name = 'jouyou-kanji';
   description = '常用漢字表にない漢字を検出します';
 
@@ -243,7 +390,7 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
     let reason: ExclusionReason = null;
 
     // 1. 固有名詞除外（形態素解析ベース）
-    if (config.excludeProperNouns && tokenContext.isProperNoun) {
+    if (config.excludeProperNouns && (tokenContext.isProperNoun || this.isHistoricalName(text, position))) {
       reason = 'proper_noun';
     }
 
@@ -302,7 +449,7 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
     }
   ): ExclusionReason {
     // 1. 固有名詞除外（形態素解析ベース）
-    if (config.excludeProperNouns && isTokenProperNoun) {
+    if (config.excludeProperNouns && (isTokenProperNoun || this.isHistoricalName(text, position))) {
       return 'proper_noun';
     }
 
@@ -365,9 +512,10 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
     const ctx = this.buildPreprocessedContext(text);
 
     // トークンごとに処理
-    for (const token of tokens) {
+    for (const [index, token] of tokens.entries()) {
       const surface = token.surface ?? '';
       const tokenStart = token.start;
+      let wordReading: WordReading | null | undefined;
 
       const properNounType = this.getProperNounType(token);
       const tokenContext: TokenExclusionContext = {
@@ -405,6 +553,10 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
           continue;
         }
 
+        // 指摘対象の字がある語についてだけ、前後を含む読みを一度求める。
+        if (wordReading === undefined) {
+          wordReading = getTokenWordReading(text, token, tokens[index - 1], tokens[index + 1]) ?? null;
+        }
         // 常用漢字外の漢字を検出
         const suggestion = getAlternative(char);
 
@@ -427,7 +579,8 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
             || ctx.placeNameSuffixPositions.has(position),
           exclusionReason: null,
           suggestion,
-          shinjitaiSuggestion
+          shinjitaiSuggestion,
+          wordReading: wordReading ?? undefined
         });
       }
     }
@@ -491,6 +644,7 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
    */
   check(tokens: Token[], context: RuleContext): AdvancedDiagnostic[] {
     const diagnostics: AdvancedDiagnostic[] = [];
+    const reportedWordStarts = new Set<number>();
 
     const config = {
       excludeProperNouns: context.config.excludeProperNounsFromJouyouKanji,
@@ -513,22 +667,37 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
       if (context.config.proofreadingOldKanjiOnly && !jouyouForm) {
         continue;
       }
-      const nextCodePoint = context.documentText.codePointAt(match.position + match.kanji.length);
-      const hasVariationSelector = nextCodePoint !== undefined &&
-        ((nextCodePoint >= 0xFE00 && nextCodePoint <= 0xFE0F) || (nextCodePoint >= 0xE0100 && nextCodePoint <= 0xE01EF));
-      const message = hasVariationSelector
-        ? `「${match.kanji}」には異体字セレクターが付いています。字体を確認してください。`
-        : jouyouForm
-        ? `「${match.kanji}」は常用漢字表の索引で「${jouyouForm}」の参考字体として併記されています。固有名詞などの表記に注意して変更を検討してください。`
-        : this.createDiagnosticMessage(match);
-      const suggestions = hasVariationSelector ? [] : jouyouForm
-        ? [`「${jouyouForm}」に変更する（常用漢字表の字体）`]
-        : this.createSuggestions(match);
+      const hasVariationSelector = hasVariationSelectorAt(context.documentText, match.position + match.kanji.length);
+      const reading = hasVariationSelector || jouyouForm
+        ? undefined
+        : match.wordReading ?? getContextualWordReading(context.documentText, match);
+      if (reading && reportedWordStarts.has(reading.start)) {
+        continue;
+      }
+      const start = reading?.start ?? match.position;
+      let message: string;
+      let suggestions: string[];
+      if (hasVariationSelector) {
+        message = `「${match.kanji}」には異体字セレクターが付いています。字体を確認してください。`;
+        suggestions = [];
+      } else if (jouyouForm) {
+        message = `「${match.kanji}」は常用漢字表の索引で「${jouyouForm}」の参考字体として併記されています。固有名詞などの表記に注意して変更を検討してください。`;
+        suggestions = [`「${jouyouForm}」に変更する（常用漢字表の字体）`];
+      } else if (reading) {
+        reportedWordStarts.add(reading.start);
+        const replacements = [reading.replacement, ...(reading.alternatives ?? [])];
+        const forms = replacements.map(replacement => `「${replacement}」`);
+        message = `「${match.kanji}」は常用漢字表にありません。「${reading.word}」は${forms.join('または')}と書くことを検討してください。`;
+        suggestions = forms.map(form => `${form}に変更する`);
+      } else {
+        message = this.createDiagnosticMessage(match);
+        suggestions = this.createSuggestions(match);
+      }
 
       diagnostics.push(new AdvancedDiagnostic({
         range: {
-          start: { line: 0, character: match.position },
-          end: { line: 0, character: match.position + 1 }
+          start: { line: 0, character: start },
+          end: { line: 0, character: start + (reading?.word ?? match.kanji).length }
         },
         message,
         code: 'jouyou-kanji',

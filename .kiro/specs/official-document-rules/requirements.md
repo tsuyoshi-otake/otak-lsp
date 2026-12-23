@@ -25,9 +25,10 @@
 
 1. WHEN 文中に「及び」または「並びに」が出現する THEN THE Conjunction_Validator SHALL 使用箇所を検出する
 2. WHEN 同一文中に「及び」と「並びに」が混在する THEN THE Conjunction_Validator SHALL 階層構造の妥当性を検証する
-3. WHEN 「並びに」が単独で使用されている（「及び」なしで） THEN THE Conjunction_Validator SHALL 警告を出力する
-4. WHEN 「及び」のみで3つ以上の要素を並列している THEN THE Conjunction_Validator SHALL 「並びに」の使用を提案する
+3. WHEN 同じ文に「及び」がなく「並びに」が使用されている THEN THE Conjunction_Validator SHALL 警告を出力する
+4. WHEN 3つ以上の同列の要素を「A、B及びC」の形で並列している THEN THE Conjunction_Validator SHALL 要素数を理由とする「並びに」の使用を提案しない
 5. IF 検出された問題がある THEN THE Official_Document_Checker SHALL 診断メッセージに根拠（公用文作成の考え方）を含める
+6. 告示・通知向けの漢字表記を選択した場合に限り、接続詞の「および」「ならびに」に使い分けに応じた漢字表記を提案する。動詞は対象外とする。
 
 ### Requirement 2: 「又は/若しくは」使い分けチェック
 
@@ -37,9 +38,10 @@
 
 1. WHEN 文中に「又は」または「若しくは」が出現する THEN THE Conjunction_Validator SHALL 使用箇所を検出する
 2. WHEN 同一文中に「又は」と「若しくは」が混在する THEN THE Conjunction_Validator SHALL 階層構造の妥当性を検証する
-3. WHEN 「若しくは」が単独で使用されている（「又は」なしで） THEN THE Conjunction_Validator SHALL 警告を出力する
-4. WHEN 「又は」のみで3つ以上の選択肢を並列している THEN THE Conjunction_Validator SHALL 「若しくは」の使用を提案する
+3. WHEN 同じ文に「又は」がなく「若しくは」が使用されている THEN THE Conjunction_Validator SHALL 警告を出力する
+4. WHEN 3つ以上の同列の選択肢を「A、B又はC」の形で並列している THEN THE Conjunction_Validator SHALL 選択肢数を理由とする「若しくは」の使用を提案しない
 5. IF 検出された問題がある THEN THE Official_Document_Checker SHALL 診断メッセージに根拠（公用文作成の考え方）を含める
+6. 告示・通知向けの漢字表記を選択した場合に限り、接続詞の「または」「もしくは」に使い分けに応じた漢字表記を提案する。
 
 ### Requirement 3: 常用漢字外検出
 
@@ -83,7 +85,7 @@
 
 #### Acceptance Criteria
 
-1. WHEN Markdownの箇条書き（「-」「*」「+」「番号.」）または行頭「・」の項目が出現する THEN THE Bullet_Punctuation_Checker SHALL 対象の項目を検出する
+1. WHEN Markdownの箇条書き（「-」「*」「+」「番号.」と後続の空白）または行頭「・」の項目が出現する THEN THE Bullet_Punctuation_Checker SHALL 対象の項目を検出する。「・」の直後の空白は任意とする
 2. WHEN 箇条書き項目が名詞句と判定される THEN THE Bullet_Punctuation_Checker SHALL 末尾の句点（。）の有無を確認し、句点がある場合は警告を出力する
 3. WHEN 箇条書き項目が文と判定される THEN THE Bullet_Punctuation_Checker SHALL 末尾の句点（。）の有無を確認し、句点が無い場合は警告を出力する
 4. WHEN 名詞句/文の判定が曖昧な場合 THEN THE Bullet_Punctuation_Checker SHALL 診断を出力しない

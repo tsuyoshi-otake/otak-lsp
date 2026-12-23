@@ -7,6 +7,7 @@ import { BracketRange, BracketRangeDetector } from '../bracketRangeDetector';
 
 export interface ProofreadingDiagnostic {
   range: Range;
+  suggestions?: string[];
   message: string;
   severity: DiagnosticSeverity;
   code: string;

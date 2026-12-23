@@ -11,6 +11,7 @@ export const DEFAULT_PROOFREADING_CONFIG: ProofreadingSettingsConfig = {
   categories: {
     typo: {
       enable: true,
+      wordUsage: true,
       checkInBrackets: true,
       raNuki: true,
       saIre: true,
@@ -37,6 +38,7 @@ export const DEFAULT_PROOFREADING_CONFIG: ProofreadingSettingsConfig = {
     expression: {
       enable: true,
       styleConsistency: true,
+      preferPolite: false,
       redundant: true,
       particleRepetition: true,
       doubleNegation: true,

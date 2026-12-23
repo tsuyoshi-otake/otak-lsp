@@ -16,9 +16,58 @@ import {
 import { isBlank } from '../../utils/stringUtils';
 import { isNotEmpty } from '../../utils/arrayUtils';
 
-// 数字と単位が別々の名詞になる日時を、表記全体が一致するときだけ除外する。
-const DATE = /^(?:明治|大正|昭和|平成|令和)?(?:元|[0-9０-９]{1,4})年[0-9０-９]{1,2}月[0-9０-９]{1,2}日/;
-const TIME = /^(?:午前|午後)?[0-9０-９]{1,2}時[0-9０-９]{1,2}分(?:[0-9０-９]{1,2}秒)?$/;
+// 算用数字と漢数字を含む日付、法令番号、発出文書の定型を扱う。
+const ERA = '(?:明治|大正|昭和|平成|令和)';
+const NUMBER = '[0-9０-９〇零一二三四五六七八九十百千万]';
+const YEAR = `${ERA}?(?:元|${NUMBER}{1,4})年`;
+const MONTH = `${YEAR}${NUMBER}{1,3}月`;
+const DATE = `${MONTH}${NUMBER}{1,3}日`;
+const TIME = '(?:午前|午後)?[0-9０-９]{1,2}時[0-9０-９]{1,2}分(?:[0-9０-９]{1,2}秒)?';
+const DATED_EXPRESSION = new RegExp(
+  `^(?:${DATE}${TIME}|${TIME}|${MONTH}(?:${NUMBER}{1,3}日)?` +
+  `(?:以(?:前|後|降)|前後|現在|分|号|付け?|発行|刊行)?)$`, 'u'
+);
+const NUMBERED_REFERENCE = new RegExp(`^第${NUMBER}+(?:号|条|項|款|編|章|節|目)$`, 'u');
+const ISSUER = '[\\p{Script=Han}]{1,32}(?:省|庁|都|道|府|県|市|区|町|村)[\\p{Script=Han}]{0,32}';
+const DOCUMENT_KIND = '(?:法律|政令|(?:[\\p{Script=Han}]{1,24})?(?:省令|府令|規則|条例|告示|訓令))';
+const REFERENCE_YEAR = `${ERA}(?:元|${NUMBER}{1,4})年`;
+const DATED_NOTICE = new RegExp(
+  `^(?:${REFERENCE_YEAR}${DOCUMENT_KIND}|${DATE}付け?${ISSUER}(?:長|官|知事)通知)$`, 'u'
+);
+const NUMBERED_NOTICE = new RegExp(
+  `${DATE}(?:付け?)?[\\p{Script=Han}]{1,12}[０-９0-9]{0,8}第(?:${NUMBER}|[ \\t　]){1,20}号`, 'u'
+);
+const ZONING_CATEGORY = new RegExp(
+  `^第${NUMBER}+種(?:[低中高]+層)?(?:住居|住宅|商業|工業)(?:専用)?地域$`, 'u'
+);
+const UNIT_PRICE = /^[一二三四五六七八九十0-9０-９]+(?:人|個|件|台|本)(?:当たり|あたり)[一二三四五六七八九十百千万億0-9０-９]+円$/u;
+
+// 参照先の名称や発出番号の途中に助詞を挿入すると、原典と照合できなくなる。
+function isFormalReference(document: string, start: number, end: number): boolean {
+  const text = document.slice(start, end);
+  // 「第」は接頭詞に分割されるため、判定時だけ名詞列の直前を含める。
+  const numberedText = start > 0 && document[start - 1] === '第' ? `第${text}` : text;
+  if (NUMBERED_REFERENCE.test(numberedText) || ZONING_CATEGORY.test(numberedText) || DATED_NOTICE.test(text)) return true;
+  // 「〜に関する…について」と引用した通知名や、公的手続の名称を保持する。
+  if (/^(?:オンライン)?(?:資格確認|本人確認|電子申請|情報提供)等?システム$/u.test(text)) return true;
+  const opening = /([「『])([^「」『』。\r\n]*)$/u.exec(document.slice(Math.max(0, start - 160), start));
+  const closing = /^([^「」『』。\r\n]*)([」』])/u.exec(document.slice(end, end + 160));
+  if (opening && closing && closing[2] === (opening[1] === '「' ? '」' : '』')) {
+    const title = opening[2] + text + closing[1];
+    if (/(?:について|申(?:込|請)書|届(?:出)?書|証明書|報告書|調査書|計画書|規程|要領|要綱|指針)$/u.test(title)) return true;
+  }
+  // 対象を限定する制度上の複合語と影響調査・調査書の名称を保持する。
+  if (/^(?:\p{Script=Han}{2,}等?影響(?:評価|調査)(?:書)?|\p{Script=Han}{2,}等対象[\p{Script=Han}\p{Script=Katakana}]*サービス)$/u.test(text)) return true;
+  // 漢数字や全角数字の途中で名詞列が切れる場合も、発出日と文書番号の両方を確かめる。
+  const base = Math.max(0, start - 36);
+  const nearby = document.slice(base, end + 40);
+  const citation = NUMBERED_NOTICE.exec(nearby);
+  if (citation && base + citation.index <= start && end <= base + citation.index + citation[0].length) return true;
+  if (/(?:法施行(?:規則|令)|(?:基本|保険|対策|措置|防止|管理|保護)法)等?$/u.test(text)) return true;
+  if (/^(?:[0-9０-９一二三四五六七八九十〇]+号)?[一-龠]{1,10}(?:省|庁)[一-龠]{1,18}(?:局長|課長)(?:通知)?$/u.test(text)) return true;
+  if (/(?:局長|課長)連名通知$/u.test(text)) return true;
+  return /(?:保険(?:団体連合会|中央会)|診療報酬支払基金|ウイルス感染症|インフルエンザ等感染症)$/u.test(text);
+}
 
 /**
  * 名詞連続パターン（読みにくい例）
@@ -38,8 +87,8 @@ export class NounChainRule implements AdvancedGrammarRule {
   description = '名詞の連続による読みにくさを検出します';
 
   private hasWordChars(text: string): boolean {
-    // ASCII英数、ひらがな/カタカナ、CJK（漢字）を「単語っぽい文字」として扱う
-    return /[0-9A-Za-z\u3040-\u30FF\u3400-\u9FFF]/.test(text);
+    // 全角数字も名詞列に含め、日付や文書番号の途中で分割しない。
+    return /[0-9０-９A-Za-z\u3040-\u30FF\u3400-\u9FFF]/.test(text);
   }
 
   private isSymbolLikeNounToken(token: Token): boolean {
@@ -280,8 +329,10 @@ export class NounChainRule implements AdvancedGrammarRule {
     for (const error of errors) {
       const startOffset = error.range.start.character;
       const endOffset = error.range.end.character;
-      const afterDate = context.documentText.slice(startOffset, endOffset).replace(DATE, '');
-      if (afterDate === '' || TIME.test(afterDate)) {
+      const chain = context.documentText.slice(startOffset, endOffset);
+      const date = context.documentText[startOffset - 1] === 'の' ? chain.replace(/^(?:うち|内)/u, '') : chain;
+      if (DATED_EXPRESSION.test(date) || UNIT_PRICE.test(chain) ||
+          isFormalReference(context.documentText, startOffset, endOffset)) {
         continue;
       }
       if (this.shouldIgnoreAsLabel(context.documentText, startOffset, endOffset)) {

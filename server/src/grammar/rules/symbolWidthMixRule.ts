@@ -20,6 +20,7 @@ import {
 type SymbolPair = { fullwidth: string; halfwidth: string; name: string };
 
 const SYMBOL_PAIRS: SymbolPair[] = [
+  { fullwidth: '－', halfwidth: '-', name: 'ハイフン' },
   { fullwidth: '：', halfwidth: ':', name: 'コロン' },
   { fullwidth: '；', halfwidth: ';', name: 'セミコロン' },
   { fullwidth: '／', halfwidth: '/', name: 'スラッシュ' },
@@ -34,6 +35,8 @@ const SYMBOL_PAIRS: SymbolPair[] = [
   { fullwidth: '＄', halfwidth: '$', name: 'ドル記号' },
   { fullwidth: '％', halfwidth: '%', name: 'パーセント' },
   { fullwidth: '＠', halfwidth: '@', name: 'アットマーク' },
+  { fullwidth: '．', halfwidth: '.', name: '小数点' },
+  { fullwidth: '，', halfwidth: ',', name: '数値の区切り' },
 ];
 
 const SYMBOL_PAIR_BY_CHAR: Record<string, SymbolPair> = (() => {
@@ -121,19 +124,31 @@ export class SymbolWidthMixRule implements AdvancedGrammarRule {
       if (!pair) {
         continue;
       }
+      const before = text[i - 1] ?? '';
+      const after = text[i + 1] ?? '';
+      const digit = /[0-9０-９]/u;
+      // 数値内の区切りは、欧文の文末や列挙のコンマと比較しない。
+      if ((pair.halfwidth === '.' || pair.halfwidth === ',') && !(digit.test(before) && digit.test(after))) continue;
+      // 箇条書き・ハイフン・数値の負号を別々に扱う。
+      let name = pair.name;
+      if (pair.halfwidth === '-') {
+        if (digit.test(after) && !/[A-Za-z0-9０-９]/u.test(before)) {
+          name = '負号';
+        } else if (!/[A-Za-z0-9]/u.test(before) || !/[A-Za-z0-9]/u.test(after)) continue;
+      }
       // 比率や時刻のコロンは句読点の表記統一対象ではない。
       if (char === ':' && /\d/.test(text[i - 1] ?? '') && /\d/.test(text[i + 1] ?? '')) {
         continue;
       }
 
-      let group = groups.get(pair.name);
+      let group = groups.get(name);
       if (!group) {
         group = {
-          pair,
+          pair: { ...pair, name },
           fullwidthPositions: [],
           halfwidthPositions: []
         };
-        groups.set(pair.name, group);
+        groups.set(name, group);
       }
 
       if (char === pair.fullwidth) {
@@ -167,7 +182,9 @@ export class SymbolWidthMixRule implements AdvancedGrammarRule {
             start: { line: 0, character: index },
             end: { line: 0, character: index + 1 }
           },
-          message: `${group.pair.name}「${minorityChar}」は${minorityIsFullwidth ? '全角' : '半角'}ですが、文書内では${dominantIsFullwidth ? '全角' : '半角'}が多く使用されています。表記を統一することを推奨します。`,
+          message: fullwidthCount === halfwidthCount
+            ? `${group.pair.name}の全角と半角が同数使われています。表記を統一してください。`
+            : `${group.pair.name}「${minorityChar}」は${minorityIsFullwidth ? '全角' : '半角'}ですが、文書内では${dominantIsFullwidth ? '全角' : '半角'}が多く使用されています。表記を統一することを推奨します。`,
           code: 'symbol-width-mix',
           ruleName: this.name,
           suggestions: [`「${counterpart}」に変更して統一する`]

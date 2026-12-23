@@ -43,6 +43,12 @@ graph TB
 
 ## Components and Interfaces
 
+接続詞の使い分けは、[文化審議会「公用文作成の考え方」Ⅱ－1](https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93651301_01.pdf#page=33) に従い、同列の項目と階層のある項目を区別する。
+
+両ルールは `officialConjunctions.ts` で同一文内の接続詞を調べ、漢字と仮名の両方を使い分けの判定に含める。形態素がない場合は漢字表記の単独使用のみを調べる。`otakLsp.official.preferKanjiConjunctions` は既定で無効。有効時は仮名書きに漢字を提案し、単独の「ならびに」「もしくは」にはそれぞれ「及び」「又は」の一案に絞る。各ルールの無効設定を優先する。
+
+名詞に挟まれた「並び／に」や、助詞と解析された「および」も接続表現として扱う。形態素の位置が途切れる箇所では結合しない。
+
 ### 1. OyobiNarabiniRule（及び/並びに使い分けルール）
 
 ```typescript
@@ -61,10 +67,10 @@ import {
  * 「及び」「並びに」の使い分けをチェックするルール
  * 
  * 公用文のルール:
- * - 「及び」: 小さな並列（同レベルの要素を結ぶ）
+ * - 「及び」: 同列の要素の最後を結ぶ（3項以上なら「A、B及びC」）
  * - 「並びに」: 大きな並列（「及び」で結ばれたグループ同士を結ぶ）
  * - 「並びに」は「及び」と組み合わせて使う
- * - 「並びに」単独使用は不適切
+ * - 同じ文に「及び」がない「並びに」を指摘する
  */
 export class OyobiNarabiniRule implements AdvancedGrammarRule {
   name = 'oyobi-narabini';
@@ -84,10 +90,10 @@ export class OyobiNarabiniRule implements AdvancedGrammarRule {
  * 「又は」「若しくは」の使い分けをチェックするルール
  * 
  * 公用文のルール:
- * - 「又は」: 大きな選択（最上位の選択肢を結ぶ）
+ * - 「又は」: 最上位の選択肢の最後を結ぶ（3項以上なら「A、B又はC」）
  * - 「若しくは」: 小さな選択（下位の選択肢を結ぶ）
  * - 「若しくは」は「又は」と組み合わせて使う
- * - 「若しくは」単独使用は不適切
+ * - 同じ文に「又は」がない「若しくは」を指摘する
  */
 export class MatawaWakushikuwaRule implements AdvancedGrammarRule {
   name = 'matawa-wakushikuwa';
@@ -153,7 +159,7 @@ export class BulletPunctuationRule implements AdvancedGrammarRule {
 
 判定手順の概要：
 
-- 行単位で箇条書きマーカー（「-」「*」「+」「番号.」「・」）を検出し、項目本文を抽出する
+- 行単位で箇条書きマーカーを検出し、項目本文を抽出する。「-」「*」「+」「番号.」の直後には空白を必要とする。行頭の「・」の直後には空白がなくても検出する
 - 複数行にまたがる項目は曖昧とみなし診断しない
 - 末尾が「：」「:」または括弧/引用符閉じの場合は診断しない
 - トークン列の末尾から有効トークンを取得し、動詞/形容詞/助動詞（です/ます/だ/である等）で文、名詞で名詞句、その他は曖昧として扱う
@@ -200,6 +206,7 @@ export interface AdvancedRulesConfig {
   // 公文書ルール（Feature: official-document-rules）
   enableOyobiNarabini: boolean;
   enableMatawaWakushikuwa: boolean;
+  preferKanjiConjunctions: boolean;
   enableJouyouKanji: boolean;
   enableBulletPunctuation: boolean;
   excludeProperNounsFromJouyouKanji: boolean;
@@ -294,7 +301,7 @@ interface BulletItem {
 
 ### Property 8: 箇条書き項目の検出
 
-*For any* テキストに箇条書き項目（「-」「*」「+」「番号.」「・」）が含まれる場合、該当ルールが有効であれば項目が検出される。
+*For any* テキストに箇条書き項目（「-」「*」「+」「番号.」と後続の空白、または行頭の「・」）が含まれる場合、該当ルールが有効であれば項目が検出される。「・」の直後の空白は任意とする。
 
 **Validates: Requirements 6.1**
 
@@ -343,13 +350,15 @@ interface BulletItem {
    - 「及び」のみの文: 警告なし
    - 「並びに」単独使用: 警告あり
    - 「及び」と「並びに」の正しい組み合わせ: 警告なし
-   - 3つ以上の要素を「及び」のみで並列: 提案あり
+   - 同列の3項以上を「A、B及びC」の形で並列: 警告なし
+   - 前の文に「及び」、次の文に「並びに」のみを使用: 次の文の「並びに」を警告
 
 2. **MatawaWakushikuwaRule**
    - 「又は」のみの文: 警告なし
    - 「若しくは」単独使用: 警告あり
    - 「又は」と「若しくは」の正しい組み合わせ: 警告なし
-   - 3つ以上の選択肢を「又は」のみで並列: 提案あり
+   - 同列の3項以上を「A、B又はC」の形で並列: 警告なし
+   - 前の文に「又は」、次の文に「若しくは」のみを使用: 次の文の「若しくは」を警告
 
 3. **JouyouKanjiRule**
    - 常用漢字のみ: 警告なし
@@ -357,6 +366,7 @@ interface BulletItem {
    - 固有名詞除外オプション: 設定に応じた動作
 
 4. **BulletPunctuationRule**
+   - 行頭の「・」の直後が空白あり、なしのいずれでも句点の診断が一致
    - 名詞句の箇条書き + 句点あり: 警告あり
    - 名詞句の箇条書き + 句点なし: 警告なし
    - 文の箇条書き + 句点なし: 警告あり

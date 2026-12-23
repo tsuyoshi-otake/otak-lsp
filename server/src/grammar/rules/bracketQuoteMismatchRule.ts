@@ -51,6 +51,13 @@ for (const [open, close] of BRACKET_PAIRS) {
   CLOSING_TO_OPENING.set(close, open);
 }
 
+interface BracketIssue {
+  type: 'unclosed' | 'unopened' | 'mismatched' | 'crossed' | 'extra';
+  bracket: string;
+  index: number;
+  expectedBracket: string;
+}
+
 /**
  * 括弧引用符不一致検出器
  */
@@ -61,39 +68,43 @@ export class BracketQuoteMismatchRule implements AdvancedGrammarRule {
   /**
    * 括弧の対応を検証
    */
-  validateBrackets(text: string): Array<{
-    type: 'unclosed' | 'unopened';
-    bracket: string;
-    index: number;
-    expectedBracket: string;
-  }> {
-    const issues: Array<{
-      type: 'unclosed' | 'unopened';
-      bracket: string;
-      index: number;
-      expectedBracket: string;
-    }> = [];
+  validateBrackets(text: string): BracketIssue[] {
+    const issues: BracketIssue[] = [];
+    const remainingClosers = new Map<string, number>();
+    for (const char of text) {
+      if (CLOSING_TO_OPENING.has(char)) remainingClosers.set(char, (remainingClosers.get(char) ?? 0) + 1);
+    }
 
     // スタック：開き括弧の情報
     const stack: Array<{ bracket: string; index: number }> = [];
+    const openCounts = new Map<string, number>();
+    const closedInSentence = new Set<string>();
+    const pop = () => {
+      const entry = stack.pop()!;
+      openCounts.set(entry.bracket, openCounts.get(entry.bracket)! - 1);
+      return entry;
+    };
 
     for (let i = 0; i < text.length; i++) {
       const char = text[i];
+      if (stack.length === 0 && /[。！？\r\n]/u.test(char)) closedInSentence.clear();
 
       // 開き括弧の処理
       if (BRACKET_PAIRS.has(char)) {
         stack.push({ bracket: char, index: i });
+        openCounts.set(char, (openCounts.get(char) ?? 0) + 1);
         continue;
       }
 
       // 閉じ括弧の処理
       const expectedOpen = CLOSING_TO_OPENING.get(char);
       if (expectedOpen !== undefined) {
+        remainingClosers.set(char, remainingClosers.get(char)! - 1);
 
         if (stack.length === 0) {
           // スタックが空なのに閉じ括弧が出現
           issues.push({
-            type: 'unopened',
+            type: closedInSentence.has(char) ? 'extra' : 'unopened',
             bracket: char,
             index: i,
             expectedBracket: expectedOpen
@@ -106,38 +117,27 @@ export class BracketQuoteMismatchRule implements AdvancedGrammarRule {
         // 対応する開き括弧かチェック
         if (lastOpen.bracket === expectedOpen) {
           // 正しいペア
-          stack.pop();
+          pop();
+          closedInSentence.add(char);
         } else {
-          // 不正なペア
-          // 最も近い対応する開き括弧を探す
-          let foundMatch = false;
-          for (let j = stack.length - 1; j >= 0; j--) {
-            if (stack[j].bracket === expectedOpen) {
-              // 対応する開き括弧を見つけた
-              // 間にある開き括弧は未閉じとしてマーク
-              for (let k = stack.length - 1; k > j; k--) {
-                const unclosed = stack.pop()!;
-                issues.push({
-                  type: 'unclosed',
-                  bracket: unclosed.bracket,
-                  index: unclosed.index,
-                  expectedBracket: BRACKET_PAIRS.get(unclosed.bracket)!
-                });
-              }
-              stack.pop(); // 対応する開き括弧を削除
-              foundMatch = true;
-              break;
+          const expectedClose = BRACKET_PAIRS.get(lastOpen.bracket)!;
+          if (stack[stack.length - 2]?.bracket === expectedOpen && text[i + 1] === expectedClose) {
+            issues.push({ type: 'crossed', bracket: char + expectedClose, index: i, expectedBracket: expectedClose + char });
+            pop();
+            pop();
+            remainingClosers.set(expectedClose, remainingClosers.get(expectedClose)! - 1);
+            i++;
+          } else if ((openCounts.get(expectedOpen) ?? 0) > 0) {
+            while (stack[stack.length - 1].bracket !== expectedOpen) {
+              const unclosed = pop();
+              issues.push({ type: 'unclosed', bracket: unclosed.bracket, index: unclosed.index, expectedBracket: BRACKET_PAIRS.get(unclosed.bracket)! });
             }
-          }
-
-          if (!foundMatch) {
-            // 対応する開き括弧がない
-            issues.push({
-              type: 'unopened',
-              bracket: char,
-              index: i,
-              expectedBracket: expectedOpen
-            });
+            pop();
+          } else if ((remainingClosers.get(expectedClose) ?? 0) === 0) {
+            issues.push({ type: 'mismatched', bracket: char, index: i, expectedBracket: expectedClose });
+            pop();
+          } else {
+            issues.push({ type: 'unopened', bracket: char, index: i, expectedBracket: expectedOpen });
           }
         }
       }
@@ -168,7 +168,14 @@ export class BracketQuoteMismatchRule implements AdvancedGrammarRule {
       let message: string;
       let suggestion: string;
 
-      if (issue.type === 'unclosed') {
+      if (issue.type === 'mismatched' || issue.type === 'crossed') {
+        message = `開き括弧に合わせて「${issue.bracket}」を「${issue.expectedBracket}」に変更できます。`;
+        suggestion = issue.expectedBracket;
+      } else if (issue.type === 'extra' ||
+          (issue.type === 'unclosed' && context.documentText[issue.index + 1] === issue.bracket)) {
+        message = `括弧「${issue.bracket}」に対応する括弧がありません。余分な括弧でないか確認してください。`;
+        suggestion = '不要な括弧を削除する';
+      } else if (issue.type === 'unclosed') {
         message = `開き括弧「${issue.bracket}」に対応する閉じ括弧「${issue.expectedBracket}」がありません。`;
         suggestion = `対応する「${issue.expectedBracket}」を追加する`;
       } else {
@@ -179,7 +186,7 @@ export class BracketQuoteMismatchRule implements AdvancedGrammarRule {
       diagnostics.push(new AdvancedDiagnostic({
         range: {
           start: { line: 0, character: issue.index },
-          end: { line: 0, character: issue.index + 1 }
+          end: { line: 0, character: issue.index + issue.bracket.length }
         },
         message,
         code: 'bracket-quote-mismatch',

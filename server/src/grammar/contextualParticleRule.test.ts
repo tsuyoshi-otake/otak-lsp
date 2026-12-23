@@ -1,0 +1,122 @@
+import { DiagnosticSeverity } from '../../../shared/src/types';
+import { MeCabAnalyzer } from '../mecab/analyzer';
+import { GrammarChecker } from './checker';
+
+describe('助詞で表す名詞句の役割', () => {
+  const analyzer = new MeCabAnalyzer();
+  const checker = new GrammarChecker();
+
+  async function check(text: string) {
+    return checker.check(await analyzer.analyze(text), text);
+  }
+
+  it.each([
+    ['診察券は会計を済ませてから、受付|を|返してください。', 'に'],
+    ['見学者は係員|を|案内で、奥の展示室へ進んだ。', 'の'],
+    ['母は旅先から弟|が|絵はがきを送った。', 'に', DiagnosticSeverity.Information],
+    ['救急箱の中から包帯|に|取り出した。', 'を'],
+    ['正午|をまで|に宿泊先へ着く予定だ。', 'まで'],
+    ['橋|に|工事が続いているため、車は通行できない。', 'の', DiagnosticSeverity.Information],
+    ['参加者は受付|へ|名札を受け取った。', 'で'],
+    ['棚のいちばん上にある箱|で|蓋が見当たらない。', 'の', DiagnosticSeverity.Information],
+    ['友人に相談した結果、出発|で|一週間延期した。', 'を', DiagnosticSeverity.Information],
+    ['父は小学生のころ、海辺|へ|町で育った。', 'の'],
+    ['公園の入口|と|集合写真を撮った。', 'で', DiagnosticSeverity.Information],
+    ['宿代も含めて一人|に当たり|二万円です。', '当たり'],
+    ['強風で倒れた看板を、店主|で|片付けた。', 'が', DiagnosticSeverity.Information],
+    ['真昼は土の温度|に|高くなります。', 'が'],
+    ['控えの用紙|で|署名してください。', 'に', DiagnosticSeverity.Information],
+    ['道具の使い方は作業を始める前|を|聞いてください。', 'に', DiagnosticSeverity.Information],
+    ['工事の影響で、ここ三日間は北口|では|閉まっています。', 'は', DiagnosticSeverity.Information],
+    ['曇っていて、向かい|に|山の頂上は見えなかった。', 'の', DiagnosticSeverity.Information],
+    ['玄関から聞こえる物音に耳|で|澄ませた。', 'を'],
+    ['車内で携帯電話|を|通話するのはお控えください。', 'で'],
+    ['鍵は管理室|を|預けてください。', 'に'],
+    ['練習室の棚から手袋|に|取り出す。', 'を'],
+    ['スタジオの湿度|に|低くなった。', 'が'],
+    ['会場の窓口|へ|記念品を引き取ります。', 'で'],
+    ['端末|を|通話しました。', 'で'],
+    ['留守の間に届いた宅配便は、管理人|から|預けてあります。', 'に', DiagnosticSeverity.Information],
+    ['屋根に降った雨をためておき、花壇の散水|を|使います。', 'に', DiagnosticSeverity.Information],
+    ['今年度は空調の購入を|断念に|した。', '断念'],
+    ['運転手|へ|協力のおかげで、積み荷を無事に降ろせた。', 'の', DiagnosticSeverity.Information],
+    ['標識の矢印|を|従って屋上まで進んでください。', 'に'],
+    ['三歳|の未満|のお子さんは保護者と一緒に入場してください。', '未満'],
+    ['交換用の取っ手は、部品を外した元の穴|を|取り付けられます。', 'に', DiagnosticSeverity.Information],
+    ['今年の売上高は、前年|を|比べて二割伸びた。', 'と', DiagnosticSeverity.Information],
+    ['一人で始めた構想が、仲間を得てようやく形|が|なった。', 'に'],
+    ['契約書|を|郵送に先立ち、控えを一部取った。', 'の', DiagnosticSeverity.Information],
+    ['審査員は採点基準|を|基づいて各作品を評価した。', 'に'],
+    ['基準線より三センチ|に高い|。', '高い'],
+    ['整備士は、同じ不具合が続く原因は過熱|を|あると見ている。', 'に'],
+    ['計器の針が赤い線|を|達したら、バルブを閉めてください。', 'に'],
+    ['交通費は自宅の最寄り駅|へ|会場までの分を支給します。', 'から'],
+    ['この店では混雑時|を|限り、店外でお待ちいただきます。', 'に', DiagnosticSeverity.Information],
+    ['冷蔵庫にしまったおかずは、翌日中|を|食べきってください。', 'に', DiagnosticSeverity.Information],
+    ['作品の報酬は納品の完了|に対しての|支払われる。', 'に対して'],
+    ['記念碑には当時の住民|と|よって寄贈された石が使われています。', 'に'],
+    ['十人|の以下|の団体が利用できます。', '以下'],
+    ['荷物の重さが規定の値|を|達した。', 'に'],
+    ['資料は当日中|を|提出してください。', 'に', DiagnosticSeverity.Information],
+  ] as const)('誤用の箇所に候補を示し、候補を適用した文は許容する %s', async (marked, suggestion, severity: DiagnosticSeverity = DiagnosticSeverity.Warning) => {
+    const [before, surface, after] = marked.split('|');
+    const diagnostics = await check(before + surface + after);
+    expect(diagnostics).toMatchObject([{
+      code: surface === 'をまで' ? 'particle-sequence' : 'verb-particle-mismatch',
+      severity,
+      range: { start: { line: 0, character: before.length }, end: { line: 0, character: before.length + surface.length } },
+      suggestions: [suggestion],
+    }]);
+    expect(await check(before + suggestion + after)).toEqual([]);
+  });
+
+  it.each([
+    '返品の受付を済ませた。',
+    '係員を案内して展示室に入った。',
+    '母は旅先から弟が絵はがきを送ったことを知った。',
+    '立ち会った弟が絵はがきを送った。',
+    '鍋から皿に取り出した。',
+    '会議で一週間延期した。',
+    '友人と集合写真を撮った。',
+    '改装に当たり二万円の器具を購入しました。',
+    '店主と店員全員で片付けた。',
+    '周囲の気温に近くなりました。',
+    '新しいペンで署名しました。',
+    '試験が終わった後を想像した。',
+    '北口では手続きができます。',
+    '向かいに富士山が見える。',
+    '鳴き声を耳で聞き分けた。',
+    '携帯電話を通話専用に設定した。',
+    '画面が「受付」を返した。',
+    '管理人から預かった宅配便を渡した。',
+    '友人から預けられた荷物を返した。',
+    '花壇の散水装置を使います。',
+    '空調の購入は中止にした。',
+    '運転手への援助のおかげで配達を続けられた。',
+    '二つの案を比べて決めた。',
+    '掲示した指示に従って作業した。',
+    '郵送に先立ち契約書を印刷した。',
+    '受付時間を二時間に限り、電話に応じる。',
+    '実現に向けて所期の目的を達する必要がある。',
+    '誤作動の原因は過熱にある。',
+    '机の上には資料がある。',
+    '会場へ駅までの地図を送った。',
+    '年内を予定しています。',
+    '議案に対しての意見を集めた。',
+    '友達と酔って転んだ。',
+    '矢印を「従って」と読み替える。',
+  ])('格助詞の別の役割と引用の境界を保つ %s', async text => {
+    expect(await check(text)).toEqual([]);
+  });
+
+  it('除外された範囲は越えず、画面上で隣接する書式には対応する', async () => {
+    const masked = '受付　　を返してください。';
+    const tokens = (await analyzer.analyze(masked)).filter(token => token.surface.trim());
+    expect(checker.check(tokens, masked)).toEqual([]);
+    expect(checker.check(tokens, masked, undefined, new Map([[2, 4]]))).toMatchObject([{
+      code: 'verb-particle-mismatch',
+      range: { start: { line: 0, character: 4 }, end: { line: 0, character: 5 } },
+      suggestions: ['に'],
+    }]);
+  });
+});

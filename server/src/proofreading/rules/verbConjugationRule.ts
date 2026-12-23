@@ -1,0 +1,331 @@
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { verbContinuative } from '../../grammar/rules/honorificInflection';
+import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
+
+interface Inflection {
+  stem: string;
+  irrealis: string;
+  continuative: string;
+  onbin: string;
+  voiced: boolean;
+  potential?: string;
+}
+
+const GODAN: Readonly<Record<string, readonly [string, string, string, string, boolean]>> = {
+  う: ['わ', 'い', 'っ', 'え', false],
+  く: ['か', 'き', 'い', 'け', false],
+  ぐ: ['が', 'ぎ', 'い', 'げ', true],
+  す: ['さ', 'し', 'し', 'せ', false],
+  つ: ['た', 'ち', 'っ', 'て', false],
+  ぬ: ['な', 'に', 'ん', 'ね', true],
+  ぶ: ['ば', 'び', 'ん', 'べ', true],
+  む: ['ま', 'み', 'ん', 'め', true],
+  る: ['ら', 'り', 'っ', 'れ', false],
+};
+
+const CONCRETE_POTENTIAL_VERBS = new Set(['買う', '売る', '払う', '使う', '運ぶ', '拾う', '選ぶ', '書く']);
+const MISREAD_KA_VERBS = new Set(['乾', '渇', '沸', '湧', '咲', '歩', '開']);
+const PAST = /^(?:た|たり|たら|だ|だり|だら)$/u;
+const MODERN_END = /^[。！？!?、，]$/u;
+
+interface Change {
+  from?: Token;
+  to: Token;
+  suggestions: string[];
+  message: string;
+  severity?: DiagnosticSeverity;
+}
+
+function inflect(verb: Token): Inflection | undefined {
+  const base = verb.baseForm;
+  const stem = base.slice(0, -1);
+  if (verb.conjugation.startsWith('一段') && base.endsWith('る')) {
+    return { stem, irrealis: '', continuative: '', onbin: '', voiced: false };
+  }
+  const endings = GODAN[base.slice(-1)];
+  if (!verb.conjugation.startsWith('五段') || !endings) {
+    return undefined;
+  }
+  const [irrealis, continuative, onbin, potential, voiced] = endings;
+  const irregularOnbin = /(?:[行往逝]く|いく|ゆく)$/u.test(base) && base.endsWith('く');
+  return { stem, irrealis, continuative, onbin: irregularOnbin ? 'っ' : onbin, potential, voiced };
+}
+
+function isPast(token?: Token): boolean {
+  return token?.pos === '助動詞' && PAST.test(token.surface) &&
+    (token.baseForm === 'た' || (token.baseForm === 'だ' && token.conjugation === '特殊・タ'));
+}
+
+function isTe(token?: Token): boolean {
+  return token?.posDetail1 === '接続助詞' && (token.surface === 'て' || token.surface === 'で');
+}
+
+function hasExpectedVoice(ending: Token, inflection: Inflection): boolean {
+  return inflection.voiced === (ending.surface.startsWith('だ') || ending.surface === 'で');
+}
+
+function isRequestEnding(token?: Token): boolean {
+  return token?.pos === '動詞' && /^(?:くだ|下)さい$/u.test(token.surface);
+}
+
+function checkRequestConjugation(verb: Token, next: Token, after?: Token, previous?: Token): Change | undefined {
+  if (isRequestEnding(after) && previous?.pos === '接頭詞' && /^(?:お|ご|御)$/u.test(previous.surface) &&
+      verb.conjugation.startsWith('五段') && verb.conjugationForm === '体言接続特殊２' &&
+      verb.surface === verb.baseForm.slice(0, -1) && /^[くけげきぎりれろわえしせこちびみにんっ]$/u.test(next.surface)) {
+    const continuative = verbContinuative(verb);
+    if (continuative?.startsWith(verb.surface) && continuative !== verb.surface + next.surface) {
+      return { from: next, to: next, suggestions: [continuative.slice(verb.surface.length)], message: '「お～ください」で依頼するときは、動詞を連用形にします。' };
+    }
+  }
+
+  // 「かえれる」「数えれる」のように、一段動詞の可能形として読める語に依頼が直接続く場合。
+  if (isRequestEnding(after) && previous?.surface === 'を' && previous.pos === '助詞' &&
+      verb.conjugation.startsWith('一段') && verb.conjugationForm === '未然形' &&
+      next.posDetail1 === '接尾' && next.baseForm === 'れる' && next.surface === 'れ') {
+    return {
+      from: next, to: next, suggestions: ['て'], severity: DiagnosticSeverity.Information,
+      message: '動作を依頼する場合は「てください」を使います。',
+    };
+  }
+  if (isRequestEnding(next) && previous?.surface === 'を' && previous.pos === '助詞' &&
+      verb.conjugation.startsWith('一段') && verb.posDetail1 === '自立' && verb.conjugationForm === '連用形' &&
+      verb.baseForm === verb.surface + 'る' && /(?:え|見|み|食べ|たべ)れ$/u.test(verb.surface)) {
+    return {
+      to: verb, suggestions: [verb.surface.slice(0, -1) + 'て'], severity: DiagnosticSeverity.Information,
+      message: '可能かどうかを尋ねる意味でなく動作を依頼する場合は、動詞の「て形」に「ください」を続けます。',
+    };
+  }
+  return undefined;
+}
+
+function checkBoundAuxiliaries(verb: Token, form: Inflection, next: Token, after?: Token, last?: Token): Change | undefined {
+  const { stem, irrealis, continuative, potential } = form;
+  const suffix = next.posDetail1 === '接尾';
+  const dictionaryForm = verb.surface === verb.baseForm;
+
+  if (potential && dictionaryForm && next.surface === 'ら' && after?.baseForm === 'ない') {
+    return { to: next, suggestions: [stem + irrealis], message: '否定の「ない」は動詞の未然形に続けます。' };
+  }
+  if (potential && verb.surface === stem + continuative && next.surface === 'る' && next.baseForm === 'り') {
+    return { to: next, suggestions: [verb.baseForm], message: '後ろの名詞を修飾する場合は動詞の辞書形を使います。' };
+  }
+  if (potential && suffix && next.baseForm === 'れる' && dictionaryForm) {
+    return { to: next, suggestions: [stem + irrealis + next.surface], message: '受身の「れる」は五段動詞の未然形に続けます。' };
+  }
+  if (potential && suffix && next.baseForm === 'せる') {
+    const causative = stem + irrealis + next.surface;
+    if (dictionaryForm) {
+      return {
+        to: next, suggestions: [stem + potential + next.surface.slice(1), causative], severity: DiagnosticSeverity.Information,
+        message: 'できることを述べるなら可能動詞を、誰かにさせることを述べるなら使役形を使います。',
+      };
+    }
+    if (verb.surface === stem + continuative) {
+      return { to: next, suggestions: [causative], message: '使役の「せる」は五段動詞の未然形に続けます。' };
+    }
+  }
+  if (potential && suffix && next.baseForm === 'られる' && dictionaryForm) {
+    return {
+      to: next, suggestions: [stem + potential + next.surface.slice(2), stem + irrealis + next.surface.slice(1)],
+      severity: DiagnosticSeverity.Information,
+      message: '五段動詞では、できることを表す可能動詞と、受けた動作を述べる受身形を使い分けます。',
+    };
+  }
+  if (potential && verb.conjugationForm === '未然ウ接続') {
+    if (next.baseForm === 'ます') {
+      return { to: verb, suggestions: [stem + continuative], message: '丁寧さを表す「ます」は動詞の連用形に続けます。' };
+    }
+    if (suffix && next.baseForm === 'れる' && next.surface === 'れ' && after?.baseForm === 'ない') {
+      // 知覚の「聞こえる」は意志の「聞く」と別に活用する。
+      if (/[聞聴]く$/u.test(verb.baseForm) && verb.surface.endsWith('こ')) {
+        return { to: next, suggestions: [verb.surface + 'え'], message: '音が耳に入ることを述べる場合は「聞こえる」の形を使います。' };
+      }
+      return {
+        to: next, suggestions: [stem + potential, stem + irrealis + next.surface], severity: DiagnosticSeverity.Information,
+        message: 'できることを述べるなら可能動詞を、受けた動作を述べるなら受身形を使います。',
+      };
+    }
+  }
+  if (!potential && verb.surface === stem && next.surface === 'ら' && after?.surface === 'り' && after.baseForm === 'り' &&
+      last?.baseForm === 'ます') {
+    return { from: next, to: after, suggestions: ['られ'], message: '可能・受身の「られる」に「ます」を続ける場合は「られ」を使います。' };
+  }
+  if (!potential && verb.conjugationForm.startsWith('命令') && next.baseForm === 'ます') {
+    return { to: verb, suggestions: [stem], message: '丁寧さを表す「ます」を続ける場合は命令形を連用形にします。' };
+  }
+  if (verb.surface === stem + irrealis) {
+    if (next.surface === 'な' && after?.surface === 'ず' && after.baseForm === 'ぬ') {
+      return { from: next, to: after, suggestions: ['ず'], message: '否定の「ず」は動詞の未然形に直接続けます。' };
+    }
+    if (next.surface === 'な' && next.baseForm === 'ない' && after?.surface === 'なかっ' && after.baseForm === 'ない' && isPast(last)) {
+      return { from: next, to: after, suggestions: ['なかっ'], message: '否定を表す「な」が重複しています。' };
+    }
+    if (next.surface === 'ざれ' && next.baseForm === 'ぬ' && after?.surface === 'を' && last?.baseForm === '得る') {
+      return { from: next, to: next, suggestions: ['ざる'], message: '避けられないことを表す「ざるを得ない」では「ざる」を使います。' };
+    }
+  }
+  return undefined;
+}
+
+function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: Token, previous?: Token): Change | undefined {
+  if (next.surface === 'なく' && next.baseForm === 'ない' && after?.surface === 'て' && last?.baseForm === 'くださる') {
+    return { from: next, to: after, suggestions: ['ないで'], message: 'しないように依頼するときは「ないでください」を使います。' };
+  }
+
+  const form = inflect(verb);
+  if (!form) {
+    return undefined;
+  }
+  const { stem, continuative, irrealis, onbin, potential } = form;
+  const writtenPastStem = stem + onbin;
+  const auxiliaries = checkBoundAuxiliaries(verb, form, next, after, last);
+  if (auxiliaries) {
+    return auxiliaries;
+  }
+
+  if (isPast(next) && after && next.surface === after.surface && isPast(after)) {
+    return { to: after, suggestions: [verb.surface + next.surface], message: '過去を表す助動詞が重複しています。' };
+  }
+
+  if (potential && isPast(next) && after?.surface === 'ない') {
+    return { to: after, suggestions: [stem + irrealis + 'ない'], message: '「ない」は動詞の未然形に続けます。' };
+  }
+
+  if (next.surface === 'ない' && next.baseForm === 'ない' && after?.baseForm === 'ます' && after.surface === 'ます' &&
+      verb.surface === stem + irrealis) {
+    return { to: after, suggestions: [stem + continuative + 'ません'], message: '丁寧な否定には、動詞の連用形に「ません」を続けます。' };
+  }
+
+  // 終止形の直後の「で」に手段などの「名詞＋で」が重なるときは、期限の「まで」の脱字も考えられる。
+  const possibleDeadline = next.surface === 'で' && verb.surface === verb.baseForm && after?.isNoun() && last?.surface === 'で';
+  // IPA辞書は「走」「受け取」など、促音を落とした語幹にも五段動詞の原形を付ける。
+  // 「ぼたもち」など一字の仮名と「た」に分割される名詞は、語幹を一意に復元できない。
+  const omittedSokuon = onbin === 'っ' && verb.surface === stem && verb.conjugationForm === '体言接続特殊２' &&
+    !(/^\p{Script=Hiragana}$/u.test(stem) && after?.isNoun());
+  // 「焼きたらこだった」では名詞の一部が助動詞と一文字の名詞に分かれる。
+  const possibleNominalPredicate = next.surface === 'たら' && after?.isNoun() && /^\p{Script=Hiragana}$/u.test(after.surface) &&
+    (last?.baseForm === 'だ' || last?.baseForm === 'です');
+  if (!possibleDeadline && !possibleNominalPredicate && (isPast(next) || isTe(next)) && hasExpectedVoice(next, form) && verb.surface !== writtenPastStem &&
+      (verb.surface === verb.baseForm || verb.surface === stem + continuative || omittedSokuon)) {
+    return { to: next, suggestions: [writtenPastStem + next.surface], message: '過去形や「て形」に合う動詞の活用を使います。' };
+  }
+  const preparatoryAuxiliary = verb.baseForm === 'おく' && verb.posDetail1 === '非自立' && isTe(previous) &&
+    next.surface === 'で' && after?.surface === 'は';
+  // 独立した「おいで」は「来る」の敬語としても使われる。
+  const possibleInvitation = verb.baseForm === 'おく' && verb.surface === 'おい' && next.surface === 'で' && !isTe(previous);
+  if (onbin && !possibleInvitation && verb.surface === writtenPastStem && (isPast(next) || isTe(next) || preparatoryAuxiliary) &&
+      !hasExpectedVoice(next, form)) {
+    const unvoiced = next.surface.replace(/^だ/u, 'た').replace(/^で$/u, 'て');
+    const voiced = next.surface.replace(/^た/u, 'だ').replace(/^て$/u, 'で');
+    return { from: next, to: next, suggestions: [form.voiced ? voiced : unvoiced], message: '動詞の音便に合わせて、後ろに続く助詞や助動詞の濁りを直します。' };
+  }
+
+  // 「泳ぐいだ」は「い」が名詞、「だ」が断定の助動詞になる。
+  const misreadVoicedPast = verb.baseForm.endsWith('ぐ') && next.surface === 'い' && next.pos === '名詞' &&
+    after?.surface === 'だ' && after.pos === '助動詞' && (!last || MODERN_END.test(last.surface));
+  // 「お取りいただけます」などで「いただく」が細かく分割された場合も敬語のつながりを保つ。
+  const humbleAuxiliary = previous?.pos === '接頭詞' && /^(?:お|ご|御)$/u.test(previous.surface) &&
+    verb.surface === stem + continuative && next.surface === 'い' && after?.surface === 'た' && last?.surface.startsWith('だ');
+  const extraOnbin = /^[いっし]$/u.test(next.surface) &&
+    (next.surface === onbin || (verb.surface === verb.baseForm && next.surface === 'い'));
+  // 「読むんで」といった「ので」の縮約と区別する。
+  if (onbin && extraOnbin && !humbleAuxiliary && after && (isPast(after) || isTe(after) || misreadVoicedPast) && hasExpectedVoice(after, form) &&
+      (verb.surface === verb.baseForm || (verb.surface === stem + continuative && continuative !== onbin))) {
+    return { to: after, suggestions: [writtenPastStem + after.surface], message: '過去形や「て形」を作るときに、音便の前の仮名は残しません。' };
+  }
+  if (!potential && verb.surface === stem && next.surface === 'い' && next.baseForm === 'いる' &&
+      after?.surface === 'で' && isTe(after) && last?.posDetail1 === '非自立' && /^(?:おく|しまう|みる)$/u.test(last.baseForm)) {
+    return { from: next, to: after, suggestions: ['て'], message: '一段動詞から「て形」を作る場合は、連用形に「て」を続けます。' };
+  }
+
+  if (potential && CONCRETE_POTENTIAL_VERBS.has(verb.baseForm) && verb.surface === stem + continuative &&
+      next.surface === 'え' && next.baseForm === 'える' && after?.baseForm === 'ない') {
+    return {
+      to: next, suggestions: [stem + potential], severity: DiagnosticSeverity.Information,
+      message: '「得る」を使う形も可能です。簡潔に述べる場合は可能動詞も使えます。',
+    };
+  }
+
+  const classicalEnding = next.surface === 'らる' ? next : next.surface === 'ら' && after?.surface === 'る' ? after : undefined;
+  if (!potential && verb.surface === stem && classicalEnding) {
+    const ending = classicalEnding === next ? after : last;
+    if (!ending || MODERN_END.test(ending.surface)) {
+      return {
+        to: classicalEnding, suggestions: [verb.baseForm, `${stem}られる`], severity: DiagnosticSeverity.Information,
+        message: '現代語では、自分で行うことを述べる形と、可能・受身を述べる形を使い分けます。',
+      };
+    }
+  }
+  return undefined;
+}
+
+function findChange(token: Token, next: Token, after?: Token, last?: Token, previous?: Token): Change | undefined {
+  if (token.isVerb() && token.conjugationForm === '未然形' && next.surface === 'な' &&
+      next.pos === '助動詞' && after?.surface === 'ない' && after.baseForm === 'ない') {
+    return { from: next, to: after, suggestions: ['ない'], message: '否定の「ない」の先頭の仮名が重複しています。' };
+  }
+  // 自動詞の送り仮名が抜けると語幹が一字の名詞に分かれる。主格と後続の補助動詞を確かめる。
+  if (previous?.surface === 'が' && previous.posDetail1 === '格助詞' &&
+      token.pos === '名詞' && token.posDetail1 === '一般' && /^[倒疲壊汚折漏枯揺濡荒遅破崩]$/u.test(token.surface) &&
+      next.surface === 'て' && isTe(next) && after?.posDetail1 === '非自立' &&
+      /^(?:しまう|いる|くる|来る|いく|行く)$/u.test(after.baseForm)) {
+    return {
+      to: token, suggestions: [token.surface + 'れ'], severity: DiagnosticSeverity.Information,
+      message: '状態の変化を表す動詞の場合は、送り仮名に「れ」が必要か確認してください。',
+    };
+  }
+  if (token.isVerb()) {
+    const request = checkRequestConjugation(token, next, after, previous);
+    if (request) return request;
+    if (token.conjugation.startsWith('サ変') && /.+する$/u.test(token.baseForm) && token.surface === token.baseForm.slice(0, -2) + 'し' &&
+        next.surface === 'れ' && next.baseForm === 'れる' && after?.surface === 'ば') {
+      return { to: next, suggestions: [token.baseForm.slice(0, -1) + 'れ'], message: 'サ変動詞の仮定形は「すれば」の形で作ります。' };
+    }
+    if (isTe(next) && after?.surface === 'くり' && after.isNoun() && last && isPast(last)) {
+      return { from: after, to: after, suggestions: ['くれ'], message: 'してもらったことを述べる補助動詞「くれる」は、過去形で「くれた」と書きます。' };
+    }
+    return checkModernConjugation(token, next, after, last, previous);
+  }
+  if (token.posDetail1 === 'サ変接続' && next.surface === 'しめし' && next.baseForm === 'しめす' && after && isPast(after)) {
+    return {
+      from: next, to: after, suggestions: ['しまし' + after.surface, 'を' + next.surface + after.surface], severity: DiagnosticSeverity.Information,
+      message: '名詞の行為を丁寧に述べる場合は「しました」、対象を示した意味なら「を示した」を使います。',
+    };
+  }
+  // 「乾／かっ」のように、誤った送り仮名で動詞が辞書の別項目に分かれるときの確認。
+  if (token.pos === '名詞' && token.posDetail2 !== '人名' && MISREAD_KA_VERBS.has(token.surface) &&
+      next.surface === 'かっ' && after?.surface === 'た' && isPast(after)) {
+    return {
+      to: after, suggestions: [`${token.surface}いた`, `${token.surface}かなかった`], severity: DiagnosticSeverity.Information,
+      message: 'カ行五段動詞の過去形を確認してください。起きたことと起きなかったことでは活用が異なります。',
+    };
+  }
+  return undefined;
+}
+
+export function checkVerbConjugation(ctx: ProofreadingRuleContext, tokens: readonly Token[]): ProofreadingDiagnostic[] {
+  const diagnostics: ProofreadingDiagnostic[] = [];
+  for (let index = 0; index + 1 < tokens.length; index++) {
+    const token = tokens[index];
+    const next = tokens[index + 1];
+    if (token.end !== next.start) {
+      continue;
+    }
+    const after = tokens[index + 2]?.start === next.end ? tokens[index + 2] : undefined;
+    const last = after && tokens[index + 3]?.start === after.end ? tokens[index + 3] : undefined;
+    const previous = tokens[index - 1]?.end === token.start ? tokens[index - 1] : undefined;
+    const change = findChange(token, next, after, last, previous);
+    const start = change?.from ?? token;
+    if (!change || (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(start.start, ctx.bracketRanges))) {
+      continue;
+    }
+    diagnostics.push({
+      code: 'kana-usage',
+      range: { start: ctx.offsetToPosition(start.start), end: ctx.offsetToPosition(change.to.end) },
+      severity: change.severity ?? DiagnosticSeverity.Warning,
+      message: change.message,
+      suggestions: change.suggestions,
+    });
+  }
+  return diagnostics;
+}

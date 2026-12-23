@@ -3,7 +3,7 @@
 
 # 設定リファレンス
 
-otak-lsp v1.0.30 の全設定項目（153件）の完全な一覧です。
+otak-lsp v1.0.31 の全設定項目（157件）の完全な一覧です。
 真実源は `package.json` の `contributes.configuration` です。READMEには代表的な設定のみを掲載しています。
 
 ## Markdown
@@ -53,7 +53,7 @@ otak-lsp v1.0.30 の全設定項目（153件）の完全な一覧です。
 | `otakLsp.advanced.enableSentenceComplexity` | boolean | `true` |  | 文複雑度の検出の有効/無効 |
 | `otakLsp.advanced.sentenceComplexityThreshold` | number | `60` | 範囲: 0〜100 | 文複雑度の警告閾値（0〜100）。長さ・読点・文構造の組合せや、極端な「の」・名詞の連続、深い節を評価し、スコアがこの値以上で警告します。 |
 | `otakLsp.advanced.enableSahenVerb` | boolean | `true` |  | サ変動詞の誤用検出（「勉強をする」→「勉強する」など）の有効/無効 |
-| `otakLsp.advanced.enableMissingSubject` | boolean | `true` |  | 主語の欠如検出の有効/無効 |
+| `otakLsp.advanced.enableMissingSubject` | boolean | `true` |  | 直前の文に複数の動作主があり、次の文で誰の動作か曖昧な場合に主語の明示を提案します。 |
 | `otakLsp.advanced.enableTwistedSentence` | boolean | `true` |  | ねじれ文の検出の有効/無効 |
 | `otakLsp.advanced.enableHomophone` | boolean | `true` |  | 同音異義語の誤用検出の有効/無効 |
 | `otakLsp.advanced.enableHonorificError` | boolean | `true` |  | 敬語の誤用検出の有効/無効 |
@@ -109,6 +109,7 @@ otak-lsp v1.0.30 の全設定項目（153件）の完全な一覧です。
 |---|---|---|---|---|
 | `otakLsp.official.enableOyobiNarabini` | boolean | `true` |  | 公文書ルール：「及び/並びに」使い分けチェックの有効/無効（公用文作成の考え方に基づく） |
 | `otakLsp.official.enableMatawaWakushikuwa` | boolean | `true` |  | 公文書ルール：「又は/若しくは」使い分けチェックの有効/無効（公用文作成の考え方に基づく） |
+| `otakLsp.official.preferKanjiConjunctions` | boolean | `false` |  | 告示・通知向けに「および」「または」「ならびに」「もしくは」の漢字表記を提案します。対応する接続詞の使い分けチェックが有効なときに適用します。 |
 | `otakLsp.official.enableJouyouKanji` | boolean | `true` |  | 公文書ルール：常用漢字外検出の有効/無効（常用漢字表に基づく） |
 | `otakLsp.official.excludeProperNounsFromJouyouKanji` | boolean | `true` |  | 公文書ルール：常用漢字外検出で固有名詞（人名・地名・組織名）を除外する |
 | `otakLsp.official.enableBulletPunctuation` | boolean | `true` |  | 公文書ルール：箇条書き句点運用チェックの有効/無効（名詞句は句点なし、文は句点あり） |
@@ -120,6 +121,7 @@ otak-lsp v1.0.30 の全設定項目（153件）の完全な一覧です。
 | `otakLsp.proofreading.preset` | string | `custom` | 列挙: video-default / custom | 校正設定のプリセット。video-default: 動画のチェック状態を一括適用、custom: カスタム設定 |
 | `otakLsp.proofreading.mergeMode` | string | `override` | 列挙: override / merge | advanced設定との統合方式。override: 校正設定を優先、merge: ORで統合 |
 | `otakLsp.proofreading.typo.enable` | boolean | `true` |  | 誤字チェックカテゴリの有効/無効 |
+| `otakLsp.proofreading.typo.wordUsage` | boolean | `true` |  | 仮名遣い、誤字、慣用表現を確認し、書き換え候補を表示します。 |
 | `otakLsp.proofreading.typo.checkInBrackets` | boolean | `true` |  | 括弧内もチェックする |
 | `otakLsp.proofreading.typo.raNuki` | boolean | `true` |  | ら抜き表現の検出 |
 | `otakLsp.proofreading.typo.saIre` | boolean | `true` |  | 五段動詞のさ入れ表現を検出します。形態素解析の結果によっては検出できない場合があります。 |
@@ -128,7 +130,7 @@ otak-lsp v1.0.30 の全設定項目（153件）の完全な一覧です。
 | `otakLsp.proofreading.typo.adverbAgreement` | boolean | `true` |  | 呼応表現（副詞呼応）の検出 |
 | `otakLsp.proofreading.typo.eraFirstYear` | boolean | `true` |  | 和暦の初年を「元年」に統一するオプション |
 | `otakLsp.proofreading.termBase.enable` | boolean | `true` |  | 用語基準カテゴリの有効/無効 |
-| `otakLsp.proofreading.termBase.okuriganaMode` | string | `public-text` | 列挙: public-text / public-text-honkoku / custom | 送り仮名チェックモード。現在、選択肢による診断の切替とカスタム辞書は未対応です。 |
+| `otakLsp.proofreading.termBase.okuriganaMode` | string | `public-text` | 列挙: public-text / public-text-honkoku / custom | 「申込み」「取扱い」などの名詞の送り仮名を選びます。public-text（解説・広報）は両表記を許容、public-text-honkoku（公用文）は省略形、custom は従来の統一候補を示します。独自辞書の指定には対応していません。 |
 | `otakLsp.proofreading.termBase.okurigana` | boolean | `true` |  | 送り仮名チェックの有効/無効。高度ルールとのmerge時は高度設定が有効なら検査を維持します。 |
 | `otakLsp.proofreading.termBase.jouyouKanji` | boolean | `true` |  | 常用漢字チェックの有効/無効 |
 | `otakLsp.proofreading.termBase.oldKanji` | boolean | `true` |  | 旧字体の検出。常用漢字表の索引に参考として併記された字体を対象にします。常用漢字チェックが有効な場合は、この設定を無効にしても常用漢字表外の字として検出されることがあります。 |
@@ -138,10 +140,12 @@ otak-lsp v1.0.30 の全設定項目（153件）の完全な一覧です。
 | `otakLsp.proofreading.termJournalist.journalistHandbook` | boolean | `false` |  | 記者ハンドブック準拠チェック |
 | `otakLsp.proofreading.expression.enable` | boolean | `true` |  | 表現洗練カテゴリの有効/無効 |
 | `otakLsp.proofreading.expression.styleConsistency` | boolean | `true` |  | 文体の統一チェック |
-| `otakLsp.proofreading.expression.redundant` | boolean | `true` |  | 冗長な表現（重ね言葉）の検出 |
+| `otakLsp.proofreading.expression.preferPolite` | boolean | `false` |  | 文体の統一チェックで、解説・広報向けに文末を敬体（です・ます）にそろえる提案をします。オフの場合は文書内の文体の混在を検出します。 |
+| `otakLsp.proofreading.expression.redundant` | boolean | `true` |  | 重ね言葉や「見ることができます」などの回りくどい表現を検出します。 |
+| `otakLsp.proofreading.expression.tariMissing` | boolean | `true` |  | 動作を並べる文で後半の「たり」「だり」が抜けている可能性を指摘します。 |
 | `otakLsp.proofreading.expression.particleRepetition` | boolean | `true` |  | 同一助詞の連続の検出 |
 | `otakLsp.proofreading.expression.doubleNegation` | boolean | `true` |  | 二重否定の検出 |
-| `otakLsp.proofreading.expression.twistedSentence` | boolean | `true` |  | 回りくどい表現の検出 |
+| `otakLsp.proofreading.expression.twistedSentence` | boolean | `true` |  | 主語と述語の対応が不自然なねじれ文を検出します。 |
 | `otakLsp.proofreading.charType.enable` | boolean | `true` |  | 字種統一カテゴリの有効/無効 |
 | `otakLsp.proofreading.charType.preferredNumeral` | string | `half` | 列挙: full / half / mix | 数字が全角・半角で混在するときの優先表記。混在を選ぶと数字の幅の混在を指摘しない |
 | `otakLsp.proofreading.charType.preferredAlphabet` | string | `half` | 列挙: full / half | アルファベットが全角・半角で混在するときの優先表記 |
@@ -155,7 +159,7 @@ otak-lsp v1.0.30 の全設定項目（153件）の完全な一覧です。
 | `otakLsp.proofreading.envDependent.checkUserCreatedGaiji` | boolean | `true` |  | Unicode私用領域の文字を検出します。利用先によって意味や字形が異なる場合があります。 |
 | `otakLsp.proofreading.envDependent.mode` | string | `all` | 列挙: all / partial | 機種依存文字の検出範囲（現在未対応）。私用領域の検査には影響しません。 |
 | `otakLsp.proofreading.punctuation.enable` | boolean | `true` |  | 約物チェックカテゴリの有効/無効 |
-| `otakLsp.proofreading.punctuation.evenLeader` | boolean | `true` |  | 二点リーダは偶数個を要求 |
+| `otakLsp.proofreading.punctuation.evenLeader` | boolean | `true` |  | 二点リーダ（‥）と三点リーダー（…）を偶数個にそろえる提案をします。 |
 | `otakLsp.proofreading.punctuation.evenDash` | boolean | `true` |  | ダッシュは偶数個を要求 |
 | `otakLsp.proofreading.punctuation.evenWave` | boolean | `true` |  | 波線は偶数個を要求 |
 | `otakLsp.proofreading.punctuation.spaceAfterQE` | boolean | `true` |  | 疑問符/感嘆符後の空白チェック |

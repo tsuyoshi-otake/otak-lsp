@@ -129,12 +129,14 @@ export interface ProofreadingSettingsConfig {
 - 解析失敗時は警告ログのみ、解析は継続。
 
 ### 新規ルール群（代表例）
+- `StyleConsistencyRule` は、文末の動詞の基本形と終端記号を確認して本文の常体を判定する。引用の文末を混在の集計に含めず、見出しや箇条書きでは動詞の基本形だけで常体としない。敬体と常体が同数なら敬体を優先する。
+- `OkuriganaVariantRule` は告示・通知向けの `public-text-honkoku` で、[文化審議会「公用文作成の考え方」Ⅰ－2 イ](https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93651301_01.pdf#page=25)の複合名詞を照合する。連続する形態素のうち最長の一致を採用し、末尾が動詞と解析された場合は直後に「を・の・が」が続くときに限る。解説・広報向けやカスタム設定での許容範囲は変えない。
 - `ProofreadingDictionaryRule`: 誤字/慣用表現/用語基準2/商標など辞書ベース検出
 - `EraFirstYearRule`: 和暦の初年を「元年」に統一
 - `CharTypeRunLengthRule`: ひらがな/カタカナ/漢字の連続長
 - `EnvironmentDependentCharRule`: 機種依存文字/Unicode未対応文字
 - `PrintingStandardGlyphRule`: 印刷標準字体の検出
-- `PunctuationEvenCountRule`: 二点リーダ/ダッシュ/波線の偶数チェック
+- `PunctuationEvenCountRule` は二点・三点リーダー、ダッシュ、波線の個数を確認する。`evenLeader` を有効にすると、単独引用を除き、奇数個続くリーダーに同じ記号を一つ足す候補を返す。
 - `PunctuationSpacingRule`: 疑問符/感嘆符後の空白、行頭空白、閉じ括弧前句点
 - `BracketDepthRule`: 括弧の階層深さチェック
 - `SpellCheckRule`: 英単語のスペルと形式ルール（大文字/数字/繰り返し）

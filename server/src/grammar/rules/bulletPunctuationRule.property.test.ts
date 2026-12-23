@@ -50,14 +50,15 @@ describe('Property-Based Tests: BulletPunctuationRule', () => {
     it('任意の箇条書きマーカーで項目が検出される', () => {
       fc.assert(
         fc.property(
-          fc.constantFrom('-', '*', '+', '・'),
+          fc.constantFrom('- ', '* ', '+ ', '・', '・ '),
           fc.string({ unit: fc.constantFrom('あ', 'い', 'う', 'え', 'お'), minLength: 1, maxLength: 10 }),
           (marker, content) => {
-            const line = `${marker} ${content}`;
+            const line = `${marker}${content}`;
             const item = rule.extractBulletItem(line, 0);
             
             expect(item).not.toBeNull();
             expect(item!.text).toBe(content);
+            expect(item!.start).toBe(marker.length);
           }
         ),
         { numRuns: 30 }

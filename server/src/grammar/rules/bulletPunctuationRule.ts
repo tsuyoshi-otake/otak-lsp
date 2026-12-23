@@ -44,11 +44,11 @@ export interface BulletItem {
 }
 
 /**
- * 箇条書きマーカーの正規表現
- * - Markdown: `-`, `*`, `+`, `番号.`
- * - 日本語: `・`
+ * 箇条書きマーカーまでの接頭部
+ * - Markdownの `-`, `*`, `+`, `番号.` には後続の空白が必要
+ * - `・` の後の空白は任意。連続する中黒は省略記号と区別する
  */
-const BULLET_MARKER_REGEX = /^(\s*)([-*+]|\d+\.|・)\s+(.*)$/;
+const BULLET_MARKER_REGEX = /^\s*(?:(?:[-*+]|\d+\.)\s+|・(?!・)\s*)/;
 
 /**
  * 末尾例外パターン（診断しない）
@@ -113,21 +113,18 @@ export class BulletPunctuationRule implements AdvancedGrammarRule {
       return null;
     }
 
-    const [, , , content] = match;
-    const trimmedContent = content.trim();
-    if (!trimmedContent) {
+    const content = fragment.slice(match[0].length).trimEnd();
+    if (!content) {
       return null;
     }
 
-    const matchOffset = match.index ?? 0;
-    const contentOffset = matchOffset + match[0].length - content.length;
-    const contentStart = fragmentStart + contentOffset;
+    const contentStart = fragmentStart + match[0].length;
 
     return {
-      text: trimmedContent,
+      text: content,
       start: contentStart,
-      end: contentStart + trimmedContent.length,
-      hasPeriod: trimmedContent.endsWith('。'),
+      end: contentStart + content.length,
+      hasPeriod: content.endsWith('。'),
       classification: 'ambiguous' // 後で分類
     };
   }

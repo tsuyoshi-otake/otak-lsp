@@ -37,9 +37,12 @@ export function checkPeriodBeforeCloseBracket(ctx: ProofreadingRuleContext): Pro
 
     if (isSentenceLike && !hasEndPunct) {
       // 「帰ります」と答えた、のように引用が後続の文に組み込まれている。
-      if (/[」』]/.test(ctx.text[range.end]) && /^(?:と|って)/.test(ctx.text.slice(range.end + 1, range.end + 3))) {
+      if (/[」』]/.test(ctx.text[range.end]) && /^(?:。)?(?:と|って)/.test(ctx.text.slice(range.end + 1, range.end + 4))) {
         continue;
       }
+      // 「凡例（記号は工事中を指します）は裏面にあります」のような補足は地の文の一部。
+      if (/[）)]/u.test(ctx.text[range.end]) &&
+          /^(?:は|が|を|に|で|の|へ|と|も|から|まで)/u.test(ctx.text.slice(range.end + 1, range.end + 3))) continue;
       const closeIndex = range.end;
       diagnostics.push({
         range: {
@@ -49,6 +52,7 @@ export function checkPeriodBeforeCloseBracket(ctx: ProofreadingRuleContext): Pro
         message: '括弧内が文の場合は句点（。）を付けてください。',
         severity: DiagnosticSeverity.Information,
         code: 'period-before-close-bracket',
+        suggestions: [`。${ctx.text[closeIndex]}`],
       });
       continue;
     }
@@ -67,6 +71,7 @@ export function checkPeriodBeforeCloseBracket(ctx: ProofreadingRuleContext): Pro
         message: '括弧内が語句の場合は句点を付けません。句点を削除してください。',
         severity: DiagnosticSeverity.Information,
         code: 'period-before-close-bracket',
+        suggestions: ['削除する'],
       });
     }
   }

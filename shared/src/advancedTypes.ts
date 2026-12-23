@@ -447,6 +447,7 @@ export const DEFAULT_PARALLEL_EXECUTION_CONFIG: ParallelExecutionConfig = {
 export interface AdvancedRulesConfig {
   // ルールの有効/無効
   enableStyleConsistency: boolean;
+  proofreadingPreferPolite?: boolean;
   enableRaNukiDetection: boolean;
   enableSaIreDetection: boolean;
   /** 校正設定で指定した括弧内の誤字チェック。未指定なら検査する。 */
@@ -489,6 +490,7 @@ export interface AdvancedRulesConfig {
 
   // 拡張文法ルール（Tasks 14-25）
   enableOkuriganaVariant: boolean;
+  proofreadingOkuriganaMode?: 'public-text' | 'public-text-honkoku' | 'custom';
   enableOrthographyVariant: boolean;
   /** 校正の表記ゆれ対象をカタカナ語に限定する。 */
   proofreadingNotationKatakanaOnly?: boolean;
@@ -526,6 +528,8 @@ export interface AdvancedRulesConfig {
   // 公文書ルール（Feature: official-document-rules）
   enableOyobiNarabini: boolean;
   enableMatawaWakushikuwa: boolean;
+  /** 告示・通知などで平仮名の接続詞に漢字表記を提案する。 */
+  preferKanjiConjunctions?: boolean;
   enableJouyouKanji: boolean;
   /** 校正設定で旧字体だけを選択したとき、常用漢字外のその他の字を除外する。 */
   proofreadingOldKanjiOnly?: boolean;
@@ -624,6 +628,7 @@ export const DEFAULT_ADVANCED_RULES_CONFIG: AdvancedRulesConfig = {
 
   // 拡張文法ルール（Tasks 14-25）はすべて有効
   enableOkuriganaVariant: true,
+  proofreadingOkuriganaMode: 'public-text',
   enableOrthographyVariant: true,
   enableNumberWidthMix: true,
   enableKatakanaChouon: true,
@@ -656,6 +661,7 @@ export const DEFAULT_ADVANCED_RULES_CONFIG: AdvancedRulesConfig = {
   // 常用漢字チェックは既定で有効、固有名詞除外は有効（要件 4.5）
   enableOyobiNarabini: true,
   enableMatawaWakushikuwa: true,
+  preferKanjiConjunctions: false,
   enableJouyouKanji: true,
   enableBulletPunctuation: true,
 

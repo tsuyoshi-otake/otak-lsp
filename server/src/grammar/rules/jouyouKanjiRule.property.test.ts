@@ -82,6 +82,139 @@ describe('Property-Based Tests: JouyouKanjiRule', () => {
     }
   });
 
+  describe('語の読みの提案', () => {
+    it.each([
+      { sentence: '説明を聞いて腑に落ちた。', word: '腑', pos: '名詞', baseForm: '腑', kana: 'ふ' },
+      { sentence: '濡れた上着を干す。', word: '濡れ', pos: '動詞', baseForm: '濡れる', kana: 'ぬれ' },
+      { sentence: '上着が濡れている。', word: '濡れ', pos: '動詞', baseForm: '濡れる', kana: 'ぬれ' },
+      { sentence: '敷物を濡らした。', word: '濡らし', pos: '動詞', baseForm: '濡らす', kana: 'ぬらし' },
+      { sentence: '内容を纏めた。', word: '纏め', pos: '動詞', baseForm: '纏める', kana: 'まとめ' },
+      { sentence: '側溝の浚渫を実施する。', word: '浚渫', pos: '名詞', baseForm: '浚渫', kana: 'しゅんせつ' },
+      { sentence: 'ごみの投棄が屡々見られる。', word: '屡々', pos: '副詞', baseForm: '屡々', kana: 'しばしば' },
+      { sentence: '忌憚のない意見を寄せてください。', word: '忌憚', pos: '名詞', baseForm: '忌憚', kana: 'きたん' },
+      { sentence: '応募者は悉く条件を満たした。', word: '悉く', pos: '副詞', baseForm: '悉く', kana: 'ことごとく' },
+      { sentence: '雪の日は庇の下に入らないでください。', word: '庇', pos: '名詞', baseForm: '庇', kana: 'ひさし' },
+      { sentence: '小さな窪みを土で埋める。', word: '窪み', pos: '名詞', baseForm: '窪み', kana: 'くぼみ' },
+      { sentence: '窓に付いた煤を落とす。', word: '煤', pos: '名詞', baseForm: '煤', kana: 'すす' }
+    ])('「$sentence」の「$word」を自然な読みで置き換えられる', ({ sentence, word, pos, baseForm, kana }) => {
+      const text = `📄${sentence}`;
+      const start = text.indexOf(word);
+      const token = createToken(word, pos, '一般', start);
+      token.baseForm = baseForm;
+      const diagnostics = rule.check([token], createContext(text, [createSentence(text, 0)]));
+
+      expect(diagnostics).toMatchObject([{
+        code: 'jouyou-kanji',
+        range: { start: { line: 0, character: start }, end: { line: 0, character: start + word.length } },
+        suggestions: [`「${kana}」に変更する`]
+      }]);
+    });
+
+    it.each([
+      ['可動', '堰', '可動ぜき'],
+      ['軒', '樋', '軒どい'],
+      ['螺', '子', 'ねじ'],
+      ['鉤', '括弧', 'かぎ括弧']
+    ])('分割された「%s%s」を語全体の範囲で置換する', (first, second, replacement) => {
+      const word = first + second;
+      const text = `📄${word}を確認する。`;
+      const start = text.indexOf(word);
+      const tokens = [createToken(first, '名詞', '一般', start), createToken(second, '名詞', '一般', start + first.length)];
+      expect(rule.check(tokens, createContext(text, [createSentence(text, 0)]))).toMatchObject([{
+        range: { start: { line: 0, character: start }, end: { line: 0, character: start + word.length } },
+        suggestions: [`「${replacement}」に変更する`]
+      }]);
+    });
+
+    it.each([
+      ['滲ん', '滲む', 'ニジン', 'にじんだ'],
+      ['歪ん', '歪む', 'ヒズン', 'ひずんだ']
+    ])('読みが分かる「%s」は過去形の助動詞を含めて置換する', (surface, baseForm, reading, replacement) => {
+      const text = `線が${surface}だ。`;
+      const start = text.indexOf(surface);
+      const verb = createToken(surface, '動詞', '自立', start);
+      verb.baseForm = baseForm;
+      verb.reading = reading;
+      const auxiliary = createToken('だ', '助動詞', '*', verb.end);
+      auxiliary.baseForm = 'た';
+      expect(rule.check([verb, auxiliary], createContext(text, [createSentence(text, 0)]))).toMatchObject([{
+        range: { start: { line: 0, character: start }, end: { line: 0, character: auxiliary.end } },
+        suggestions: [`「${replacement}」に変更する`]
+      }]);
+    });
+
+    it.each([
+      ['命綱の鉤を確認する。', '鉤', '*', ['フック', 'かぎ']],
+      ['暖炉の鉤を外す。', '鉤', '*', ['かぎ']],
+      ['噴水に鯉が集まる。', '鯉', 'コイ', ['コイ', 'こい']],
+      ['庭の椿は春に咲く。', '椿', 'ツバキ', ['ツバキ', 'つばき']],
+      ['湖で雁を観察する。', '雁', 'カリ', ['ガン', 'かり']],
+      ['板の歪みを測る。', '歪み', 'ヒズミ', ['ひずみ', 'ゆがみ']]
+    ] as const)('「%s」の読みや文脈に応じた候補を出す', (text, word, reading, expected) => {
+      const start = text.indexOf(word);
+      const token = createToken(word, '名詞', '一般', start);
+      token.reading = reading;
+      expect(rule.check([token], createContext(text, [createSentence(text, 0)]))).toMatchObject([{
+        range: { start: { line: 0, character: start }, end: { line: 0, character: token.end } },
+        suggestions: expected.map(candidate => `「${candidate}」に変更する`)
+      }]);
+    });
+
+    it('固有名詞と解析した「椿」には植物名の候補を出さない', () => {
+      const text = '担当の椿さんに電話する。';
+      const surname = createToken('椿', '名詞', '固有名詞', text.indexOf('椿'), '人名', '姓');
+      const context = createContext(text, [createSentence(text, 0)], { excludeProperNounsFromJouyouKanji: true });
+      expect(rule.check([surname], context)).toHaveLength(0);
+    });
+
+    it('直後の助動詞を含め「纏めます」に「まとめます」を1件だけ提案する', () => {
+      const text = '📄複数の申請窓口を一箇所に纏めます。';
+      const start = text.indexOf('纏めます');
+      const verb = createToken('纏め', '動詞', '自立', start);
+      verb.baseForm = '纏める';
+      const auxiliary = createToken('ます', '助動詞', '*', verb.end);
+      const diagnostics = rule.check([verb, auxiliary], createContext(text, [createSentence(text, 0)]));
+
+      expect(diagnostics).toMatchObject([{
+        code: 'jouyou-kanji',
+        range: { start: { line: 0, character: start }, end: { line: 0, character: auxiliary.end } },
+        suggestions: ['「まとめます」に変更する']
+      }]);
+    });
+
+    it('動詞「纏う」や固有名詞には「まとめる」の読みを当てない', () => {
+      const text = '衣装を纏う。纏め株式会社。';
+      const verb = createToken('纏う', '動詞', '自立', text.indexOf('纏う'));
+      const properNoun = createToken('纏め株式会社', '名詞', '固有名詞', text.indexOf('纏め'), '組織');
+      const diagnostics = rule.check([verb, properNoun], createContext(text, [createSentence(text, 0)]));
+
+      expect(diagnostics).toMatchObject([{
+        code: 'jouyou-kanji',
+        range: { start: { line: 0, character: verb.start }, end: { line: 0, character: verb.start + 1 } },
+        suggestions: ['ひらがな表記に変更する']
+      }]);
+    });
+
+    it('同じ表外字を含む複数の語をそれぞれ1件として指摘する', () => {
+      const text = '浚渫の計画と浚渫の実施。';
+      const starts = [text.indexOf('浚渫'), text.lastIndexOf('浚渫')];
+      const tokens = starts.map(start => createToken('浚渫', '名詞', 'サ変接続', start));
+      const diagnostics = rule.check(tokens, createContext(text, [createSentence(text, 0)]));
+
+      expect(diagnostics.map(diagnostic => diagnostic.range.start.character)).toEqual(starts);
+    });
+
+    it('異体字セレクターの付いた語に語全体の置換を提案しない', () => {
+      const text = '浚渫\u{E0100}の計画。';
+      const token = createToken('浚渫', '名詞', 'サ変接続', 0);
+      const diagnostics = rule.check([token], createContext(text, [createSentence(text, 0)]));
+
+      expect(diagnostics.map(diagnostic => diagnostic.range.start.character)).toEqual([0, 1]);
+      expect(diagnostics[0].suggestions).not.toContain('「しゅんせつ」に変更する');
+      expect(diagnostics[1].suggestions).toEqual([]);
+    });
+  });
+
   /**
    * Feature: official-document-rules, Property 3: 常用漢字判定の正確性
    * 常用漢字表（2136字）に含まれる漢字は警告されず、

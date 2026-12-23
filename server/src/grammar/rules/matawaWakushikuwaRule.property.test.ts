@@ -1,21 +1,18 @@
 /**
- * MatawaWakushikuwaRuleのプロパティベーステスト
+ * MatawaWakushikuwaRuleの接続詞の使い分けと、告示・通知向けの表記を検証する。
  * Feature: official-document-rules
- * Property 1: 接続詞検出の完全性（又は/若しくは）
- * Property 2: 単独使用警告の正確性（若しくは）
- * 検証: 要件 2.1, 2.3
  */
 
 import * as fc from 'fast-check';
 import { MatawaWakushikuwaRule } from './matawaWakushikuwaRule';
-import { Token } from '../../../../shared/src/types';
+import { Token, DiagnosticSeverity } from '../../../../shared/src/types';
 import { DEFAULT_ADVANCED_RULES_CONFIG, RuleContext, Sentence } from '../../../../shared/src/advancedTypes';
 
-describe('Property-Based Tests: MatawaWakushikuwaRule', () => {
+describe('MatawaWakushikuwaRule', () => {
   const rule = new MatawaWakushikuwaRule();
 
-  const createToken = (surface: string, pos: string, start: number): Token => {
-    return new Token({
+  const createToken = (surface: string, pos: string, start: number): Token =>
+    new Token({
       surface,
       pos,
       posDetail1: '*',
@@ -29,228 +26,102 @@ describe('Property-Based Tests: MatawaWakushikuwaRule', () => {
       start,
       end: start + surface.length
     });
-  };
 
-  const createSentence = (text: string, start: number): Sentence => {
-    return new Sentence({
-      text,
-      tokens: [createToken(text, '名詞', start)],
-      start,
-      end: start + text.length
-    });
-  };
+  const createSentence = (
+    text: string,
+    start = 0,
+    tokens = Array.from(text.matchAll(/又は|または|若しくは|もしくは/gu),
+      match => createToken(match[0], '接続詞', start + (match.index ?? 0)))
+  ): Sentence => new Sentence({ text, tokens, start, end: start + text.length });
 
-  const createContext = (text: string, sentences: Sentence[]): RuleContext => ({
+  const createContext = (text: string, sentences: Sentence[], preferKanjiConjunctions?: boolean): RuleContext => ({
     documentText: text,
     sentences,
-    config: { ...DEFAULT_ADVANCED_RULES_CONFIG, enableMatawaWakushikuwa: true }
+    config: { ...DEFAULT_ADVANCED_RULES_CONFIG, enableMatawaWakushikuwa: true, preferKanjiConjunctions }
   });
 
-  /**
-   * Feature: official-document-rules, Property 1: 接続詞検出の完全性（又は/若しくは）
-   * 任意のテキストに「又は」「若しくは」が含まれる場合、
-   * findConjunctionsメソッドはすべての出現箇所を検出する。
-   *
-   * 検証: 要件 2.1
-   */
-  describe('Property 1: 接続詞検出の完全性（又は/若しくは）', () => {
-    it('「又は」を含むテキストでは、すべての「又は」が検出される', () => {
-      fc.assert(
-        fc.property(
-          fc.array(fc.constantFrom('A', 'B', 'C', 'D', 'E'), { minLength: 2, maxLength: 5 }),
-          (elements) => {
-            // 要素を「又は」で結合
-            const text = elements.join('又は');
-            const matches = rule.findConjunctions(text);
+  it('「若しくは」を単独使用した箇所ごとに警告する', () => {
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom('項目A', '項目B', '項目C'), { minLength: 2, maxLength: 4 }), items => {
+        const text = items.join('若しくは');
+        const sentence = createSentence(text);
+        const diagnostics = rule.check(sentence.tokens, createContext(text, [sentence]));
 
-            // 「又は」の数は要素数 - 1
-            const expectedMatawaCount = elements.length - 1;
-            const actualMatawaCount = matches.filter(m => m.type === 'matawa').length;
-
-            expect(actualMatawaCount).toBe(expectedMatawaCount);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
-
-    it('「若しくは」を含むテキストでは、すべての「若しくは」が検出される', () => {
-      fc.assert(
-        fc.property(
-          fc.array(fc.constantFrom('選択肢1', '選択肢2', '選択肢3'), { minLength: 2, maxLength: 4 }),
-          (choices) => {
-            // 選択肢を「若しくは」で結合
-            const text = choices.join('若しくは');
-            const matches = rule.findConjunctions(text);
-
-            // 「若しくは」の数は選択肢数 - 1
-            const expectedWakushikuwaCount = choices.length - 1;
-            const actualWakushikuwaCount = matches.filter(m => m.type === 'wakushikuwa').length;
-
-            expect(actualWakushikuwaCount).toBe(expectedWakushikuwaCount);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
-
-    it('「又は」と「若しくは」が混在するテキストでは、両方が正しく検出される', () => {
-      fc.assert(
-        fc.property(
-          fc.integer({ min: 1, max: 3 }),
-          fc.integer({ min: 1, max: 2 }),
-          (wakushikuwaCount, matawaCount) => {
-            // 「A若しくはB」のようなグループを作成し、「又は」で結合
-            const groups: string[] = [];
-            for (let i = 0; i < matawaCount + 1; i++) {
-              const elements: string[] = [];
-              for (let j = 0; j < wakushikuwaCount + 1; j++) {
-                elements.push(`要素${i}_${j}`);
-              }
-              groups.push(elements.join('若しくは'));
-            }
-            const text = groups.join('又は');
-            const matches = rule.findConjunctions(text);
-
-            const actualWakushikuwaCount = matches.filter(m => m.type === 'wakushikuwa').length;
-            const actualMatawaCount = matches.filter(m => m.type === 'matawa').length;
-
-            // 各グループ内の「若しくは」の数 × グループ数
-            const expectedWakushikuwaCount = wakushikuwaCount * (matawaCount + 1);
-            expect(actualWakushikuwaCount).toBe(expectedWakushikuwaCount);
-            expect(actualMatawaCount).toBe(matawaCount);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
-
-    it('「又は」「若しくは」を含まないテキストでは、検出結果が空である', () => {
-      fc.assert(
-        fc.property(
-          fc.constantFrom(
-            'これはテストです',
-            'AかBかC',
-            '私は学生です',
-            '今日は晴れています'
-          ),
-          (text) => {
-            const matches = rule.findConjunctions(text);
-            expect(matches).toHaveLength(0);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
+        expect(diagnostics).toHaveLength(items.length - 1);
+        for (const diagnostic of diagnostics) {
+          expect(diagnostic.code).toBe('matawa-wakushikuwa');
+          expect(diagnostic.severity).toBe(DiagnosticSeverity.Information);
+          expect(diagnostic.suggestions).toEqual(['「又は」に変更する']);
+        }
+      }),
+      { numRuns: 30 }
+    );
   });
 
-  /**
-   * Feature: official-document-rules, Property 2: 単独使用警告の正確性（若しくは）
-   * 「若しくは」が含まれ「又は」が含まれない文では、警告が出力される。
-   * 「又は」のみ、または「又は」と「若しくは」の両方を含む文では、
-   * 単独使用警告は出力されない。
-   *
-   * 検証: 要件 2.3
-   */
-  describe('Property 2: 単独使用警告の正確性（若しくは）', () => {
-    it('「若しくは」単独使用では警告が出力される', () => {
-      fc.assert(
-        fc.property(
-          fc.array(fc.constantFrom('項目A', '項目B', '項目C'), { minLength: 2, maxLength: 4 }),
-          (items) => {
-            // 「若しくは」のみで結合（「又は」なし）
-            const text = items.join('若しくは');
-            const sentence = createSentence(text, 0);
-            const context = createContext(text, [sentence]);
-            const tokens = [createToken(text, '名詞', 0)];
+  it('同列の3項目以上を「又は」で結んでも警告しない', () => {
+    fc.assert(
+      fc.property(fc.uniqueArray(fc.constantFrom('月曜', '火曜', '水曜', '木曜', '金曜'), {
+        minLength: 3, maxLength: 5
+      }), items => {
+        const text = `${items.slice(0, -1).join('、')}又は${items[items.length - 1]}に実施する。`;
+        const sentence = createSentence(text);
+        expect(rule.check(sentence.tokens, createContext(text, [sentence], true))).toHaveLength(0);
+      }),
+      { numRuns: 30 }
+    );
+  });
 
-            const diagnostics = rule.check(tokens, context);
+  it('別の文にある「または」は「若しくは」の単独使用警告を抑制しない', () => {
+    const first = '窓口または郵送で受け付ける。';
+    const second = '電話若しくはメールで連絡する。';
+    const text = first + second;
+    const sentences = [createSentence(first), createSentence(second, first.length)];
+    const start = text.indexOf('若しくは');
 
-            // 「若しくは」の数だけ警告が出る
-            const expectedWarningCount = items.length - 1;
-            expect(diagnostics.length).toBe(expectedWarningCount);
-            diagnostics.forEach(d => {
-              expect(d.code).toBe('matawa-wakushikuwa');
-              expect(d.message).toContain('若しくは');
-              expect(d.message).toContain('又は');
-            });
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
+    expect(rule.check(sentences.flatMap(sentence => sentence.tokens), createContext(text, sentences))).toMatchObject([{
+      code: 'matawa-wakushikuwa',
+      range: { start: { line: 0, character: start }, end: { line: 0, character: start + '若しくは'.length } },
+      suggestions: ['「又は」に変更する']
+    }]);
+  });
 
-    it('「又は」のみの使用では単独使用警告は出力されない', () => {
-      fc.assert(
-        fc.property(
-          fc.array(fc.constantFrom('A', 'B'), { minLength: 2, maxLength: 2 }),
-          (items) => {
-            // 「又は」のみで結合
-            const text = items.join('又は');
-            const sentence = createSentence(text, 0);
-            const context = createContext(text, [sentence]);
-            const tokens = [createToken(text, '名詞', 0)];
+  it.each([
+    { text: '回答方法は電話、郵便または電子メールとする。', expected: [['または', '又は']] },
+    { text: '原本もしくは写しを添える。', expected: [['もしくは', '又は']] },
+    { text: '職員もしくは家族又は来賓が提出する。', expected: [['もしくは', '若しくは']] },
+    { text: '職員若しくは家族または来賓が提出する。', expected: [['または', '又は']] },
+    { text: '職員もしくは家族または来賓が提出する。', expected: [['もしくは', '若しくは'], ['または', '又は']] },
+    { text: '職員若しくは家族又は来賓が提出する。', expected: [] }
+  ])('告示・通知向けの表記を有効にした場合だけ「$text」に漢字を提案する', ({ text, expected }) => {
+    const sentence = createSentence(text);
 
-            const diagnostics = rule.check(tokens, context);
+    expect(rule.check(sentence.tokens, createContext(text, [sentence]))).toHaveLength(0);
+    expect(rule.check(sentence.tokens, createContext(text, [sentence], false))).toHaveLength(0);
+    expect(rule.check(sentence.tokens, createContext(text, [sentence], true)).map(diagnostic => [
+      text.slice(diagnostic.range.start.character, diagnostic.range.end.character),
+      diagnostic.suggestions[0]
+    ])).toEqual(expected.map(([surface, replacement]) => [surface, `「${replacement}」に変更する`]));
+  });
 
-            // 単独使用警告（「若しくは」に関する警告）は出ない
-            const wakushikuwaWarnings = diagnostics.filter(d =>
-              d.message.includes('「若しくは」は「又は」と組み合わせて使用します')
-            );
-            expect(wakushikuwaWarnings).toHaveLength(0);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
+  it('トークンがない呼び出しは、従来の漢字の単独使用だけを文面から指摘する', () => {
+    const first = '電話若しくはメールで連絡する。';
+    const second = '回答方法は電話、郵便または電子メールとする。';
+    const text = first + second;
+    const start = text.indexOf('若しくは');
+    const sentences = [createSentence(first, 0, []), createSentence(second, first.length, [])];
 
-    it('「又は」と「若しくは」の両方を含む文では単独使用警告は出力されない', () => {
-      fc.assert(
-        fc.property(
-          fc.constantFrom(
-            'A若しくはB又はC若しくはD',
-            '甲若しくは乙又は丙若しくは丁',
-            '項目1若しくは項目2又は項目3若しくは項目4'
-          ),
-          (text) => {
-            const sentence = createSentence(text, 0);
-            const context = createContext(text, [sentence]);
-            const tokens = [createToken(text, '名詞', 0)];
+    expect(rule.check([], createContext(text, sentences, true))).toMatchObject([{
+      code: 'matawa-wakushikuwa',
+      range: { start: { line: 0, character: start }, end: { line: 0, character: start + '若しくは'.length } },
+      suggestions: ['「又は」に変更する']
+    }]);
+  });
 
-            const diagnostics = rule.check(tokens, context);
+  it('名詞の「また」と助詞の「は」が続く用法には提案を出さない', () => {
+    const text = '動物のまたは胴体の下部にある。';
+    const start = text.indexOf('また');
+    const tokens = [createToken('また', '名詞', start), createToken('は', '助詞', start + 'また'.length)];
 
-            // 単独使用警告は出ない
-            const wakushikuwaWarnings = diagnostics.filter(d =>
-              d.message.includes('「若しくは」は「又は」と組み合わせて使用します')
-            );
-            expect(wakushikuwaWarnings).toHaveLength(0);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
-
-    it('接続詞を含まない文では警告は出力されない', () => {
-      fc.assert(
-        fc.property(
-          fc.constantFrom(
-            'これはテストです',
-            'AかBかC',
-            '私は学生です',
-            '今日は晴れています'
-          ),
-          (text) => {
-            const sentence = createSentence(text, 0);
-            const context = createContext(text, [sentence]);
-            const tokens = [createToken(text, '名詞', 0)];
-
-            const diagnostics = rule.check(tokens, context);
-
-            expect(diagnostics).toHaveLength(0);
-          }
-        ),
-        { numRuns: 30 }
-      );
-    });
+    expect(rule.check(tokens, createContext(text, [createSentence(text, 0, tokens)], true))).toHaveLength(0);
   });
 });

@@ -133,7 +133,7 @@ function generate(repoRoot: string): string {
   lines.push(`| 高度ルール（うち公文書 ${officialRules.length}） | ${advanced.length} |`);
   lines.push(`| 合計 | ${BASIC_RULES.length + advanced.length} |`);
   lines.push('');
-  lines.push('> このほかに校正設定（`otakLsp.proofreading.*`）のチェック群があります。検出カテゴリの実測一覧は README の「Detection Coverage」（evalsから自動生成）を参照してください。');
+  lines.push('> このほかに校正設定（`otakLsp.proofreading.*`）で有効にできるチェックがあります。各カテゴリの評価例は [README の「開発と評価」](../README.md#開発と評価) を参照してください。');
   lines.push('');
 
   lines.push('## 基本ルール');

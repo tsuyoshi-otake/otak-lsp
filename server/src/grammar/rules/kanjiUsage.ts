@@ -1,0 +1,39 @@
+import { RuleContext } from '../../../../shared/src/advancedTypes';
+import { Token } from '../../../../shared/src/types';
+
+/** 形式名詞の「時」を、時点そのものを表す名詞や「時（ジ）」から区別する。 */
+export function isFormalTimeToken(token: Token | undefined): boolean {
+  return token?.surface === '時' && token.pos === '名詞' && token.posDetail1 === '非自立' && token.reading === 'トキ';
+}
+
+/** 辞書が動詞の「従って」を接続詞と解析しても、直前の格助詞が取る述語なら漢字を保つ。 */
+export function isShitagatteConjunction(token: Token | undefined, previous: Token | undefined): boolean {
+  return token?.surface === '従って' && token.pos === '接続詞' &&
+    !(previous?.end === token.start && previous.pos === '助詞' && previous.posDetail1 === '格助詞');
+}
+
+/**
+ * 公用文の接続詞、複合名詞の一部、具体的な時点や物を表す用法を保護する。
+ * 形態素がある場合は該当位置のトークンを渡す。複合名詞の途中など、位置に対応するトークンがない場合は null を渡す。
+ */
+export function preserveKanji(
+  { config, documentText }: RuleContext,
+  word: string,
+  start: number,
+  token?: Token | null
+): boolean {
+  if (config.enableOyobiNarabini && (word === '及び' || word === '並びに')) return true;
+  if (config.enableMatawaWakushikuwa &&
+      (word === '若しくは' || word === '又は' || (word === '又' && documentText.startsWith('又は', start)))) return true;
+  // 「あの時の写真」のように、指示語が挙げた時点で名詞を修飾する用法は漢字を残す。
+  if (word === '時') return /^[あこそど]の時の$/u.test(documentText.slice(Math.max(0, start - 2), start + 2));
+  if (word === '様') {
+    return token !== undefined && (token?.surface !== '様' || token.posDetail1 !== '非自立' || token.reading !== 'ヨウ');
+  }
+  if (word !== '物') return false;
+  // 「揚げ物」「食べ物」や、別トークンの接尾語になった「物」は形式名詞として開かない。
+  if (token !== undefined && (token?.surface !== '物' || token.pos !== '名詞' || token.posDetail1 !== '非自立')) return true;
+  // 「物を棚に置く」など、目的地を挟んで物理的な操作を表す用法も対象にする。
+  return /^物を(?:[\p{Script=Han}ぁ-ゖァ-ヺー]{1,12}[にへ])?(?:持参|持ち|持つ|持っ|運|置|買|送|受け取|渡|保管|提出|入れ|並べ|載せ)/u
+    .test(documentText.slice(start, start + 18));
+}
