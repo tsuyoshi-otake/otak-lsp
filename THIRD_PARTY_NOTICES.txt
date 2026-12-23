@@ -400,9 +400,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-=== kuromoji-optimized 1.0.0 ===
-
-The Viterbi builder was modified to avoid repeatedly constructing grouped unknown-word suffixes.
+=== kuromoji-optimized 1.1.0 ===
 
 Library dependencies
 ====================

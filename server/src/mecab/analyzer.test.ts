@@ -8,6 +8,7 @@ import { MeCabAnalyzer } from './analyzer';
 import { Token } from '../../../shared/src/types';
 import * as fc from 'fast-check';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 // MeCabの利用可能性を確認
 let mecabAvailable = false;
@@ -41,8 +42,14 @@ describe('MeCab Analyzer', () => {
           for (const fragment of [String.fromCodePoint(0xE000).repeat(130000), ' '.repeat(20000), 'a'.repeat(20000), '1'.repeat(20000), '😀'.repeat(10000)]) {
             const text = '前' + fragment + '後';
             const tokens = await analyzer.analyze(text);
-            assert.equal(tokens.map(t => t.surface).join(''), text);
-            for (const token of tokens) assert.equal(text.slice(token.start, token.end), token.surface);
+            let offset = 0;
+            for (const token of tokens) {
+              assert.equal(token.start, offset);
+              assert.ok(token.end > offset);
+              assert.equal(text.slice(token.start, token.end), token.surface);
+              offset = token.end;
+            }
+            assert.equal(offset, text.length);
           }
           console.log('analyzed');
         })().catch(error => { console.error(error); process.exitCode = 1; });
@@ -57,19 +64,43 @@ describe('MeCab Analyzer', () => {
       '𠮷野家の話',
       '猫😀😄は好き。',
       '前\u0000後',
+      '\u0000',
+      '\uD83D今日',
+      '今日\uD83D',
+      '\uDF63\uD83D',
       '👩‍💻私はは行く。',
     ])('特殊文字を含む入力のトークンが元文書と一致する: %s', async text => {
       const tokens = await analyzer.analyze(text);
       expect(tokens.length).toBeGreaterThan(0);
       let end = 0;
       for (const token of tokens) {
-        expect(token.start).toBeGreaterThanOrEqual(end);
+        expect(token.start).toBe(end);
         expect(token.end).toBeGreaterThan(token.start);
         expect(token.end).toBeLessThanOrEqual(text.length);
         expect(text.slice(token.start, token.end)).toBe(token.surface);
         end = token.end;
       }
       expect(tokens.map(token => token.surface).join('')).toBe(text);
+    });
+
+    it('連続する絵文字と読点の後もUTF-16の位置で単語を取り出せる', async () => {
+      const text = '😀🍣🍺東京、😀😀大阪';
+      expect(await analyzer.analyze(text)).toMatchObject([
+        { surface: '😀🍣🍺', start: 0, end: 6 },
+        { surface: '東京', start: 6, end: 8 },
+        { surface: '、', start: 8, end: 9 },
+        { surface: '😀😀', start: 9, end: 13 },
+        { surface: '大阪', start: 13, end: 15 },
+      ]);
+    });
+
+    it('改行直後の絵文字を空白トークンに含めない', async () => {
+      expect(await analyzer.analyze('。\n😀🍣🍺東京')).toMatchObject([
+        { surface: '。', start: 0, end: 1 },
+        { surface: '\n', posDetail1: '空白', start: 1, end: 2 },
+        { surface: '😀🍣🍺', posDetail1: '一般', start: 2, end: 8 },
+        { surface: '東京', start: 8, end: 10 },
+      ]);
     });
 
     it('特殊文字の位置や隣接を変えても、原文をトークン列から復元できる', async () => {
@@ -204,15 +235,10 @@ describe('MeCab Analyzer', () => {
   });
 
   describe('getVersion', () => {
-    it('should return version string when MeCab is available', async () => {
-      if (!mecabAvailable) {
-        console.warn('Skipping test: MeCab not available');
-        return;
-      }
-
-      const version = await analyzer.getVersion();
-      expect(typeof version).toBe('string');
-      expect(version.length).toBeGreaterThan(0);
+    it('使用中のkuromoji-optimizedの版を表示する', async () => {
+      const manifest = require.resolve('kuromoji-optimized/package.json');
+      const { version } = JSON.parse(readFileSync(manifest, 'utf8')) as { version: string };
+      expect(await analyzer.getVersion()).toContain('kuromoji-optimized ' + version);
     });
 
     // kuromoji-optimizedは常にバージョンを返す（外部依存がないため）

@@ -254,9 +254,10 @@ describe('Property-Based Tests: Markdown Filter', () => {
     it('should correctly toggle filtering on/off', () => {
       fc.assert(
         fc.property(
-          fc.string({ minLength: 1, maxLength: 30 }).filter((s) => !s.includes('`')),
-          (codeContent) => {
-            const text = `\`\`\`\n${codeContent}\n\`\`\``;
+          fc.string({ minLength: 1, maxLength: 30 }).filter(s => !/[`<]/u.test(s)),
+          fc.boolean(),
+          (codeContent, withTag) => {
+            const text = `\`\`\`\n${withTag ? '<A> ' : ''}${codeContent}\n\`\`\``;
 
             // 全て無効
             const disabledConfig: FilterConfig = {
@@ -273,15 +274,17 @@ describe('Property-Based Tests: Markdown Filter', () => {
             };
             const disabledResult = filter.filter(text, disabledConfig);
 
-            // フィルタリングが無効の場合、除外範囲がない
-            expect(disabledResult.excludedRanges.length).toBe(0);
+            // コードブロックを無効にしても、本文中のHTMLタグは常に除外される。
+            expect(disabledResult.excludedRanges).toMatchObject(
+              withTag ? [{ type: 'html-tag', start: 4, end: 7 }] : []
+            );
 
             // 有効
             const enabledResult = filter.filter(text, DEFAULT_FILTER_CONFIG);
-            expect(enabledResult.excludedRanges.length).toBeGreaterThan(0);
+            expect(enabledResult.excludedRanges).toMatchObject([{ type: 'code-block', start: 0, end: text.length }]);
           }
         ),
-        { numRuns: 30 }
+        { numRuns: 30, examples: [['本文', true], ['本文', false]] }
       );
     });
   });

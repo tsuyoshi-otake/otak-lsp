@@ -6,11 +6,11 @@
  */
 
 import * as kuromoji from 'kuromoji-optimized';
+import { version as kuromojiVersion } from 'kuromoji-optimized/package.json';
 import * as path from 'path';
 import { Token } from '../../../shared/src/types';
 import { formatError } from '../utils/errorHandler';
 import { isBlank, splitLines } from '../utils/stringUtils';
-import { installOptimizedLatticeBuilder } from './optimizedLatticeBuilder';
 
 // kuromoji のトークン型定義
 interface KuromojiToken {
@@ -24,7 +24,6 @@ interface KuromojiToken {
   basic_form: string;
   reading?: string;
   pronunciation?: string;
-  word_position: number;
 }
 
 /**
@@ -129,13 +128,6 @@ export class MeCabAnalyzer {
             reject(new Error(`辞書の読み込みに失敗しました: ${err.message}`));
             return;
           }
-          try {
-            installOptimizedLatticeBuilder(tokenizer);
-          } catch (error) {
-            MeCabAnalyzer.initPromise = null;
-            reject(error);
-            return;
-          }
           MeCabAnalyzer.tokenizer = tokenizer as kuromoji.Tokenizer<KuromojiToken>;
           resolve();
         });
@@ -164,7 +156,7 @@ export class MeCabAnalyzer {
    * バージョン情報を取得
    */
   async getVersion(): Promise<string> {
-    return 'kuromoji-optimized 1.0.0 (IPA辞書内蔵)';
+    return `kuromoji-optimized ${kuromojiVersion} (IPA辞書内蔵)`;
   }
 
   /**
@@ -192,31 +184,7 @@ export class MeCabAnalyzer {
     }
 
     MeCabAnalyzer.cacheMisses++;
-    // kuromoji-optimizedはNULで例外となり、BMP外文字の後で位置・表層が壊れる。
-    // 1文字の未知記号へ一時置換し、解析結果をUTF-16の元位置へ戻す。
-    const shifts: number[] = [];
-    let removedUnits = 0;
-    const tokenizerText = text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]|\u0000/g, (match, offset: number) => {
-      if (match.length === 2) {
-        shifts.push(offset - removedUnits + 1);
-        removedUnits++;
-      }
-      return '\uFFFD';
-    });
-    const kuromojiTokens = MeCabAnalyzer.tokenizer.tokenize(tokenizerText);
-    const tokens = this.convertToTokens(kuromojiTokens, tokenizerText);
-    if (tokenizerText !== text) {
-      let shiftIndex = 0;
-      const originalOffset = (offset: number): number => {
-        while (shiftIndex < shifts.length && shifts[shiftIndex] <= offset) shiftIndex++;
-        return offset + shiftIndex;
-      };
-      for (const token of tokens) {
-        token.start = originalOffset(token.start);
-        token.end = originalOffset(token.end);
-        token.surface = text.slice(token.start, token.end);
-      }
-    }
+    const tokens = this.convertToTokens(MeCabAnalyzer.tokenizer.tokenize(text), text);
 
     // キャッシュに保存
     this.addToCache(cacheKey, tokens);
@@ -252,7 +220,7 @@ export class MeCabAnalyzer {
 
   /**
    * kuromojiのトークンをToken型に変換
-   * kuromoji の word_position はバイトオフセットなので、文字オフセットに変換する
+   * word_position はサロゲートペアを1文字と数えるため、表層形からUTF-16位置を求める。
    *
    * 通常 kuromoji のトークン列は連続しており、現在位置から「直接一致」するため
    * 文字列レベルの早期判定を入れて `indexOf` の Boyer-Moore 起動を避ける。

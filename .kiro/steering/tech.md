@@ -72,10 +72,9 @@ npm run evals
 
 ## 重要な技術的決定
 
-### kuromoji.js位置計算
-- `word_position`はUTF-8バイトオフセットを返す
-- 日本語文字は3バイト（UTF-8）のため位置ズレが発生
-- 解決策: トークンのsurfaceから順次位置を計算
+### 形態素解析と位置計算
+- kuromoji-optimized v1.1.0 の公開APIに原文を渡す。未知語の処理とサロゲートペア・NULの扱いは解析器に任せる
+- `word_position` は1始まりでサロゲートペアを1文字と数える。LSP用の0始まりのUTF-16位置は、原文とトークンの表層形を順に照合して求める
 
 ### セマンティックトークン
 - 品詞タイプ: noun, verb, adjective, particle, adverb, other

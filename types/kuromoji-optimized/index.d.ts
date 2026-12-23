@@ -3,3 +3,7 @@
 declare module 'kuromoji-optimized' {
   export * from 'kuromoji';
 }
+
+declare module 'kuromoji-optimized/package.json' {
+  export const version: string;
+}
