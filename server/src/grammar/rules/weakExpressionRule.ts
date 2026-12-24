@@ -5,7 +5,7 @@
  * 要件: 8.1, 8.2, 8.3, 8.4, 8.5
  */
 
-import { Token } from '../../../../shared/src/types';
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -145,6 +145,7 @@ export class WeakExpressionRule implements AdvancedGrammarRule {
             end: { line: 0, character: match.index + match[0].length }
           },
           message: `弱い表現「${name}」が使用されています。より断定的な表現を検討してください。`,
+          severity: DiagnosticSeverity.Hint,
           code: 'weak-expression',
           ruleName: this.name,
           suggestions: [`「${stronger}」に変更する`]

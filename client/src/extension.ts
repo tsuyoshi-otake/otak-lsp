@@ -14,6 +14,8 @@ import {
 } from 'vscode-languageclient/node';
 import * as path from 'path';
 import { SemanticThemeId, SEMANTIC_THEMES } from '../../shared/src/types';
+import { presetWorkspaceMiddleware } from './presetConfiguration';
+import { previewFixes } from './previewFixes';
 
 type SupportedLanguage = 'markdown' | 'javascript' | 'typescript' | 'python' | 'c' | 'cpp' | 'java' | 'rust' | 'plaintext';
 const SUPPORTED_LANGUAGES: SupportedLanguage[] = ['markdown', 'javascript', 'typescript', 'python', 'c', 'cpp', 'java', 'rust', 'plaintext'];
@@ -128,6 +130,7 @@ export function createLanguageClientOptions(
     // このクライアントは設定変更を自ら同期するため、サーバー側の重複登録は不要。
     initializationOptions: { configurationSync: 'otakLsp' },
     synchronize: { configurationSection: 'otakLsp' },
+    middleware: { workspace: presetWorkspaceMiddleware },
   };
 }
 
@@ -793,7 +796,8 @@ function registerCommands(context: vscode.ExtensionContext): void {
     // Issue #19: エラー時「クリックで再試行」が実際に呼ぶ復旧コマンド。
     // start/stop はライフサイクルチェーンで直列化される。
     vscode.commands.registerCommand('otakLsp.restartServer', () => enqueueLifecycle(restartLanguageClient)),
-    vscode.commands.registerCommand('otakLsp.showSuggestion', showSuggestion)
+    vscode.commands.registerCommand('otakLsp.showSuggestion', showSuggestion),
+    vscode.commands.registerCommand('otakLsp.previewFixes', previewFixes)
   );
 }
 

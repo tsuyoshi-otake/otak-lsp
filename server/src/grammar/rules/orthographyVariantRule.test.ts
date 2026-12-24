@@ -61,6 +61,7 @@ describe('OrthographyVariantRule', () => {
 
     expect(rule.check([token], createContext(text))).toMatchObject([{
       range: { start: { line: 0, character: token.start }, end: { line: 0, character: token.end } },
+      severity: DiagnosticSeverity.Information,
       suggestions: ['「もの」に変更する']
     }]);
   });

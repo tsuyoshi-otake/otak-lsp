@@ -1,4 +1,6 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import * as fc from 'fast-check';
+import { MeCabAnalyzer } from '../../mecab/analyzer';
 import { computeLineStarts, offsetToLineAndCharacter } from '../../utils/lineStarts';
 import { BracketRangeDetector } from '../bracketRangeDetector';
 import { checkIdiomUsage } from './idiomUsage';
@@ -377,5 +379,89 @@ describe('同じ正規形から語頭と語中を照合する慣用句', () => {
     '思いがけない臨時収入があり、棚から牡丹餅だと喜んだ。',
   ])('%s の字義、正用、複数の異なる語を保護する', text => {
     expect(diagnose(text)).toEqual([]);
+  });
+});
+
+describe('ことわざの固定語と語境界', () => {
+  it.each([
+    ['彼が説くのは、能ある隼は爪を隠すという教えだった。', '隼', '鷹'],
+    ['能ある鷹は角を隠したと言う。', '角', '爪'],
+    ['能あるタカは翼をかくしていると思う。', '翼', '爪'],
+    ['壁に鼻あり、障子に眼ありと戒めた。', '鼻', '耳'],
+    ['塀に耳あり障子に目ありと聞いた。', '塀', '壁'],
+    ['私は百聞は一読にしかずと習った。', '一読', '一見'],
+    ['二兎を追う者は獲物をも得ず。', '獲物', '一兎'],
+    ['二兎を追うものはいっとをも得ず。風が吹けば雑貨屋がもうかる。', '雑貨屋', '桶屋'],
+    ['何度忠告しても馬の耳にバラードだった。', 'バラード', '念仏'],
+    ['慣用句「象の耳に念仏」を調べました。', '象', '馬'],
+    ['「鬼に金槌」ということわざを耳にした。', '金槌', '金棒'],
+    ['どれも宝の持ちれ腐だ。', '持ちれ腐', '持ち腐れ'],
+    ['作業が台無しで、幾晩もかけた努力が霜の泡になった。', '霜', '水'],
+    ['窮地に立たされた店主は背に肩はかえられないと決断した。', '肩', '腹'],
+  ])('%s の取り違えた語だけを直し、表記と活用を保つ', (text, incorrect, correction) => {
+    const start = text.indexOf(incorrect);
+    const diagnostics = diagnose(text);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toMatchObject({
+      range: { start: { line: 0, character: start }, end: { line: 0, character: start + incorrect.length } },
+      suggestions: [correction],
+    });
+    expect(diagnose(text.replace(incorrect, correction))).toEqual([]);
+  });
+
+  it('任意の未知語が異なる活用や許容表記の中に入っても置換対象の範囲は同じ', () => {
+    const noun = fc.array(fc.constantFrom('ラ', 'ソ', 'ナ', 'フ', 'ゼ', 'コ', 'ニ', 'ジ'), { minLength: 2, maxLength: 6 });
+    fc.assert(fc.property(noun, fc.constantFrom('鷹', 'たか', 'タカ'),
+      fc.constantFrom('隠す', '隠している', '隠さず', 'かくせる', '隠しました'),
+      (chars, hawk, ending) => {
+        const label = chars.join('');
+        const lead = '😀説明では、能ある' + hawk + 'は';
+        const text = lead + label + 'を' + ending + '。';
+        const result = diagnose(text);
+        expect(result).toHaveLength(1);
+        expect(result[0].range.start.character).toBe(lead.length);
+        expect(result[0].range.end.character).toBe(lead.length + label.length);
+        expect(result[0].suggestions).toEqual(['爪']);
+        expect(diagnose(text.replace(label, '爪'))).toEqual([]);
+      }), { numRuns: 30 });
+  });
+
+  it.each([
+    ['数日分の作業が霜の泡になった。', '霜', '水'],
+    ['師匠は烏も木から落ちると言って失敗を笑った。', '烏', '猿'],
+    ['家族は夢のような幸運に、棚からようかんだと喜んだ。', 'ようかん', 'ぼた餅'],
+  ])('実辞書で「%s」の前後の語を候補に含めない', async (text, word, suggestion) => {
+    const analyzer = new MeCabAnalyzer();
+    const diagnostic = diagnose(text, true, await analyzer.analyze(text));
+    expect(diagnostic).toHaveLength(1);
+    const [{ range, suggestions }] = diagnostic;
+    expect(text.slice(range.start.character, range.end.character)).toBe(word);
+    expect(suggestions).toContain(suggestion);
+    if (word === 'ようかん') expect(suggestions).toContain('ぼたもち');
+  });
+
+  it.each([
+    'ことわざ「能あるタカはつめをかくす」を学んだ。',
+    '鳥の観察会では、鷹匠が能ある鷹は羽を隠すと説明した。',
+    '能ある鷲は翼を隠すと言っていた。',
+    '何度も注意して馬の耳に耳栓を入れた。',
+    '鬼の絵を見せ、まさに鬼に金棒だと笑った。',
+    '先月の作業では、水の量を測った。',
+    '漁港で、海老で鯛を釣った。',
+    '以前、苦労して水の流れを撮影した。',
+    'まさに花より男子という漫画を読んでいた。',
+    '山の天気は変わりやすい。翌朝の空は雲に覆われた。',
+    '眼科で何度説得しても医師は聞き入れなかった。馬の耳に光だ。',
+    '消防では、火に水を注いで炎を消す手順を学んだ。',
+    '風が吹けば  雑貨屋がもうかる。',
+    '二兎を追う者は三兎を\nも得ず。',
+  ])('%s の正用・字義用法・固定部の不足を保護する', text => {
+    expect(diagnose(text)).toEqual([]);
+  });
+
+  it('引用の慣用句は設定に従い、前後の括弧へ意味の手掛かりを広げない', () => {
+    const text = '「豚の耳に念仏」ということわざ。\r\n「鬼に金槌」「ことわざ」';
+    expect(diagnose(text).map(d => d.suggestions)).toEqual([['馬']]);
+    expect(diagnose(text, false)).toEqual([]);
   });
 });

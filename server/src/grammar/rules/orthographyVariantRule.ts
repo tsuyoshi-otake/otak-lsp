@@ -6,7 +6,7 @@
  * 要件: 13.1, 13.2, 13.3
  */
 
-import { Token } from '../../../../shared/src/types';
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { isFormalTimeToken, isShitagatteConjunction, preserveKanji } from './kanjiUsage';
 import { isOyosoAdverb } from './kanjiOpeningRule';
 import { checkContextualKanaVariants } from './contextualKanaVariants';
@@ -279,6 +279,7 @@ export class OrthographyVariantRule implements AdvancedGrammarRule {
           end: { line: 0, character: item.index + item.variant.length }
         },
         message: `表記「${item.variant}」は「${item.recommended}」に統一することが推奨されます。`,
+        severity: DiagnosticSeverity.Information,
         code: 'orthography-variant',
         ruleName: this.name,
         suggestions: [`「${item.recommended}」に変更する`]

@@ -117,6 +117,12 @@ exports.run = async () => {
       assert(!first.some(d => d.code === code), code);
     }
 
+    // 本文の2件をまとめて提案し、コード中の同じ表現を含めないこと。
+    const firstRange = first.find(d => d.code === 'double-particle' && d.range.start.line === 6).range;
+    const proposals = await vscode.commands.executeCommand('vscode.executeCodeActionProvider', doc.uri, firstRange);
+    assert(proposals.some(a => a.title.startsWith('修正をプレビュー')));
+    assert(proposals.some(a => a.title.startsWith('同じ修正を一括プレビュー（2件）')));
+
     // 一文字だけをエディターで削除し、保存や手動再解析を待たず診断が消えること。
     editor.selection = new vscode.Selection(6, prefix.length, 6, prefix.length + 1);
     await vscode.commands.executeCommand('deleteLeft');
@@ -136,7 +142,16 @@ exports.run = async () => {
     const control = doc.lineCount - 1;
     assert.equal(doc.lineAt(control).text, markdown[8]);
     await vscode.commands.executeCommand('otakLsp.analyzeCurrentFile');
-    await waitForDiagnostics(doc, [[control, 1, 'はは']]);
+    const remaining = await waitForDiagnostics(doc, [[control, 1, 'はは']]);
+    const lastRange = remaining.find(d => d.code === 'double-particle' && d.range.start.line === control).range;
+    const lastActions = await vscode.commands.executeCommand('vscode.executeCodeActionProvider', doc.uri, lastRange);
+    assert(!lastActions.some(a => a.title.startsWith('同じ修正を一括プレビュー')));
+    const quickFix = lastActions.find(a => a.title.startsWith('修正を適用'));
+    assert(quickFix?.edit);
+    assert(await vscode.workspace.applyEdit(quickFix.edit));
+    assert.equal(doc.lineAt(control).text, '私は出発した。');
+    assert(doc.getText().includes('例は私はは学生です。'));
+    assert(await doc.save());
     report.plaintext = await editLongDocument('sample.txt', 'report.txt', '参加者には、',
       '😀私はは写真が見れます。明日も来れます。。', '😀私は写真が見られます。明日も来られます。');
     report.markdown = await editLongDocument('sample.md', 'guide.md', '## 説明文の編集',

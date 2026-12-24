@@ -27,6 +27,7 @@ import { Logger } from '../utils/logger';
 import { isNotEmptyObject } from '../utils/arrayUtils';
 import { DEFAULT_MAX_CONCURRENT_ANALYSES } from '../utils/concurrencyLimiter';
 import { getSetting } from '../utils/configValue';
+import { getDocumentPreset } from '../../../shared/src/proofreadingPresets';
 
 /**
  * 設定変更コールバック型
@@ -266,6 +267,20 @@ export function createConfigManager(
   function applyAdvancedConfigFromSettings(settings: unknown): void {
     const current = advancedRulesManager.getConfig();
     const patch: Partial<AdvancedRulesConfig> = {};
+
+    // 校正カテゴリ外の項目は差分更新なので、用途を切り替えるときは前の用途で
+    // 変更した項目だけ戻す。この後で受け取る高度設定・公文書設定の明示値を優先する。
+    const proofreading = getSetting(settings, 'proofreading');
+    if (proofreading && typeof proofreading === 'object') {
+      const previous = getDocumentPreset(proofreadingRulesManager.getConfig().preset);
+      const selected = getDocumentPreset(getSetting(proofreading, 'preset'));
+      if (previous && previous !== selected) {
+        for (const key of Object.keys({ ...previous.advanced, ...previous.official })) {
+          Object.assign(patch, { [key]: DEFAULT_ADVANCED_RULES_CONFIG[key as keyof AdvancedRulesConfig] });
+        }
+      }
+      if (selected) Object.assign(patch, selected.advanced, selected.official);
+    }
 
     for (const [key, currentValue] of Object.entries(current)) {
       const incoming = getSetting(settings, `advanced.${key}`);

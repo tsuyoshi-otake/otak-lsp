@@ -3,7 +3,7 @@
  * 曖昧な表現を検出する
  */
 
-import { Token } from '../../../../shared/src/types';
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -65,6 +65,7 @@ export class AmbiguousTermRule implements AdvancedGrammarRule {
             end: { line: 0, character: match.index + match[0].length }
           },
           message: `曖昧な表現「${match[0]}」が使用されています。${guidance}`,
+          severity: DiagnosticSeverity.Hint,
           code: 'ambiguous-term',
           ruleName: this.name,
           suggestions

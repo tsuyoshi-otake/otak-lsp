@@ -163,12 +163,99 @@ export const HOMOPHONE_CATEGORIES = {
   usageBilling: /課金|料金|契約|定額|従量制|プラン|ガス代|電気代|使用量|通信量/u,
   railwayPremises: /駅|停留所|ターミナル|駅舎|車両基地/u,
   stationOperations: /忘れ物|落とし物|落とし主|落ちて|拾[いうっわえ]|遺失物|届け物|改札|ホーム|乗換|乗り換え|駅員|案内|通路|放送|売店|発券|切符|巡回|清掃|工事|歩[いかきく]|移動|待ち合|券売機/u,
+  household: /一家|世帯|家族|暮らし|家計|育児|子育て|家事|家電|電気製品|主婦|共働き/u,
+  householdWaste: /^(?:から|で)(?:出[たる]|排出され[たる]|生じ[たる]|発生(?:した|する))[^、，]{0,8}(?:ごみ|ゴミ|生ごみ|野菜くず|廃油|廃棄物|排水)/u,
+  homeCompound: /菜園|教師|訪問|料理|用品|教育|環境|学習|ごみ|ゴミ|裁判所|科(?:室|の授業)/u,
+  process: /形成|発達|進化|成長|製造|生産|調理|解体|処理|分解|焼却|発酵|熟成|加工|変化|制作|審議|選考|準備|検討|交渉|合意形成|意思決定|成立|解決|復旧|普及|発生/u,
+  processBoundary: /から|で/u,
+  development: /追[いうっ]|記録|観察|追跡|分析|たど|辿|図示|説明|示[すし]|調べ|検証/u,
+  educationalStage: /博士|修士|大学院|学士|専門|高等|教職|通信制|全日制|定時制|養成|初等教育|中等教育/u,
+  academicAction: /修了|履修|卒業|在籍|進学|入学|進[みむん]|学[ばびぶん]|終え/u,
+  interest: /寄せ|持[たちつっ]|示[さしす]|引[いかきく]|集め|抱[いかきく]|高め|喚起|深め|惹[いかきく]|向け/u,
+  curryFavor: /買[いうっわ]|得[たてる]/u,
+  impression: /述べ|語[っらりる]|聞[いかきく]|書[いかきく]|伝え|寄せ|送[っらりる]|尋ね|求め|話[さしす]|教え|共有|交換|発表/u,
+  impressionTopic: /読書|読後|鑑賞|観劇|試食|体験|見学|上映会|作品|映画|小説|授業|研修|講座|イベント|旅行|試合|公演|参加者|利用者|観客|視聴者|読者/u,
+  longRace: /マラソン|駅伝|ハーフ|長距離走|競走|レース|全区間|全コース|トライアスロン|完走者/u,
+  cheers: /上げ|あげ|送[っらりる]|浴び|呼[ばびぶん]|聞[いかきく]|受け/u,
+  cheeringCrowd: /客席|観客|観衆|会場|スタンド|応援団|ファン|沿道|歓喜|ゴール|決勝|逆転|優勝/u,
+  cheeringSound: /響[いかきく]|沸[いかきく]|湧[いかきく]|上が|あが|起[きこ]|聞こえ|鳴り響|飛[ばびぶん]/u,
+  celebration: /祝[いうっわ]|記念|待[たちつっ]|楽しみ/u,
+  disease: /ウイルス|細菌|病原体|感染症|インフルエンザ|風邪|結核|麻疹|肺炎|コロナ|病気/u,
+  contagion: /経路|拡大|予防|防止|対策|リスク|者数|症|力|源|率/u,
+  sportsMatch: /試合|決勝戦|準決勝|開幕戦|決勝|野球|サッカー|ラグビー|バスケットボール|バレー|大相撲|競技|レース|大会/u,
+  payment: /代金|料金|利用料|購入費|取引代金|代価|代金引換|買い物|会計|支払[い額]?|残金|残額/u,
+  paymentMethod: /カード|現金|振込|電子マネー|コード|スマホ|キャッシュレス|クレジット|口座|決済端末|モバイル|オンライン/u,
+  approval: /稟議書|りん議書|起案書|決裁書|申請書|議案|予算案|人事案|企画案|企画書|稟議|承認案/u,
+  // 「決済を受ける」「決済を待つ」「決済を取り消す」は代金支払いでも使う。
+  authorize: /仰[いがぎぐ]|得[たてる]|下[さしす]|経[たてる]/u,
+  manager: /上司|上長|責任者|社長|所長|部長|課長|取締役|本部長|理事長|局長|首長|長官|役員/u,
+  effect: /発揮|もたら[さしす]|実感|高め|生[じみむん]|検証|期待|発生|実証|測定|得[たてる]/u,
+  effectSource: /対策|治療|薬|投薬|運動|訓練|施策|広告|宣伝|投資|節約|学習|予防|導入|改善|実験|節電/u,
+  coinMachine: /券売機|自動販売機|自販機|精算機|貯金箱|両替機|さい銭箱|賽銭箱|投入口|財布|小銭入れ|金額|円玉|お釣り/u,
+  cashHandling: /投入|入れ|落と|数え|両替|取り出|投げ入れ|集め|拾[いうっわ]/u,
+  singing: /歌[いうっわ]|斉唱|合唱|演奏|口ずさ|奏で/u,
+  informationChannel: /ウェブサイト|公式サイト|ホームページ|インターネット|ネット上|オンライン|動画サイト|ＳＮＳ|SNS|特設サイト|特設ページ|美術館|博物館|劇場|映画館/u,
+  mediaContent: /映像|映画|作品|記事|動画|写真|資料|報告書|計画|データ|画像|調査結果|議事録|情報|ソースコード|統計|論文|記録|予告編/u,
+  atSea: /船舶|航路|航海士|船長|乗組員|船員|船旅|海域|海上|太平洋|大西洋|船出|出航|入港|寄港/u,
+  journey: /続け|終え|再開|開始|断念|経[たてる]|行[いうっわ]|振り返/u,
+  clothes: /衣服|衣類|衣装|洋服|普段着|下着|シャツ|靴下|くつ下|タオル|シーツ|洗濯物|制服|カーテン|毛布|寝具|作業着/u,
+  laundry: /汚れ|泥|汗|濡れ|ぬれ|洗剤|柔軟剤|漂白剤|洗濯機|洗濯物|干[しす]|すす[いぐ]/u,
+  options: /方法|選択肢|経路|講座|科目|項目|言語|コース|プラン|手段|ファイル|方式|メニュー|進路|候補|回答|選手|機能|サイズ|形式|日付|範囲|色|ボタン/u,
+  askForReply: /質問|問い合わせ|問合せ|照会|アンケート|調査票|要望|苦情|確認事項|依頼|質問状|質問票|質疑/u,
+  exam: /試験|入試|テスト|問題集|練習問題|問題用紙|答案|模試|受験|採点|配点|数学|算数|正解/u,
+  examSheet: /欄|用紙|例|時間|者|速報|番号/u,
+  frozenFood: /冷凍食品|冷凍(?:の|した)?(?:肉|魚|野菜|米飯|ご飯|パン|ごはん|生地|餃子|うどん)|凍った(?:肉|魚|パン|食材)|凍結試料|氷漬けの食材/u,
+  civilRights: /人権|権利|言論の自由|表現の自由|信教の自由|自由権|生存権|選挙権|基本的人権|平等|機会均等|最低限度の生活/u,
+  quality: /品質|性能|動作|動作環境|精度|正確性|耐久性|信頼性|真正性|身元|返金|本物であること/u,
+  collect: /情報|資料|データ|標本|切手|証拠|意見|事例|ごみ|ゴミ|資源物|廃棄物|サンプル|統計|アンケート|空き缶/u,
+  confusion: /混乱|事態|紛争|騒ぎ|騒動|混乱状態|トラブル|収拾不能|混迷/u,
+  retrieveControl: /つか|つい|つけ|付[いかけ]/u,
+  ventilate: /室内|車内|空気|部屋|教室|会議室|浴室|台所|居室|寝室|病室|厨房|作業場|地下室|体育館/u,
+  alert: /注意|関心|危機感|警戒心|興味|購買意欲|需要|意欲|好奇心|記憶/u,
+  habit: /生活|食|読書|運動|睡眠|飲酒|喫煙|学習|早起き|就寝|食事|歯磨き|歯みがき/u,
+  habitAction: /身に(?:付|つ)け|変え|改め|見直|改善|続け|やめ|維持|付け|つけ|絶[ちつ]|断[ちつ]/u,
+  systemMethod: /体制|制度|仕組み|手順|手法|方法|技術|地位|方針|システム|基盤|信頼関係|ブランド|関係性|理論/u,
+  odds: /当選|成功|発生|出現|降水|降雨|命中|生存|合格|当たり|故障|勝利|死亡|再発|遭遇|感染|落雷/u,
+  probability: /計算|求め|推定|算出|予測|見積|調べ|上げ|下げ|高め|減ら|低く/u,
+  opportunity: /逃[さしす]|逸[しす]|創出|うかが|窺[いうっわ]/u,
+  machinery: /故障|点検|整備|分解|修理|稼働|操作|運転|停止|作動|据え付け|設置|組み立て/u,
+  aircraft: /航空機|飛行機|ヘリコプター|旅客機|ドローン|機首|主翼|胴体|着陸|離陸|墜落|操縦士|パイロット/u,
+  expectations: /裏切|抱[いかきく]|寄せ|背負|集め|担[いうっわ]|込め|上回|超え|膨らま/u,
+  fulfill: /応え|沿[いえっう]|添[いえっう]/u,
+  bodyMatter: /液体|固体|気化|蒸発|凝縮|水蒸気|酸素|窒素|二酸化炭素|水素|圧力|体積|分子/u,
+  gasAction: /圧縮|冷却|加熱|膨張|集め|閉じ込め|発生|充填|注入/u,
+  forms: /申請|応募|申込|申し込み|記入|提出|印刷|投票|解答|回答|注文|届出|調査|専用|原稿|コピー|Ａ４|A4|所定/u,
+  paperAction: /記入|書[いかきく]|印刷|記載|氏名|必要事項|住所|名前|署名|押印|日付|番号|回答/u,
+  summary: /論文|報告|会議|発表|講演|研究|議論|答弁|意見|説明|発言|提案|主張/u,
+  summarize: /まとめ|纏め|述べ|紹介|伝え|要約|説明|把握|記[しす]|整理/u,
+  adoptive: /迎え|迎[いえ]|縁組|入[りるっ]/u,
+  talent: /応募者|候補者|受賞者|参加者|出場者|入賞者|採用者|作品|代表選手|メンバー|選手|入選者/u,
+  study: /法学|経済学|文学|史学|教育学|語学|言語学|化学|哲学|心理学|工学|物理学|生物学|数学|社会学|音楽|建築|医学|美術|情報科学|考古学|日本史|世界史|芸術/u,
+  bookContent: /小説|雑誌|教科書|辞書|書籍|参考書|マニュアル|手引書|冊子|原稿|文章|目次|本文|原案|文言|記述|版|規程集|解説書/u,
+  workplace: /部署|営業所|事業所|勤務地|本社|支店|支社|支所|部門|海外拠点|課|研究所|出向先|支局|本部/u,
+  personnel: /人事|辞令|転勤|転任|昇進|配属|配置換え|転属|定期人事/u,
+  appointment: /配置|任命|検討|伝え|命じ|発令|打診|希望|通達|通知/u,
+  duration: /日間|か月|年間|期限|開始日|終了日|締め切り|延長|短縮|満了/u,
+  question: /試験問題|練習問題|問題集|出題|クイズ|数学の問題|計算問題|入試問題/u,
+  foodHeat: /電子レンジ|冷蔵庫|室温|流水|自然解凍|調理|常温|加熱/u,
+  frozen: /冷凍|凍結|凍った|冷蔵|凍らせ/u,
+  documentRelease: /一般|無料|先行|限定|全世界|初|一斉|期間限定/u,
+  constraint: /拘束|束縛|苦痛|重圧|不安|緊張|恐怖|悩み|苦しみ|ストレス|抑圧|支配|奴隷|監禁/u,
+  freeUse: /一般|無料|特別|一時|全面|地域住民に|市民に/u,
+  openSpace: /校庭|体育館|運動場|公園|屋上|広場|敷地|施設|駐車場|会議室|庭園|教室|プール|図書室|会場|窓|扉|門|通路|道路/u,
+  homecoming: /実家|故郷|ふるさと|郷里|地元|田舎|生家/u,
+  homecomingSeason: /正月|年末年始|お盆|連休|夏休み|冬休み|春休み|休暇|里帰り|久しぶり/u,
+  restriction: /交通|通行|立ち入り|立入|入場|速度|営業|騒音|排出|輸出|輸入|入国|出国|移動|駐車|使用|開発/u,
+  tightening: /強化|緩和|撤廃|解除|設け|廃止|実施|見直し/u,
+  period: /募集|受付|申請|実施|開催|契約|保存|有効|試用|研修|滞在|検査|運用|展示|返済|試験|対象|工事|申込|公開|応募/u,
+  organization: /研究|金融|行政|医療|交通|報道|教育|捜査|公的|専門|関係|第三者|国際|実施|監督|公的研究/u,
+  agencyTask: /勤[めま]|務[めま]|委託|相談|問い合わせ|通報|依頼|報告|受診|派遣|連携|協力|検査|捜査/u,
 };
 
 export type HomophoneCategory = keyof typeof HOMOPHONE_CATEGORIES;
 export type HomophoneRole = 'near' | 'left' | 'right' | 'object' | 'subject' | 'goal' | 'comparison' | 'medium' | 'modifier' |
   'prefix' | 'suffix' | 'lastObject' | 'afterCase' | 'afterCaseObject' | 'afterCasePredicate' | 'afterCaseGoal' |
-  'afterCaseGoalPredicate' | 'afterState';
+  'afterCaseGoalPredicate' | 'afterState' | 'lastGoal' | 'lastSource';
 export type HomophoneCue = readonly [HomophoneRole, HomophoneCategory];
 export type HomophoneForm = 'action' | 'nominal' | 'object' | 'subject' | 'goal' | 'meansOrPlace' |
   'compound' | 'state' | 'proposition' | 'measure' | 'adverb' | 'inflected';
@@ -569,5 +656,205 @@ export const HOMOPHONE_SEMANTIC_GROUPS: readonly HomophoneGroup[] = [
     { word: '校内', meaning: '学校の建物や敷地の内側を表す意味' },
     { word: '口内', meaning: '口の内側を指す意味' },
     { word: '坑内', meaning: '坑道や鉱山の内部を表す意味' },
+  ] },
+  { reading: 'カテイ', senses: [
+    {
+      word: '家庭', meaning: '家族が生活する場を指す意味', frames: [
+        { form: 'compound', needs: [['suffix', 'homeCompound']] },
+        { form: 'nominal', needs: [['right', 'householdWaste']] },
+      ], uncertain: true,
+    },
+    {
+      word: '過程', meaning: '物事が進み、結果に至るまでの道筋を指す意味', frames: [
+        { form: 'object', needs: [['modifier', 'process'], ['afterCase', 'development']] },
+        { form: 'object', needs: [['prefix', 'process'], ['afterCase', 'development']] },
+        { form: 'nominal', needs: [['prefix', 'process'], ['suffix', 'processBoundary']] },
+        { form: 'nominal', needs: [['modifier', 'process'], ['suffix', 'processBoundary']] },
+      ], counterevidence: [['near', 'household']], uncertain: true,
+    },
+    sense('課程', '学校などで定められた学習のまとまりを指す意味', 'nominal',
+      [['prefix', 'educationalStage'], ['afterCase', 'academicAction']]),
+    { word: '仮定', meaning: '事実かどうかを問わず仮に前提を置く意味' },
+  ] },
+  { reading: 'カンシン', senses: [
+    sense('関心', 'ある物事への興味や注意を指す意味', 'object', [['afterCase', 'interest']]),
+    sense('歓心', '人に喜ばれ、気に入られる意味', 'object', [['afterCase', 'curryFavor']], { uncertain: true }),
+    { word: '感心', meaning: '物事のすばらしさに心を動かされる意味' },
+  ] },
+  { reading: 'カンソウ', senses: [
+    sense('感想', '何かを見聞きしたときの思いを指す意味', 'object',
+      [['near', 'impressionTopic'], ['afterCase', 'impression']]),
+    sense('完走', '定められた道のりを最後まで走る意味', 'action', [['lastObject', 'longRace']]),
+    { word: '乾燥', meaning: '水分を失うことや乾かす意味' },
+    { word: '間奏', meaning: '歌と歌の間の演奏を指す意味' },
+  ] },
+  { reading: 'カンセイ', senses: [
+    {
+      word: '歓声', meaning: '喜んで上げる声を指す意味', frames: [
+        { form: 'object', needs: [['near', 'cheeringCrowd'], ['afterCase', 'cheers']] },
+        { form: 'subject', needs: [['near', 'cheeringCrowd'], ['afterCase', 'cheeringSound']] },
+      ],
+    },
+    sense('完成', '物事が仕上がる意味', 'object', [['afterCase', 'celebration']]),
+    { word: '感性', meaning: '物事を感じ取る能力を指す意味' },
+    { word: '慣性', meaning: '運動の状態を維持する性質を指す意味' },
+    { word: '管制', meaning: '系統的に指揮や制御をする意味' },
+  ] },
+  { reading: 'カンセン', senses: [
+    {
+      word: '感染', meaning: '病原体が体内に入る意味', frames: [
+        { form: 'action', needs: [['lastGoal', 'disease']] },
+        { form: 'compound', needs: [['near', 'disease'], ['suffix', 'contagion']] },
+      ],
+    },
+    sense('観戦', '試合や競技を見て楽しむ意味', 'action', [['lastObject', 'sportsMatch']]),
+    { word: '幹線', meaning: '主要な交通や通信の経路を指す意味' },
+  ] },
+  { reading: 'ケッサイ', senses: [
+    {
+      word: '決済', meaning: '代金などを支払って取引を終える意味', frames: [
+        { form: 'action', needs: [['object', 'payment'], ['medium', 'paymentMethod']] },
+        { form: 'action', needs: [['lastObject', 'payment']] },
+        { form: 'nominal', needs: [['prefix', 'paymentMethod']] },
+      ],
+    },
+    {
+      word: '決裁', meaning: '権限を持つ人が案の可否を決める意味', frames: [
+        { form: 'action', needs: [['lastObject', 'approval']] },
+        { form: 'object', needs: [['modifier', 'manager'], ['afterCase', 'authorize']] },
+      ],
+    },
+  ] },
+  { reading: 'コウカ', senses: [
+    sense('効果', '働き掛けによって得られる結果を指す意味', 'object',
+      [['near', 'effectSource'], ['afterCase', 'effect']]),
+    sense('硬貨', '金属で作られた貨幣を指す意味', 'object', [['near', 'coinMachine'], ['afterCase', 'cashHandling']]),
+    sense('校歌', '学校を象徴する歌を指す意味', 'object', [['near', 'school'], ['afterCase', 'singing']]),
+    { word: '高価', meaning: '値段が高いという意味' },
+    { word: '降下', meaning: '下に降りる意味' },
+  ] },
+  { reading: 'コウカイ', senses: [
+    {
+      word: '公開', meaning: '資料や作品を広く人に見せる意味', frames: [
+        { form: 'action', needs: [['object', 'mediaContent'], ['medium', 'informationChannel']] },
+        { form: 'action', needs: [['object', 'mediaContent'], ['prefix', 'documentRelease']] },
+      ], uncertain: true,
+    },
+    sense('航海', '船で海を渡る意味', 'object', [['near', 'atSea'], ['afterCase', 'journey']]),
+    { word: '後悔', meaning: '過去の行いを悔やむ意味' },
+  ] },
+  { reading: 'センタク', senses: [
+    sense('洗濯', '衣類などを洗う意味', 'action', [['lastObject', 'clothes'], ['near', 'laundry']], { uncertain: true }),
+    sense('選択', '複数のものから選び出す意味', 'action', [['lastObject', 'options']]),
+  ] },
+  { reading: 'カイトウ', senses: [
+    sense('回答', '質問や照会に返事をする意味', 'action', [['lastGoal', 'askForReply']]),
+    {
+      word: '解答', meaning: '問題を解き、答えを示す意味', frames: [
+        { form: 'action', needs: [['lastGoal', 'question']] },
+        { form: 'compound', needs: [['near', 'exam'], ['suffix', 'examSheet']] },
+      ], uncertain: true,
+    },
+    {
+      word: '解凍', meaning: '凍っている食品などを元の状態に戻す意味', frames: [
+        { form: 'action', needs: [['lastObject', 'frozenFood']] },
+        { form: 'action', needs: [['left', 'frozen'], ['medium', 'foodHeat']] },
+      ],
+    },
+  ] },
+  { reading: 'ホショウ', senses: [
+    sense('保障', '権利や自由を守る意味', 'action', [['lastObject', 'civilRights']]),
+    sense('保証', '品質や身元などを確かだと請け合う意味', 'action', [['lastObject', 'quality']]),
+    { word: '補償', meaning: '生じた損害を埋め合わせる意味' },
+  ] },
+  { reading: 'シュウシュウ', senses: [
+    sense('収集', '情報や物を集める意味', 'action', [['lastObject', 'collect']]),
+    {
+      word: '収拾', meaning: '混乱した状態を落ち着かせる意味', frames: [
+        { form: 'action', needs: [['lastObject', 'confusion']] },
+        { form: 'subject', needs: [['near', 'confusion'], ['afterCase', 'retrieveControl']] },
+      ],
+    },
+  ] },
+  { reading: 'カンキ', senses: [
+    sense('換気', '閉じた空間の空気を入れ替える意味', 'action', [['lastObject', 'ventilate']]),
+    sense('喚起', '意識や感情を呼び起こす意味', 'action', [['lastObject', 'alert']]),
+    { word: '歓喜', meaning: '心から喜ぶ意味' },
+    { word: '寒気', meaning: '冷たい空気を指す意味' },
+  ] },
+  { reading: 'シュウカン', senses: [
+    sense('習慣', '日頃から繰り返す行いを指す意味', 'object', [['prefix', 'habit'], ['afterCase', 'habitAction']]),
+    { word: '週間', meaning: '週を単位とした期間を指す意味' },
+    { word: '週刊', meaning: '毎週発行する意味' },
+  ] },
+  { reading: 'カクリツ', senses: [
+    sense('確立', '物事の仕組みや基盤を確かなものにする意味', 'action', [['lastObject', 'systemMethod']]),
+    {
+      word: '確率', meaning: 'ある出来事が起きる可能性を数値で表す意味', frames: [
+        { form: 'object', needs: [['prefix', 'odds'], ['afterCase', 'probability']] },
+        { form: 'object', needs: [['modifier', 'odds'], ['afterCase', 'probability']] },
+      ],
+    },
+  ] },
+  { reading: 'キカイ', senses: [
+    sense('機会', '行動するのに適した時やきっかけを指す意味', 'object', [['afterCase', 'opportunity']], { uncertain: true }),
+    sense('機械', '部品を組み合わせた装置を指す意味', 'object', [['afterCase', 'machinery']], { uncertain: true }),
+  ] },
+  { reading: 'キタイ', senses: [
+    {
+      word: '期待', meaning: '望ましい結果を心待ちにする気持ちを指す意味', frames: [
+        { form: 'object', needs: [['afterCase', 'expectations']] },
+        { form: 'goal', needs: [['afterCase', 'fulfill']] },
+      ],
+    },
+    sense('機体', '航空機の本体を指す意味', 'object', [['near', 'aircraft'], ['afterCase', 'machinery']]),
+    sense('気体', '一定の体積や形を持たない物質の状態を指す意味', 'object',
+      [['near', 'bodyMatter'], ['afterCase', 'gasAction']]),
+  ] },
+  { reading: 'ヨウシ', senses: [
+    sense('用紙', '記入や印刷などに使う紙を指す意味', 'goal', [['prefix', 'forms'], ['afterCase', 'paperAction']]),
+    sense('要旨', '話や文章の要点を指す意味', 'object', [['modifier', 'summary'], ['afterCase', 'summarize']]),
+    sense('養子', '縁組で子となる人を指す意味', 'goal', [['afterCase', 'adoptive']]),
+    { word: '容姿', meaning: '人の顔つきや姿を指す意味' },
+  ] },
+  { reading: 'センコウ', senses: [
+    sense('選考', '審査をして人や作品を選ぶ意味', 'action', [['lastObject', 'talent']]),
+    sense('専攻', '特定の学問分野を専門に学ぶ意味', 'action', [['lastObject', 'study']]),
+    { word: '先行', meaning: '他より先に進む意味' },
+    { word: '線香', meaning: '火をつけて香りを楽しむ細長い香を指す意味' },
+  ] },
+  { reading: 'カイテイ', senses: [
+    sense('改訂', '書物や文書の内容を改める意味', 'action', [['lastObject', 'bookContent']], { uncertain: true }),
+    { word: '改定', meaning: '従来の取り決めを改める意味' },
+    { word: '海底', meaning: '海の底を指す意味' },
+  ] },
+  { reading: 'イドウ', senses: [
+    {
+      word: '異動', meaning: '職務や配属が変わる意味', uncertain: true, frames: [
+        { form: 'object', needs: [['prefix', 'personnel'], ['afterCase', 'appointment']] },
+        { form: 'action', needs: [['lastGoal', 'workplace'], ['left', 'personnel']] },
+      ],
+    },
+    { word: '移動', meaning: '場所を移る意味' },
+  ] },
+  { reading: 'キカン', senses: [
+    sense('期間', '始まりから終わりまでの時間を指す意味', 'object',
+      [['prefix', 'period'], ['afterCase', 'duration']]),
+    sense('機関', 'ある目的を持って活動する組織を指す意味', 'goal',
+      [['prefix', 'organization'], ['afterCase', 'agencyTask']]),
+    { word: '器官', meaning: '生物の体の中で機能を担う部分を指す意味' },
+    { word: '帰還', meaning: '元の場所へ帰る意味' },
+  ] },
+  { reading: 'カイホウ', senses: [
+    sense('解放', '束縛や苦しみから自由になる意味', 'action', [['lastSource', 'constraint']]),
+    sense('開放', '場所を一般の利用に供する意味', 'action', [['object', 'openSpace'], ['prefix', 'freeUse']]),
+    { word: '会報', meaning: '会の活動や連絡を伝える刊行物を指す意味' },
+    { word: '介抱', meaning: '病人などの世話をする意味' },
+  ] },
+  { reading: 'キセイ', senses: [
+    sense('帰省', '故郷に帰る意味', 'action', [['lastGoal', 'homecoming'], ['near', 'homecomingSeason']]),
+    sense('規制', '行動を定めた範囲に制限する意味', 'object', [['prefix', 'restriction'], ['afterCase', 'tightening']]),
+    { word: '寄生', meaning: 'ほかの生物に依存して生きる意味' },
+    { word: '既製', meaning: '既に製造されている意味' },
   ] },
 ];

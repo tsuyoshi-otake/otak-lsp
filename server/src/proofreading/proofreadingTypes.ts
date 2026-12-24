@@ -3,6 +3,8 @@
  * Feature: proofreading-settings-compat
  */
 
+import type { DocumentPreset } from '../../../shared/src/proofreadingPresets';
+
 export interface TypoCheckConfig {
   enable: boolean;
   wordUsage: boolean;
@@ -150,7 +152,7 @@ export interface DictionarySettings {
   rule: string[];
 }
 
-export type ProofreadingPreset = 'video-default' | 'custom';
+export type ProofreadingPreset = 'video-default' | 'custom' | DocumentPreset;
 
 export type MergeMode = 'override' | 'merge';
 

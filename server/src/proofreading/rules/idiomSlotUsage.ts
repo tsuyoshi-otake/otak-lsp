@@ -1,4 +1,5 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { PROVERBS } from './idiomProverbs';
 import { escapeRegex, ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
 interface SlotConditions {
@@ -16,6 +17,9 @@ interface SlotEntry extends SlotConditions {
   preferred: string;
   replacement: string;
   meaning: string;
+  // 語頭から照合するときだけ、直前の語や助詞を含めた別解を捨てる。
+  initial?: boolean;
+  fixedWord?: readonly string[];
 }
 
 const HAN = '[\\p{Script=Han}々]';
@@ -26,7 +30,7 @@ const SLOT = '[\\p{Script=Han}々ぁ-ゖァ-ヺー0-9０-９]{1,8}?';
 const NOUN = '(?:' + HAN + '{1,5}|' + KANA + '{2,7}|' + HAN + '{1,4}' + KANA + '{1,4})';
 const PHRASE_NOUN = '(?:' + NOUN + '|' + HAN + '{0,3}' + KANA + '{1,4}' + HAN + '{1,4}'
   + KANA + '{0,3}|[0-9０-９]{1,4}' + HAN + '{1,3})';
-const PHRASE_START = /(?<=^|[\s、，。！？!?「『（(]|は|が|も|に|を|と|て|で)/;
+const PHRASE_START = /(?<=^|[\s、，。！？!?「『（(：:]|は|が|も|に|を|と|て|で|から|なら|まるで|まさしく|いわゆる|これぞ|まさに)/;
 const END = /(?:[、，。！？!?」』）)]|$|だ|です|で(?:あ|し|[、，。]|$)|と(?:は|思|感じ|知|言|いう|考|信|して)|のよう|みたい)/;
 // 句末に名詞を取る形では、格助詞・連体修飾・述語の始まりを置換の後に残す。
 const PARTICLE_CONTINUATION = new RegExp('[のをがはへもやにでと](?=' + WORD + ')', 'u');
@@ -36,7 +40,11 @@ const NOMINAL_END = new RegExp(
   '(?:' + [END, PARTICLE_CONTINUATION, NOMINAL_CONTINUATION, VERBALIZING_ATTACHMENT]
     .map(pattern => pattern.source).join('|') + ')', 'u',
 );
+// 単独でも使われる名詞を片方しか確定できないときは「水の量を」など普通の連体修飾を除く。
+const SAYING_END = new RegExp('(?:' + END.source + '|にな|と[呼表例教笑励戒諭]|に終わ|に帰|同然|そのもの)', 'u');
 const AMBIGUOUS_SHORT_FRAGMENT = /^[ぁ-ゖ][のをがはへもやにでと][ぁ-ゖァ-ヺー]/u;
+const CLAUSE_IN_NOUN = /を|[\p{Script=Han}ァ-ヺー][はがもにとでての][\p{Script=Han}ァ-ヺー]/u;
+const LEADING_PARTICLE = /[はがもにをとでて][\p{Script=Han}ァ-ヺー]|^(?:まさに|まるで|まさしく|いわゆる|これぞ|ても|でも)/u;
 // 命令の引用は「と提案を引っ込めた」など、発話を表す述語以外にも接続する。
 const COMMAND_END = new RegExp('(?:' + END.source + '|と)');
 
@@ -83,15 +91,24 @@ function phraseSlots(
     }
     const [replacement, ...accepted] = part.forms;
     // 句末は「お湯だ」の「だ」などを候補に巻き込まないよう、最短の語境界を先に試す。
-    const surface = parts[index + 1] === NOMINAL_END ? SLOT : PHRASE_NOUN;
-    return [slot(
+    const surface = parts[index + 1] === NOMINAL_END || parts[index + 1] === SAYING_END ? SLOT : PHRASE_NOUN;
+    const entry = slot(
       new RegExp(sources.slice(0, index).join('')),
       replacement,
       new RegExp(sources.slice(index + 1).join('')),
       preferred,
       meaning,
       { ...conditions, accepted, surface: part.surface ?? surface, lexical: part.lexical },
-    )];
+    );
+    // 別の語の全表記を索引に登録する。活用や長さの異なる表記でも必須の語が一致すればよい。
+    const fixed = parts.find((word, i): word is CanonicalWord => i !== index && !(word instanceof RegExp));
+    entry.fixedWord = fixed?.forms;
+    if (index === 1 && parts[0] === PHRASE_START) {
+      // 「作業が湯の泡」の最初の解「作業が湯」が品詞検査で落ちても「湯」を調べられるようにする。
+      entry.initial = true;
+      entry.pattern = new RegExp('(?=' + entry.pattern.source + ')', 'gmu');
+    }
+    return [entry];
   });
 }
 
@@ -169,13 +186,13 @@ const ANIMAL_SURFACE = /(?:犬|いぬ|イヌ|猿|さる|サル|熊|くま|クマ
 const ENTRIES: readonly SlotEntry[] = [
   ...phraseSlots('月とすっぽん', '比べものにならないほど差がある', [
     PHRASE_START, phraseWord(['月', 'つき']), /と/,
-    phraseWord(['すっぽん', 'スッポン', '鼈']), NOMINAL_END,
+    phraseWord(['すっぽん', 'スッポン', '鼈']), SAYING_END,
   ], {
     context: /雲泥|格段|比べもの|比べ|大違い|大差|差が|実力差|かけ離れ|掛け離れ|天と地|比較|見劣り|対照的|まるで違う|出来栄え|雲と泥/,
     literal: /天体|天文|軌道|観測|宇宙|月明かり|月と(?:太陽|星|木星|金星|火星|土星|地球)|干潮|満潮|水槽|甲羅|飼育|すっぽん鍋/,
   }),
   ...phraseSlots('水の泡', '苦労や計画がむだになる', [
-    PHRASE_START, phraseWord(['水', 'みず']), /の/, phraseWord(['泡', 'あわ']), NOMINAL_END,
+    PHRASE_START, phraseWord(['水', 'みず']), /の/, phraseWord(['泡', 'あわ']), SAYING_END,
   ], {
     context: /作業|仕事|計画|時間をかけ|半日|失[うっ]|消失|努力|準備|苦労|積み重ね|台無し|無駄|むだ|徒労|成果|費や|中止|すべて|全て|何日も|せっかく|計画|手間|やり直/,
     literal: /洗剤|せっけん|石鹸|洗面|炭酸|泡立|沸騰|浴槽|水面|シャボン|化学実験|湯船|霧吹き|液滴|粒径|飛沫|吹きかけ|滴下/,
@@ -211,7 +228,7 @@ const ENTRIES: readonly SlotEntry[] = [
     literal: /介助犬|盲導犬|犬の訓練|トレーナー|救助犬|獣医|ペット|肉球|猫の手術/,
   }),
   ...phraseSlots('寝耳に水', '不意の知らせや出来事に驚く', [
-    PHRASE_START, phraseWord(['寝耳', 'ねみみ']), /に/, phraseWord(['水', 'みず']), NOMINAL_END,
+    PHRASE_START, phraseWord(['寝耳', 'ねみみ']), /に/, phraseWord(['水', 'みず']), SAYING_END,
   ], {
     context: /突然|急[なにき遽]|不意|前触れ|驚|知ら[せさ]|報告|初耳|聞い|まさか|青天の霹靂|思いがけ|予想外|仰天|寝耳/,
     literal: /プール|水泳|泳い|浴槽|シャワー|水が入|耳に入(?:れ|っ)|洗髪|入浴|耳鼻科|鼓膜|耳を洗|コップ|グラス|やかん|容器|給水|水槽|注[いぐ]/,
@@ -231,7 +248,7 @@ const ENTRIES: readonly SlotEntry[] = [
     literal: /臓器|脊椎|診察|治療|腹筋|背筋|姿勢|体術|手術|マッサージ|整体|解剖/,
   }),
   ...phraseSlots('棚からぼた餅', '思いがけない幸運を得る', [
-    PHRASE_START, phraseWord(['棚', 'たな']), /から/, phraseWord(['ぼた餅', 'ぼたもち', '牡丹餅', 'ぼた餠']), NOMINAL_END,
+    PHRASE_START, phraseWord(['棚', 'たな']), /から/, phraseWord(['ぼた餅', 'ぼたもち', '牡丹餅', 'ぼた餠']), SAYING_END,
   ], {
     context: /思いがけ|偶然|幸運|幸い|思わぬ|大当たり|当た|当選|臨時|意外|得[たるし]|舞い込|運よく|おまけ|嬉し|喜|招待|ただで|払わず|思った/,
     literal: /お供え|砂糖|おやつ|盛り付|取り出|落ち[たるて]|拾[うっ]|並べ|食品棚|賞味期限|餅を(?:出|食|取|載|移)|菓子皿|出来たて|もち米|粒あん/,
@@ -488,7 +505,38 @@ const ENTRIES: readonly SlotEntry[] = [
       surface: '(?:糸' + WORD + '{1,4}|' + WORD + '{1,4}目)',
       literal: /紙幣|細工|お札|切り込み|刺繍|縫[いっ]|マーク|目印|見分け/,
     }),
+  ...PROVERBS.flatMap(({ preferred, meaning, parts, context, literal }) => {
+    const words = parts.map(word => word instanceof RegExp ? word : phraseWord(word));
+    // 末尾の名詞は後続の助詞や述語に食い込ませない。動詞等の活用条件は各項目に置く。
+    if (!(words[words.length - 1] instanceof RegExp)) words.push(SAYING_END);
+    return phraseSlots(preferred, meaning, [PHRASE_START, ...words], { context, literal });
+  }),
 ];
+
+// 固定語を共有する候補は一度の原文走査で絞り込む。辞書や入力ごとに正規表現を作り直さない。
+const BY_FIRST_CHAR = new Map<string, { word: string; entry: SlotEntry }[]>();
+for (const entry of ENTRIES) {
+  for (const word of entry.fixedWord ?? []) {
+    let bucket = BY_FIRST_CHAR.get(word[0]);
+    if (!bucket) {
+      bucket = [];
+      BY_FIRST_CHAR.set(word[0], bucket);
+    }
+    bucket.push({ word, entry });
+  }
+}
+
+function selectPhrases(text: string): Set<SlotEntry> {
+  const selected = new Set<SlotEntry>();
+  for (let i = 0; i < text.length; i++) {
+    const bucket = BY_FIRST_CHAR.get(text[i]);
+    if (!bucket) continue;
+    for (const { word, entry } of bucket) {
+      if (!selected.has(entry) && text.startsWith(word, i)) selected.add(entry);
+    }
+  }
+  return selected;
+}
 
 // 二つの役割を持つことわざは、辞書の順序から逆順を生成して検出する。
 const FISHING_REVERSAL = new RegExp('(' + CATCH + ')で(' + BAIT + ')(?=' + FISHING_VERB.source + ')', 'gu');
@@ -511,7 +559,7 @@ export function contextAround(text: string, start: number, end: number): string 
   return text.slice(left, right);
 }
 
-// 一文字の追加・脱落・置換。短い語を別の実在語として使う場合は対象外。
+// 一文字の追加・脱落・置換、隣接した二文字の転置。短い語を別の実在語として使う場合は対象外。
 function isNearSpelling(actual: string, expected: string): boolean {
   const first = Array.from(actual);
   const second = Array.from(expected);
@@ -528,7 +576,9 @@ function isNearSpelling(actual: string, expected: string): boolean {
       && first[first.length - right - 1] === second[second.length - right - 1]) {
     right++;
   }
-  return Math.max(first.length, second.length) - left - right <= 1;
+  const changed = Math.max(first.length, second.length) - left - right;
+  return changed <= 1 || (lengthDifference === 0 && changed === 2
+    && first[left] === second[left + 1] && first[left + 1] === second[left]);
 }
 
 interface Candidate {
@@ -541,20 +591,12 @@ interface Candidate {
 }
 
 // 照合だけでは語の区切りが曖昧な場合、解析済みの形態素をまたいで消さない。
-function coversOnlyNominalSlot(tokens: readonly Token[], start: number, end: number): boolean {
-  let left = 0;
-  let right = tokens.length;
-  while (left < right) {
-    const middle = Math.floor((left + right) / 2);
-    if (tokens[middle].end <= start) {
-      left = middle + 1;
-    } else {
-      right = middle;
-    }
-  }
+function coversOnlyNominalSlot(
+  tokens: readonly Token[], left: number, start: number, end: number, initial: boolean,
+): boolean {
   for (let i = left; i < tokens.length && tokens[i].start < end; i++) {
     const token = tokens[i];
-    if (token.end > end || token.pos === '助詞' || token.pos === '助動詞'
+    if ((initial && token.start < start) || token.end > end || token.pos === '助詞' || token.pos === '助動詞'
         || (token.start > start && (token.pos === '動詞' || token.pos === '形容詞')
           && !token.conjugationForm.startsWith('連用'))) {
       return false;
@@ -563,12 +605,37 @@ function coversOnlyNominalSlot(tokens: readonly Token[], start: number, end: num
   return true;
 }
 
+// 「ようかんだと」のように、仮名書きの名詞が終助詞と動詞に分かれることがある。
+// 固定語の後から引用・比喩の直前までの二形態素が完全に収まる場合だけ再解釈する。
+function isQuotedKanaNoun(text: string, tokens: readonly Token[], index: number, start: number, end: number): boolean {
+  const particle = tokens[index];
+  const rest = tokens[index + 1];
+  return particle?.start === start && particle.posDetail1 === '終助詞'
+    && rest?.start === particle.end && rest.end === end
+    && (rest.pos === '動詞' || rest.pos === '名詞')
+    && /^[ぁ-ゖー]{3,7}$/u.test(text.slice(start, end))
+    && /^(?:だと|ですと|だった|のよう|みたい)/u.test(text.slice(end, end + 5));
+}
+
+// 正規形の一語が一致した場合に限り、慣用句と明記された引用も文脈の根拠になる。
+// 「」の外の一般的な単語や、別文の「ことわざ」には反応しない。
+function explicitlyNamed(text: string, start: number, end: number): boolean {
+  return /(?:ことわざ|諺|慣用句|故事成語|格言)(?:の|は|に|では|でいう)?[「『][^\s「」『』。！？!?]{0,16}$/u
+    .test(text.slice(Math.max(0, start - 28), start))
+    || /^[^\s「」『』。！？!?]{0,16}[」』]?(?:という|と呼ばれる|の)(?:ことわざ|諺|慣用句|故事成語|格言)/u
+      .test(text.slice(end, end + 28));
+}
+
 export function checkIdiomSlots(ctx: ProofreadingRuleContext, tokens: readonly Token[] = []): ProofreadingDiagnostic[] {
   // 同じ位置で文法上複数の活用に見えるときは、辞書順で最も具体的な形を採用する。
   // 正用も先に位置を確保し、後続の汎用候補が正しい活用を上書きしないようにする。
   const seenStarts = new Set<number>();
   const candidates: Candidate[] = [];
+  const selected = selectPhrases(ctx.text);
   for (const entry of ENTRIES) {
+    if (entry.fixedWord && !selected.has(entry)) continue;
+    // 同じパターンの出現位置は単調増加なので、形態素の探索も前にだけ進める。
+    let tokenIndex = 0;
     for (const match of ctx.text.matchAll(entry.pattern)) {
       const [, anchor, actual] = match;
       const start = match.index + anchor.length;
@@ -584,10 +651,13 @@ export function checkIdiomSlots(ctx: ProofreadingRuleContext, tokens: readonly T
         // 「とは寝耳に水」のように一つ前の助詞を含む位置からも照合できる正用を守る。
         if (/^[はもがにでとを]/u.test(actual) &&
             (actual.slice(1) === entry.replacement || entry.accepted?.includes(actual.slice(1)))) continue;
+        if (entry.fixedWord && CLAUSE_IN_NOUN.test(actual)) continue;
+        if (entry.initial && LEADING_PARTICLE.test(actual)) continue;
+        while (tokenIndex < tokens.length && tokens[tokenIndex].end <= start) tokenIndex++;
         const safe = tokens.length > 0
-          ? coversOnlyNominalSlot(tokens, start, end)
+          ? coversOnlyNominalSlot(tokens, tokenIndex, start, end, entry.initial === true)
           : !AMBIGUOUS_SHORT_FRAGMENT.test(ctx.text.slice(start, end + 2));
-        if (!safe) {
+        if (!safe && !(entry.fixedWord && !entry.initial && isQuotedKanaNoun(ctx.text, tokens, tokenIndex, start, end))) {
           continue;
         }
       }
@@ -596,12 +666,18 @@ export function checkIdiomSlots(ctx: ProofreadingRuleContext, tokens: readonly T
         continue;
       }
       if (entry.context && !entry.context.test(context)
+          && !(entry.fixedWord && explicitlyNamed(ctx.text, start, end))
           && ![entry.replacement, ...(entry.accepted ?? [])].some(form => isNearSpelling(actual, form))) {
         continue;
       }
       seenStarts.add(start);
+      // 仮名で書かれた語を訂正するときは、登録済みの仮名表記も選べるようにする。
+      const kana = entry.fixedWord && /^[ぁ-ゖー]+$/u.test(actual)
+        ? entry.accepted?.find(form => /^[ぁ-ゖー]+$/u.test(form))
+        : undefined;
       candidates.push({
-        start, end, replacement: entry.replacement, alternativeSuggestions: entry.alternativeSuggestions,
+        start, end, replacement: entry.replacement,
+        alternativeSuggestions: entry.alternativeSuggestions ?? (kana ? [kana] : undefined),
         preferred: entry.preferred, meaning: entry.meaning,
       });
     }

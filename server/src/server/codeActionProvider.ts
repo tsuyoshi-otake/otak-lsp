@@ -4,7 +4,7 @@
  * 「この行の診断を抑制する」クイックフィックスを提供する。
  *
  * 安全性の方針:
- * - 文字列の修正候補は「説明」として表示するのみで、自動置換 (TextEdit) には変換しない。
+ * - 修正案の説明と、現行の発行済み診断から復元できる編集を区別する。
  * - 抑制アクションはコメント内か本文の境界だけを編集し、文字列・表・コード例は変更しない。
  * - 編集は OptionalVersionedTextDocumentIdentifier で文書versionを明示し、
  *   候補表示後に文書が変更されていたら適用側が拒否できるようにする。
@@ -29,7 +29,8 @@ import { CODE_TOKEN, parseSuppressionDirectives } from '../grammar/suppressionDi
 import { CommentExtractor } from '../parser/commentExtractor';
 import { MarkdownFilter } from '../parser/markdownFilter';
 import { buildDirectiveScope } from './suppressionScope';
-import { findContainingRange } from '../utils/rangeSweep';
+import { anyRangeOverlaps, findContainingRange, normalizeRanges } from '../utils/rangeSweep';
+import { buildCorrectionActions, matchPublishedDiagnostics } from './correctionActions';
 
 /** otak-lsp が発行する診断の source 値 */
 const OTAK_SOURCES = new Set(['otak-lsp', 'otak-lsp-advanced', 'otak-lsp-proofreading']);
@@ -64,8 +65,8 @@ function directiveComment(languageId: string, code: string): string {
   return ` // ${directive}`;
 }
 
-/** 診断に含まれる情報だけで編集位置を決めず、現在の文書から要求ごとに一度だけ求める。 */
-function createSuppressionEditor(document: TextDocument) {
+/** 抑制と本文修正で文書の走査を共有する。コードや文字列を校正の編集対象にしない。 */
+function createActionScope(document: TextDocument) {
   const { languageId } = document;
   const text = document.getText();
   const lines = text.split('\n');
@@ -75,7 +76,14 @@ function createSuppressionEditor(document: TextDocument) {
   const scope = buildDirectiveScope(languageId, comments, ranges);
   const scan = parseSuppressionDirectives(text, scope);
 
-  return (start: Diagnostic['range']['start'], code: string): TextEdit | undefined => {
+  const excluded = normalizeRanges(ranges);
+  const canEdit = (start: number, end: number): boolean => {
+    if (prose) return !anyRangeOverlaps(excluded, start, end);
+    const comment = findContainingRange(scope?.includeRanges ?? [], start);
+    return comment !== undefined && end <= comment.end;
+  };
+
+  const suppress = (start: Diagnostic['range']['start'], code: string): TextEdit | undefined => {
     const line = start.line;
     const content = lines[line]?.replace(/\r$/, '');
     if (content === undefined || scan.isSuppressed(line, code)) return undefined;
@@ -107,6 +115,7 @@ function createSuppressionEditor(document: TextDocument) {
     }
     return TextEdit.insert(document.positionAt(end), directiveComment(languageId, code) + suffix);
   };
+  return { suppress, canEdit };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -116,11 +125,18 @@ function isObject(value: unknown): value is Record<string, unknown> {
 /**
  * 文書と、コードアクション要求に含まれる診断からクイックフィックスを構築する。
  */
-export function buildCodeActions(document: TextDocument, diagnostics: Diagnostic[]): CodeAction[] {
+export function buildCodeActions(
+  document: TextDocument,
+  diagnostics: Diagnostic[],
+  published?: readonly Diagnostic[]
+): CodeAction[] {
   const actions: CodeAction[] = [];
-  let editor: ReturnType<typeof createSuppressionEditor> | undefined;
+  if (diagnostics.length === 0) return actions;
+  // 既存の呼び出し元には表示と抑制だけを許す。公開済みの一覧がある場合は必ず照合する。
+  const requested = published ? matchPublishedDiagnostics(diagnostics, published) : diagnostics;
+  let scope: ReturnType<typeof createActionScope> | undefined;
 
-  for (const diag of diagnostics) {
+  for (const diag of requested) {
     const source = typeof diag.source === 'string' ? diag.source : '';
     if (!OTAK_SOURCES.has(source)) {
       continue;
@@ -140,8 +156,8 @@ export function buildCodeActions(document: TextDocument, diagnostics: Diagnostic
     const dictionaryNotice = source === 'otak-lsp' && (code === 'dictionary-check-failed' || code === 'dictionary-truncated');
     let suppression: TextEdit | undefined;
     if (CODE_TOKEN.test(code) && !INFRA_CODES.has(code) && !dictionaryNotice) {
-      editor ??= createSuppressionEditor(document);
-      suppression = editor(diag.range.start, code);
+      scope ??= createActionScope(document);
+      suppression = scope.suppress(diag.range.start, code);
     }
     if (suppression) {
       const edit: WorkspaceEdit = {
@@ -160,7 +176,7 @@ export function buildCodeActions(document: TextDocument, diagnostics: Diagnostic
       });
     }
 
-    // 2) 修正候補を説明として提示するアクション（自動適用しない）
+    // 2) 曖昧な提案も含めて従来の説明を残す。
     const suggestions = Array.isArray(data.suggestions)
       ? data.suggestions.filter((s): s is string => typeof s === 'string' && s.length > 0)
       : [];
@@ -177,5 +193,10 @@ export function buildCodeActions(document: TextDocument, diagnostics: Diagnostic
     }
   }
 
+  if (published && scope) {
+    for (const action of buildCorrectionActions(document, requested, published, scope.canEdit)) {
+      actions.push(action);
+    }
+  }
   return actions;
 }

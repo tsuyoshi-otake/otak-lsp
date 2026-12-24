@@ -4,7 +4,7 @@
  * 要件: 4.1-4.5, 5.1-5.5, 6.1-6.5, 7.1-7.5, 8.1-8.5, 9.1-9.5, 10.1-10.5, 11.1-11.5
  */
 
-import { Token } from '../../../../shared/src/types';
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { Sentence, DEFAULT_ADVANCED_RULES_CONFIG, RuleContext } from '../../../../shared/src/advancedTypes';
 import { ParticleRepetitionRule } from './particleRepetitionRule';
 import { ConjunctionRepetitionRule } from './conjunctionRepetitionRule';
@@ -326,6 +326,7 @@ describe('WeakExpressionRule', () => {
 
     expect(diagnostics.length).toBeGreaterThan(0);
     expect(diagnostics[0].code).toBe('weak-expression');
+    expect(diagnostics[0].severity).toBe(DiagnosticSeverity.Hint);
   });
 
   it('should detect "と思われる"', () => {
@@ -399,6 +400,7 @@ describe('TermNotationRule', () => {
 
     expect(diagnostics.length).toBeGreaterThan(0);
     expect(diagnostics[0].code).toBe('term-notation');
+    expect(diagnostics[0].severity).toBe(DiagnosticSeverity.Information);
     expect(diagnostics[0].suggestions[0]).toContain('JavaScript');
   });
 

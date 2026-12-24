@@ -454,6 +454,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
           end: { line: 0, character: error.index + error.incorrect.length }
         },
         message: `技術用語の表記「${error.incorrect}」は「${error.correct}」に統一してください。`,
+        severity: DiagnosticSeverity.Information,
         code: 'term-notation',
         ruleName: this.name,
         suggestions: [`「${error.correct}」に変更する`]

@@ -13,6 +13,8 @@ import {
   HomophonePattern
 } from './homophoneContextPatterns';
 import { detectSemanticHomophones } from './homophoneSemanticMatcher';
+import { verbArgumentHomophones } from './homophoneVerbArguments';
+import { documentCaseHomophones } from './homophoneDocumentCases';
 import { repeatedCompoundReadings } from './repeatedCompoundReadings';
 import { splitCompoundReadings } from './splitCompoundReadings';
 import {
@@ -226,6 +228,16 @@ export class HomophoneRule implements AdvancedGrammarRule {
       });
     }
 
+    for (const { token, preferred, argument } of verbArgumentHomophones(tokens, text)) {
+      if (earlierRanges.has(`${token.start}:${token.end}`)) continue;
+      results.push({
+        ...homophoneError(token.surface, token.start, [preferred],
+          `「${argument}」に続く動作であれば「${preferred}」を検討してください。`),
+        reading: token.reading,
+        severity: DiagnosticSeverity.Information
+      });
+    }
+
     return results;
   }
 
@@ -250,13 +262,22 @@ export class HomophoneRule implements AdvancedGrammarRule {
       });
       seen.add(start);
     }
-    for (const { token, preferred } of repeatedCompoundReadings(
-      tokens, context.documentText, start => isTypoInsideBracket(start, brackets)
-    )) {
+    const excluded = (start: number) => isTypoInsideBracket(start, brackets);
+    for (const { token, preferred } of repeatedCompoundReadings(tokens, context.documentText, excluded)) {
       if (seen.has(token.start)) continue;
       errors.push({
         ...homophoneError(token.surface, token.start, [preferred],
           'この文書の同じ複合語に「' + preferred + '」という表記もあります。意味が同じか確認してください。'),
+        reading: token.reading,
+        severity: DiagnosticSeverity.Information
+      });
+      seen.add(token.start);
+    }
+    for (const { token, preferred } of documentCaseHomophones(tokens, context.documentText, excluded)) {
+      if (seen.has(token.start)) continue;
+      errors.push({
+        ...homophoneError(token.surface, token.start, [preferred],
+          `同じ語の組合せで「${preferred}」が繰り返し使われています。意味が同じか確認してください。`),
         reading: token.reading,
         severity: DiagnosticSeverity.Information
       });

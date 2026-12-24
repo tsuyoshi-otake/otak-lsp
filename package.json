@@ -844,10 +844,36 @@
           "type": "string",
           "enum": [
             "video-default",
-            "custom"
+            "custom",
+            "general",
+            "business-email",
+            "official-notice",
+            "public-relations",
+            "technical",
+            "creative"
+          ],
+          "enumItemLabels": [
+            "動画互換",
+            "カスタム",
+            "一般文章",
+            "ビジネスメール",
+            "告示・通知",
+            "解説・広報",
+            "技術文書",
+            "小説・創作"
+          ],
+          "enumDescriptions": [
+            "従来の動画のチェック状態を一括適用します。",
+            "従来の既定値と個別設定を使用します。",
+            "誤字・同音語・慣用句を確認し、常用漢字外や漢字開き、箇条書きの句点の指摘を抑えます。",
+            "敬語を確認し、敬体を推奨します。文長の目安は100文字です。",
+            "公用文向けの送り仮名と、接続詞の漢字表記を推奨します。",
+            "敬体を推奨します。文長は80文字、読点は3個を目安にします。",
+            "技術用語やMarkdownに加え、先頭が大文字の英単語も含めてスペルを検査します。",
+            "会話文の文体や表記、文長などの指摘を抑え、誤字や括弧の対応は確認します。"
           ],
           "default": "custom",
-          "description": "校正設定のプリセット。video-default: 動画のチェック状態を一括適用、custom: カスタム設定",
+          "description": "校正設定のプリセット。文書の用途を選ぶと、未指定の項目に用途別の既定値を適用します。個別設定は書き換えません。",
           "scope": "resource"
         },
         "otakLsp.proofreading.mergeMode": {

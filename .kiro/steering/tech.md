@@ -92,7 +92,8 @@ npm run evals
 - 設定: `tieredExecution.enabled`, `tieredExecution.idleDelayMs`
 
 ### 校正設定システム（Proofreading）
-- プリセット（`video-default`, `custom`）による一括設定
+- 既存の `video-default`, `custom` に加え、一般文章、メール、告示・通知、解説・広報、技術文書、創作の既定値を `shared/src/proofreadingPresets.ts` で管理する。クライアントで設定の明示値を区別し、サーバーで文書ごとに反映する。
+- 一括修正は同じ文書・版の公開済み診断に基づき、差分確認後に適用する。変更・設定更新・文書終了時に古い診断を修正対象から外す。
 - カテゴリ別の細粒度制御（typo, termBase, expression, charType, length等）
 - advanced設定との統合方式: `override`（校正優先）/ `merge`（OR統合）
 

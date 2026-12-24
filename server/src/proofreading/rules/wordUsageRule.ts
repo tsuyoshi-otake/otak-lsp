@@ -315,7 +315,7 @@ export function checkWordUsage(ctx: ProofreadingRuleContext, tokens: readonly To
       }
       if (entry.preceding) {
         if (tokens.length === 0) {
-          if (!entry.preceding.withoutTokens.test(ctx.text.slice(Math.max(0, match.index - 8), match.index))) continue;
+          if (!entry.preceding.withoutTokens?.test(ctx.text.slice(Math.max(0, match.index - 8), match.index))) continue;
         } else {
           tokensByEnd ??= new Map(tokens.map(token => [token.end, token]));
           const previous = tokensByEnd.get(match.index);

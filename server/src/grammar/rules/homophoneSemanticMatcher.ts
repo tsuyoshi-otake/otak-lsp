@@ -67,7 +67,7 @@ const MODIFIER = /^(?:もう一度|さらに|もっと|いっそう|少し|す�
 
 const FORM_PATTERNS: Record<HomophoneForm, RegExp> = {
   action: /^(?:する|すれ|すべ|し(?:た|て|ま|な|よう|つつ|続け|始め|直[しす]|、|，|$)|さ[れせ])/u,
-  nominal: /^(?:[がはをもでのにへと]|$)/u,
+  nominal: /^(?:[がはをもでのにへと]|から|$)/u,
   object: /^を/u,
   subject: /^[がはも]/u,
   goal: /^[にへ]/u,
@@ -91,6 +91,8 @@ const ROLE_EXPRESSIONS: Partial<Record<HomophoneRole, (word: string) => string>>
   prefix: word => `${word}$`,
   suffix: word => `^${word}`,
   lastObject: word => `${word}(?:だけ|のみ)?(?:をも?|も)$`,
+  lastGoal: word => `${word}[にへ](?:は|も)?$`,
+  lastSource: word => `${word}から(?:は|も)?$`,
   afterCase: word => `^${word}`,
   afterCaseObject: word => `${word}$`,
   afterCasePredicate: word => `^${word}`,
@@ -183,6 +185,36 @@ function normalizeReading(reading: string): string {
   return reading.replace(/[ぁ-ゖ]/gu, character => String.fromCharCode(character.charCodeAt(0) + 0x60));
 }
 
+// 辞書にない複合語は「名詞／名詞」「名詞／接尾」のように分割される。
+// 隣り合う漢字だけを最大4字まで調べ、短い部分列や固有名詞だけの読みに反応しない。
+function splitNounOccurrence(
+  text: string, tokens: readonly Token[], i: number, firstReading: string
+): CandidateOccurrence | undefined {
+  const first = tokens[i];
+  if (first.surface.length > 3 || !/^\p{Script=Han}+$/u.test(first.surface) ||
+      !/^[ァ-ヺー]{1,8}$/u.test(firstReading)) return;
+  if (tokens[i - 1]?.pos === '名詞' && tokens[i - 1].end === first.start) return;
+  let reading = firstReading;
+  let end = first.end;
+  for (let j = i + 1; j < tokens.length && j <= i + 3; j++) {
+    const part = tokens[j];
+    if (part.pos !== '名詞' || part.start !== end || part.end - first.start > 4 ||
+        part.posDetail1 === '固有名詞' || !/^\p{Script=Han}+$/u.test(part.surface) ||
+        text.slice(part.start, part.end) !== part.surface) break;
+    const sound = normalizeReading(part.reading ?? '');
+    if (!/^[ァ-ヺー]{1,8}$/u.test(sound)) break;
+    reading += sound;
+    end = part.end;
+    if (tokens[j + 1]?.pos === '名詞' && tokens[j + 1].start === end) continue;
+    const group = READINGS.get(reading);
+    if (!group || group.inflection) return;
+    const word = text.slice(first.start, end);
+    if (group.senses.some(sense => sense.word === word)) return;
+    return { group, start: first.start, word };
+  }
+  return;
+}
+
 function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOccurrence[] {
   const found = new Map<number, CandidateOccurrence>();
   for (const match of text.matchAll(SURFACES)) {
@@ -191,7 +223,8 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
     if (detail !== undefined) found.set(match.index!, { word, start: match.index!, ...detail });
   }
 
-  for (const token of tokens) {
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
     if (text.slice(token.start, token.end) !== token.surface) continue;
     const existing = found.get(token.start);
     const reading = normalizeReading(token.reading ?? '');
@@ -213,6 +246,11 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
 
     // 「消化機」のような未登録の複合語も、辞書の読みと強い文脈がそろうときに確かめる。
     if (existing !== undefined || token.pos !== '名詞' || !/^(?:一般|サ変接続|副詞可能|形容動詞語幹)$/u.test(token.posDetail1)) continue;
+    if (tokens[i + 1]?.pos === '名詞' && tokens[i + 1].start === token.end) {
+      const split = splitNounOccurrence(text, tokens, i, reading);
+      if (split) found.set(token.start, split);
+    }
+    if (found.has(token.start)) continue;
     if (!/^[\p{Script=Han}]{2,3}$/u.test(token.surface)) continue;
     const group = READINGS.get(reading);
     if (group !== undefined && group.inflection === undefined) found.set(token.start, { word: token.surface, start: token.start, group });

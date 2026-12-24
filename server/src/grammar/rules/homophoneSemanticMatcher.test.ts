@@ -266,6 +266,78 @@ describe('意味カテゴリに基づく同音語の使い分け', () => {
     expect(rule.check([tokenFor(documentText, original, 'ショウカキ', '固有名詞')], { documentText, sentences: [], config })).toEqual([]);
   });
 
+  it('未登録の複合語が別々の名詞に分かれても、境界と読みが揃えば語全体を提案する', () => {
+    const documentText = '🔥火災に備えて廊下に消化機を設置した。';
+    const first = tokenFor(documentText, '消化', 'ショウカ', 'サ変接続');
+    const tail = tokenFor(documentText, '機', 'キ', '接尾');
+    const start = documentText.indexOf('消化機');
+    const context = { documentText, sentences: [], config };
+    expect(rule.check([first, tail], context)).toMatchObject([{
+      severity: DiagnosticSeverity.Information, suggestions: ['消火器'],
+      range: { start: { character: start }, end: { character: start + 3 } },
+    }]);
+    expect(rule.check([first, tokenFor(documentText, '機', 'キ', '固有名詞')], context)).toEqual([]);
+    expect(rule.check([first, tokenFor(documentText, '機', 'ハタ')], context)).toEqual([]);
+    const spaced = documentText.replace('消化機', '消化 機');
+    expect(rule.check([first, tokenFor(spaced, '機', 'キ', '接尾')], { ...context, documentText: spaced })).toEqual([]);
+  });
+
+  it.each([
+    ['各過程から出る資源ごみを回収した。', '家庭'],
+    ['作品の感想を参加者に聞き、制作の家庭を記録する。', '過程'],
+    ['大学院の修士過程を修了した。', '課程'],
+    ['調査参加者の不便に感心を寄せた。', '関心'],
+    ['演奏会を終え、観客から完走を聞いた。', '感想'],
+    ['市民マラソンを乾燥しました。', '完走'],
+    ['観客席から大きな完成が上がった。', '歓声'],
+    ['初めてサッカーの試合を感染した。', '観戦'],
+    ['新型ウイルスに観戦した。', '感染'],
+    ['追加の利用料金をカードで決裁する。', '決済'],
+    ['理事長が稟議書を決済した。', '決裁'],
+    ['駅の券売機に効果を入れた。', '硬貨'],
+    ['撮影した映像を公式サイトで航海する。', '公開'],
+    ['泥で汚れた作業着を選択して干した。', '洗濯'],
+    ['利用者は輸送方法を洗濯する。', '選択'],
+    ['申請者からの問い合わせに解答した。', '回答'],
+    ['冷凍した生地を回答した。', '解凍'],
+    ['基本的人権を補償する。', '保障'],
+    ['混乱した事態を収集した。', '収拾'],
+    ['会場全体の注意を換気する。', '喚起'],
+    ['読書週間を身につけたい。', '習慣'],
+    ['新たな輸送手段の安全管理体制を確率した。', '確立'],
+    ['抽選の当選確立を計算した。', '確率'],
+    ['整備担当者は工場の機会を点検した。', '機械'],
+    ['観客の機体に応えるため、練習した。', '期待'],
+    ['応募要旨に必要事項を記入する。', '用紙'],
+    ['文化人類学を学んだ後、大学院で考古学を先行した。', '専攻'],
+    ['人事移動を発令した。', '異動'],
+    ['申請機関を延長した。', '期間'],
+    ['子育ての重圧から開放された。', '解放'],
+    ['大型連休に郷里へ規制した。', '帰省'],
+  ])('「%s」で格関係と意味から「%s」を提案する', (documentText, expected) => {
+    const diagnostics = rule.check([], { documentText, sentences: [], config });
+    expect(diagnostics.flatMap(finding => finding.suggestions)).toContain(expected);
+  });
+
+  it.each([
+    '審査委員は作品の完成を祝った。',
+    '家族と家庭菜園を始めた。',
+    '回収する過程で破れたごみ袋を交換した。',
+    '製造過程から出るごみを再利用した。',
+    '解体の過程で発生した廃棄物を測定する。',
+    '移動の制約があるので、家庭で作る。',
+    '当選確率を計算してから、抽選の手法を確立した。',
+    'ウイルスへの感染を避けるため、自宅で試合を観戦した。',
+    '機械を購入する機会を待った。',
+    '上着の代わりに作業着を選択した。',
+    '同じ通貨でお支払いの場合、社長の決済を待ちます。',
+    '部長の決済を取り消して再請求した。',
+    '新しい端末で決済し、上司の決裁を受けた。',
+    '機械を\n点検した。',
+  ])('「%s」は混在していても指摘しない', documentText => {
+    expect(rule.check([], { documentText, sentences: [], config })).toEqual([]);
+  });
+
   it('近音の登録語に辞書の読みが付いていても、格と意味が揃えば候補を示す', () => {
     const documentText = '採取した藻類をシャーレで倍量しました。';
     const diagnostics = rule.check([tokenFor(documentText, '倍量', 'バイリョウ')], { documentText, sentences: [], config });

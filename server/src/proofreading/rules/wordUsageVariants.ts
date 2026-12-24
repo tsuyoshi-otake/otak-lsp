@@ -5,7 +5,8 @@ type GenerateVariants = (canonical: string) => Iterable<string>;
 
 export interface WordUsagePreceding {
   accepts: (token: Token | undefined) => boolean;
-  withoutTokens: RegExp;
+  // 省略した条件は、形態素が確認できたときだけ適用する。
+  withoutTokens?: RegExp;
 }
 
 interface SpellingForm {
@@ -245,6 +246,18 @@ const RENYO_BEFORE_LEFT_TURN =
 const DIRECT_QUESTION_BEFORE = /た|った|いた|いる|した|する|られた|ない|だった/u;
 
 const OMISSION_ENTRIES = [
+  // 一音節の語幹は「や／て」のように動詞として認識されないため、
+  // 対象の「を」と後続する接続表現を両方とも確認する。副詞「やたら」は除く。
+  ...compileForms(['や', 'も', 'ぬ', 'ふ', 'ひろ', 'もちかえ'].flatMap(stem =>
+    ['て', 'た'].map(ending => ({
+      canonical: stem + 'っ' + ending,
+      before: /を/u,
+      after: ending === 'て'
+        ? /から|くれ|ください|み[るたて]|しま|お[くきい]/u
+        : /ところ|の[でには]|こと|とき|時|あと|後|[、。！？!?」』]|$/u,
+      severity: DiagnosticSeverity.Information,
+    }))
+  ), omit('っ')),
   ...compileForms(['持っ', '取っ', '買っ', '拾っ', '背負っ', '引っ張っ', '運ん', '呼ん', '積ん'].map(stem => ({
     canonical: `${stem}${stem.endsWith('ん') ? 'で' : 'て'}`, after: MOTION_AFTER_CONNECTIVE,
   })), omit('てで')),
@@ -349,6 +362,18 @@ function* politePastVariants(canonical: string) {
   yield* intrudingVowel(canonical);
 }
 
+// 動詞の連用形まで確定できたときは、動詞そのものを列挙せず丁寧語尾の誤入力を調べる。
+// 「ませ」は依頼、「した」は謙譲表現、「まし」は入力途中でも使うため補わない。
+function* mistypedEnding(canonical: string) {
+  yield* repeat(canonical);
+  yield* transpose(canonical);
+  // 「また」は副詞との区別を含めた専用の判定で扱う。
+  if (canonical === 'ました') return;
+  for (let i = 1; i < canonical.length - 1; i++) {
+    yield canonical.slice(0, i) + canonical.slice(i + 1);
+  }
+}
+
 const MASU_LOSSES = [omit('ま'), substitute(['すう'])];
 
 /** 補助動詞に続く「ます」の一字脱落と、ローマ字の子音が欠けた表記を作る。 */
@@ -368,6 +393,14 @@ const POLITE_ENTRIES = [
     canonical: 'ます', excludeBefore: /いたし|ござい/u, after: POLITE_STATEMENT_END, preceding: POLITE_CONTINUATIVE,
   }], politeAuxiliaryVariants),
   ...compileForms([{ canonical: 'します', after: POLITE_STATEMENT_END, preceding: POLITE_ACTION_NOUN }], transpose),
+  ...compileForms(['ました', 'ません', 'ましょう'].map(canonical => ({
+    canonical,
+    excludeBefore: /いたし|ござい/u,
+    after: POLITE_STATEMENT_END,
+    preceding: {
+      accepts: (token: Token | undefined) => token?.pos === '動詞' && token.conjugationForm === '連用形',
+    },
+  })), mistypedEnding),
   ...compileForms([{
     canonical: 'ました', excludeBefore: /いたし|ござい|[割わ]り|[積つ]み|[嵩か]さ/u, after: /[。！？!?]/u,
     preceding: {

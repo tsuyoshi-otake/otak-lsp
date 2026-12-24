@@ -5,6 +5,7 @@
 
 import { splitAndTrimCommas } from '../utils/stringUtils';
 import { getSetting } from '../utils/configValue';
+import { getDocumentPreset, isDocumentPreset } from '../../../shared/src/proofreadingPresets';
 import {
   ProofreadingSettingsConfig,
   ProofreadingCategories,
@@ -73,7 +74,7 @@ function applyStringArray(
 }
 
 function isProofreadingPreset(value: unknown): value is ProofreadingPreset {
-  return value === 'video-default' || value === 'custom';
+  return value === 'video-default' || value === 'custom' || isDocumentPreset(value);
 }
 
 function isMergeMode(value: unknown): value is MergeMode {
@@ -241,6 +242,9 @@ function applyProofreadingDescription(raw: Record<string, unknown>, config: Proo
 export function parseProofreadingSettingsFromRaw(raw: Record<string, unknown>): ProofreadingSettingsConfig {
   const config = cloneDefaultProofreadingConfig();
   applyRootSettings(raw, config);
+  // 用途別の既定値を先に適用し、個別指定があれば既存の検証を通して上書きする。
+  const preset = getDocumentPreset(config.preset);
+  if (preset) applyCategoryProofreadingSettings(preset.proofreading, config.categories);
   applyCategoryProofreadingSettings(raw, config.categories);
   applyDictionarySettings(raw, config.dictionaries);
   applyProofreadingDescription(raw, config);

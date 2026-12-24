@@ -4,17 +4,33 @@ import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingR
 const JAPANESE_TEXT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const COMPLETE_ENDING = /^(?:です|ます|た|だ|ない|ん)$/u;
 
+/** 文末が明確な本文の句点重複だけをエラーとし、会話や記号の例示では断定しない。 */
+function repetitionSeverity(ctx: ProofreadingRuleContext, index: number, marks: string): DiagnosticSeverity {
+  if ((marks !== '。。' && marks !== '、、') || !JAPANESE_TEXT.test(ctx.text[index - 1] ?? '') ||
+      ctx.bracketDetector.isInsideBracket(index, ctx.bracketRanges)) {
+    return DiagnosticSeverity.Information;
+  }
+  const after = ctx.text[index + marks.length] ?? '';
+  if (/[」』）】”"']/u.test(after)) return DiagnosticSeverity.Information;
+  if (marks === '。。' && /(?:です|ます|でした|ました|ません|ください|である|であった)$/u
+    .test(ctx.text.slice(Math.max(0, index - 4), index)) && /^(?:[\r\n]|$)/u.test(after)) {
+    return DiagnosticSeverity.Error;
+  }
+  return DiagnosticSeverity.Warning;
+}
+
 /** 句読点の重複や、文脈上不自然な位置に置かれた約物を確認する。 */
 export function checkDuplicatePunctuation(ctx: ProofreadingRuleContext, tokens: readonly Token[] = []): ProofreadingDiagnostic[] {
   const diagnostics: ProofreadingDiagnostic[] = [];
-  const add = (start: number, end: number, message: string, suggestion: string): void => {
+  const add = (start: number, end: number, message: string, suggestion: string,
+    severity = DiagnosticSeverity.Information): void => {
     diagnostics.push({
       range: {
         start: ctx.offsetToPosition(start),
         end: ctx.offsetToPosition(end)
       },
       message,
-      severity: DiagnosticSeverity.Information,
+      severity,
       code: 'duplicate-punctuation',
       suggestions: [suggestion]
     });
@@ -27,7 +43,8 @@ export function checkDuplicatePunctuation(ctx: ProofreadingRuleContext, tokens: 
     const after = ctx.text[end] ?? '';
     if (/[「『（【“"']/.test(before) && /[」』）】”"']/.test(after)) continue;
 
-    add(index + 1, end, `約物「${marks}」が連続しています。先頭の「${marks[0]}」だけでよいか確認してください。`, '削除する');
+    add(index + 1, end, `約物「${marks}」が連続しています。先頭の「${marks[0]}」だけでよいか確認してください。`, '削除する',
+      repetitionSeverity(ctx, index, marks));
   }
 
   for (const match of ctx.text.matchAll(/[ \t\u3000]+(?=[、。])/gu)) {

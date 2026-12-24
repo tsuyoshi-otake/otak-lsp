@@ -24,6 +24,27 @@ describe('diagnosticsPublisher', () => {
   });
 
   describe('DiagnosticsPublisher.publish', () => {
+    it('修正対象は文書ごとに最後に送信したものに限定し、変更・終了・設定変更で破棄する', () => {
+      const send = jest.fn();
+      const publisher = createDiagnosticsPublisher(send);
+      const diagnostics = [{ range: { start: { line: 0, character: 1 }, end: { line: 0, character: 3 } }, message: '重複' }];
+      publisher.publish('a', diagnostics);
+      publisher.publish('b', diagnostics);
+      publisher.invalidate?.('a');
+      expect(publisher.current?.('a')).toEqual([]);
+      expect(publisher.current?.('b')).toEqual(diagnostics);
+      expect(send).toHaveBeenCalledTimes(2);
+      publisher.clear('b');
+      expect(publisher.current?.('b')).toEqual([]);
+      publisher.publish('b', diagnostics);
+      publisher.invalidate?.();
+      expect(publisher.current?.('b')).toEqual([]);
+      publisher.publish('a', diagnostics);
+      send.mockImplementationOnce(() => { throw new Error('送信失敗'); });
+      expect(() => publisher.publish('a', diagnostics)).toThrow('送信失敗');
+      expect(publisher.current?.('a')).toEqual([]);
+    });
+
     it('should publish diagnostics to the specified URI', () => {
       const publishedDiagnostics: Array<{ uri: string; diagnostics: LSPDiagnostic[] }> = [];
       const sendDiagnostics = (params: { uri: string; diagnostics: LSPDiagnostic[] }) => {

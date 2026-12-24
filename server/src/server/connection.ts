@@ -175,6 +175,7 @@ export function createConnectionHandler(
     resourceConfigurations?.clear();
     // 再取得中も、対象言語や除外設定が古い結果をホバー・色分けに使わない。
     cacheStore.clearAll();
+    diagnosticsPublisher.invalidate?.();
     analysisScheduler.clearAllTimers();
     const previousConfig = configManager.getConfig();
     const wasGrammarEnabled = previousConfig.enableGrammarCheck;
@@ -252,7 +253,7 @@ export function createConnectionHandler(
     connection.onCodeAction((params) => {
       const document = documents.get(params.textDocument.uri);
       if (!document) return [];
-      return buildCodeActions(document, params.context?.diagnostics ?? []);
+      return buildCodeActions(document, params.context?.diagnostics ?? [], diagnosticsPublisher.current?.(document.uri));
     });
 
     // クライアントの「現在のファイルを解析」コマンド用。
@@ -338,6 +339,7 @@ export function createConnectionHandler(
     });
 
     documents.onDidChangeContent((change) => {
+      diagnosticsPublisher.invalidate?.(change.document.uri);
       void scheduleDocument(change.document.uri);
     });
 

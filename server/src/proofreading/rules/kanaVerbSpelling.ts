@@ -1,4 +1,5 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { checkLocalKanaSpelling } from './localKanaSpelling';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
 // 正しい語幹だけを登録し、同じ活用をする語の入力候補をまとめて作る。
@@ -43,6 +44,32 @@ for (const stem of [...ichidan, ...onbin]) variants.set(stem, null);
 const ichidanSet = new Set(ichidan);
 const onbinSet = new Set(onbin);
 
+// 「ひろげ／げた」のように語尾と二度打ちした仮名が一語に分割されることがある。
+// 語幹の活用形とその次に来る形で判断し、後続語の品詞や語の長さに依存しない。
+function repeatedStem(text: string, stem: Token, next: Token): boolean {
+  if (!stem.isVerb() || stem.end !== next.start || stem.surface.length < 2 ||
+      !/^(?:連用形|連用タ接続|連用テ接続|未然形)$/u.test(stem.conjugationForm)) return false;
+  const letter = stem.surface.slice(-1);
+  if (!/^[ぁ-ゖ]$/u.test(letter) || next.surface[0] !== letter || text[stem.end] !== letter ||
+      !text.startsWith(stem.surface, stem.start)) return false;
+
+  const tail = text.slice(stem.end + 1, stem.end + 12);
+  if (stem.conjugationForm === '連用形' && /^(?:ます|ました|ましょ|ません)/u.test(tail)) return true;
+  if (stem.conjugation.startsWith('一段')) {
+    // 「慌てていた」「捨ててる」「見られれる」のような継続・可能の解釈も保つ。
+    if (letter === 'て' || (letter === 'れ' && tail.startsWith('る'))) return false;
+    if (/^(?:ない|なく|なかった|なけれ|れば)/u.test(tail)) return true;
+    if (!/^[たてる]/u.test(tail)) return false;
+  } else if (stem.conjugation.startsWith('五段') && /接続$/u.test(stem.conjugationForm)) {
+    const voiced = /[ぐぶむぬ]$/u.test(stem.baseForm);
+    if (!(voiced ? /^[だで]/u : /^[たて]/u).test(tail)) return false;
+  } else {
+    return false;
+  }
+  // 後続する名詞などの語頭を語尾と取り違えない。
+  return /^(?:$|[。！？!?、，」』\s]|\p{Script=Han}|から|まで|ので|のに|こと|とき|けれど|ため|ばかり|くれ|ください|しま|み[るたて]|い[るたてな]|もら|あげ|お[くい]|[よねがらり])/u.test(tail.slice(1));
+}
+
 // 活用の境目で起きる二度打ちは、文法的に不自然な分割と前後の品詞を両方確かめる。
 function repeatedKana(tokens: readonly Token[], i: number): string | undefined {
   const previous = tokens[i - 1];
@@ -66,14 +93,26 @@ function repeatedKana(tokens: readonly Token[], i: number): string | undefined {
 export function checkKanaVerbSpelling(ctx: ProofreadingRuleContext, tokens: readonly Token[]): ProofreadingDiagnostic[] {
   const result: ProofreadingDiagnostic[] = [];
   const indices = new Map(tokens.map((t, index) => [t.start, index]));
+  const diagnosed = new Set<number>();
   for (let i = 1; i < tokens.length; i++) {
     const end = tokens[i];
     const previous = tokens[i - 1];
+    if (repeatedStem(ctx.text, previous, end) &&
+        (ctx.checkInBrackets || !ctx.bracketDetector.isInsideBracket(previous.start, ctx.bracketRanges))) {
+      diagnosed.add(previous.start);
+      result.push({
+        code: 'kana-usage', severity: DiagnosticSeverity.Information,
+        message: '動詞の語尾の仮名が重複していないか確認してください。',
+        range: { start: ctx.offsetToPosition(previous.start), end: ctx.offsetToPosition(previous.end + 1) },
+        suggestions: [previous.surface]
+      });
+    }
     // 「ころ／がた」のように過去の「た」が名詞の一部として解析された場合も調べる。
     if (end.isNoun() && /^[ぁ-ゖ]た$/u.test(end.surface) && previous.end === end.start &&
         tokens[i - 2]?.pos === '助詞' && tokens[i - 2].end === previous.start &&
         onbinSet.has(previous.surface + end.surface[0] + 'っ') &&
         (ctx.checkInBrackets || !ctx.bracketDetector.isInsideBracket(previous.start, ctx.bracketRanges))) {
+      diagnosed.add(previous.start);
       result.push({
         code: 'kana-usage', severity: DiagnosticSeverity.Information,
         message: '動詞の過去形で「っ」が抜けていないか確認してください。',
@@ -83,6 +122,7 @@ export function checkKanaVerbSpelling(ctx: ProofreadingRuleContext, tokens: read
     }
     const single = repeatedKana(tokens, i);
     if (single && (ctx.checkInBrackets || !ctx.bracketDetector.isInsideBracket(previous.start, ctx.bracketRanges))) {
+      diagnosed.add(previous.start);
       result.push({
         code: 'kana-usage', severity: DiagnosticSeverity.Information,
         message: '語の先頭か末尾の仮名を重ねて入力していないか確認してください。',
@@ -102,6 +142,7 @@ export function checkKanaVerbSpelling(ctx: ProofreadingRuleContext, tokens: read
       const start = end.start - size;
       const j = indices.get(start);
       if (j === undefined) continue;
+      if (diagnosed.has(start)) break;
       const first = tokens[j];
       if (inflected && (j !== i - 2 || !first.isVerb() || first.conjugationForm !== '連用形')) continue;
       const before = tokens[j - 1];
@@ -119,6 +160,7 @@ export function checkKanaVerbSpelling(ctx: ProofreadingRuleContext, tokens: read
       if (!regular && /^(?:る|ます|まし)$/u.test(end.surface)) continue;
       if (/^[でだ]/u.test(end.surface) !== preferred.endsWith('ん')) continue;
       if (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(start, ctx.bracketRanges)) break;
+      diagnosed.add(start);
       result.push({
         code: 'kana-usage', severity: DiagnosticSeverity.Information,
         message: '動詞の仮名に抜けや重複、順序の入れ替わりがないか確認してください。',
@@ -128,5 +170,6 @@ export function checkKanaVerbSpelling(ctx: ProofreadingRuleContext, tokens: read
       break;
     }
   }
+  for (const issue of checkLocalKanaSpelling(ctx, tokens, diagnosed)) result.push(issue);
   return result;
 }

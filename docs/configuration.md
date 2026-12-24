@@ -118,7 +118,7 @@ otak-lsp v1.0.33 の全設定項目（157件）の完全な一覧です。
 
 | 設定キー | 型 | 既定値 | 制約 | 説明 |
 |---|---|---|---|---|
-| `otakLsp.proofreading.preset` | string | `custom` | 列挙: video-default / custom | 校正設定のプリセット。video-default: 動画のチェック状態を一括適用、custom: カスタム設定 |
+| `otakLsp.proofreading.preset` | string | `custom` | 列挙: video-default / custom / general / business-email / official-notice / public-relations / technical / creative | 校正設定のプリセット。文書の用途を選ぶと、未指定の項目に用途別の既定値を適用します。個別設定は書き換えません。 |
 | `otakLsp.proofreading.mergeMode` | string | `override` | 列挙: override / merge | advanced設定との統合方式。override: 校正設定を優先、merge: ORで統合 |
 | `otakLsp.proofreading.typo.enable` | boolean | `true` |  | 誤字チェックカテゴリの有効/無効 |
 | `otakLsp.proofreading.typo.wordUsage` | boolean | `true` |  | 仮名遣い、誤字、慣用表現を確認し、書き換え候補を表示します。 |

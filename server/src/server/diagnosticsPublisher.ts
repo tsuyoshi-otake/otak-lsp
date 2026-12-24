@@ -21,6 +21,11 @@ export interface DiagnosticsPublisher {
    * 診断結果をクリア
    */
   clear(uri: string): void;
+
+  /** クライアントから戻った診断を照合する。同一文書で最後に公開した一式だけを返す。 */
+  current?(uri: string): readonly LSPDiagnostic[];
+  /** 変更前の診断を再利用しない。画面上の診断は再解析時に更新する。 */
+  invalidate?(uri?: string): void;
 }
 
 /**
@@ -49,13 +54,22 @@ export function convertSeverity(severity: number): LSPDiagnosticSeverity {
 export function createDiagnosticsPublisher(
   sendDiagnostics: (params: { uri: string; diagnostics: LSPDiagnostic[] }) => void
 ): DiagnosticsPublisher {
+  const published = new Map<string, readonly LSPDiagnostic[]>();
   return {
     publish(uri: string, diagnostics: LSPDiagnostic[]): void {
+      published.delete(uri);
       sendDiagnostics({ uri, diagnostics });
+      if (diagnostics.length > 0) published.set(uri, diagnostics);
     },
 
     clear(uri: string): void {
+      published.delete(uri);
       sendDiagnostics({ uri, diagnostics: [] });
+    },
+    current: uri => published.get(uri) ?? [],
+    invalidate(uri) {
+      if (uri === undefined) published.clear();
+      else published.delete(uri);
     },
   };
 }

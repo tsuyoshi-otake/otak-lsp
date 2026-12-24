@@ -4,6 +4,7 @@
  */
 
 import { AmbiguousTermRule } from './ambiguousTermRule';
+import { DiagnosticSeverity } from '../../../../shared/src/types';
 import { RuleContext, Sentence, DEFAULT_ADVANCED_RULES_CONFIG } from '../../../../shared/src/advancedTypes';
 
 describe('AmbiguousTermRule', () => {
@@ -25,6 +26,7 @@ describe('AmbiguousTermRule', () => {
 
     expect(diagnostics.length).toBeGreaterThan(0);
     expect(diagnostics[0].code).toBe('ambiguous-term');
+    expect(diagnostics[0].severity).toBe(DiagnosticSeverity.Hint);
   });
 
   it('should detect ambiguous quantity expression', () => {
