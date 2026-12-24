@@ -8,11 +8,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 18,
-        "line": 248,
+        "line": 272,
       },
       "start": {
         "character": 15,
-        "line": 248,
+        "line": 272,
       },
     },
   },
@@ -22,53 +22,53 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 35,
-        "line": 249,
+        "line": 273,
       },
       "start": {
         "character": 31,
-        "line": 249,
+        "line": 273,
       },
     },
   },
   {
     "code": "bullet-style-mix",
-    "message": "箇条書き記号が混在しています。・（2箇所）と-（5箇所）と*（1箇所）が使用されています。どれかに統一してください。 文書全体では「hyphen」が支配的です。",
+    "message": "箇条書き記号が混在しています。・（2箇所）と-（8箇所）と*（1箇所）が使用されています。どれかに統一してください。 文書全体では「hyphen」が支配的です。",
     "range": {
       "end": {
         "character": 22,
-        "line": 269,
+        "line": 293,
       },
       "start": {
         "character": 21,
-        "line": 269,
+        "line": 293,
       },
     },
   },
   {
     "code": "bullet-style-mix",
-    "message": "箇条書き記号が混在しています。・（2箇所）と-（5箇所）と*（1箇所）が使用されています。どれかに統一してください。 文書全体では「hyphen」が支配的です。",
+    "message": "箇条書き記号が混在しています。・（2箇所）と-（8箇所）と*（1箇所）が使用されています。どれかに統一してください。 文書全体では「hyphen」が支配的です。",
     "range": {
       "end": {
         "character": 33,
-        "line": 269,
+        "line": 293,
       },
       "start": {
         "character": 32,
-        "line": 269,
+        "line": 293,
       },
     },
   },
   {
     "code": "bullet-style-mix",
-    "message": "箇条書き記号が混在しています。・（2箇所）と-（5箇所）と*（1箇所）が使用されています。どれかに統一してください。 文書全体では「hyphen」が支配的です。",
+    "message": "箇条書き記号が混在しています。・（2箇所）と-（8箇所）と*（1箇所）が使用されています。どれかに統一してください。 文書全体では「hyphen」が支配的です。",
     "range": {
       "end": {
         "character": 21,
-        "line": 290,
+        "line": 314,
       },
       "start": {
         "character": 20,
-        "line": 290,
+        "line": 314,
       },
     },
   },
@@ -78,11 +78,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 29,
-        "line": 276,
+        "line": 300,
       },
       "start": {
         "character": 26,
-        "line": 276,
+        "line": 300,
       },
     },
   },
@@ -92,25 +92,25 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 43,
-        "line": 263,
+        "line": 287,
       },
       "start": {
         "character": 33,
-        "line": 263,
+        "line": 287,
       },
     },
   },
   {
     "code": "emphasis-style-mix",
-    "message": "強調記号のスタイルが混在しています。**（11箇所）と__（1箇所）が使用されています。どちらかに統一してください。 文書全体では「asterisk」が支配的です。",
+    "message": "強調記号のスタイルが混在しています。**（16箇所）と__（1箇所）が使用されています。どちらかに統一してください。 文書全体では「asterisk」が支配的です。",
     "range": {
       "end": {
         "character": 27,
-        "line": 270,
+        "line": 294,
       },
       "start": {
         "character": 26,
-        "line": 270,
+        "line": 294,
       },
     },
   },
@@ -120,11 +120,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 24,
-        "line": 258,
+        "line": 282,
       },
       "start": {
         "character": 16,
-        "line": 258,
+        "line": 282,
       },
     },
   },
@@ -134,11 +134,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 31,
-        "line": 274,
+        "line": 298,
       },
       "start": {
         "character": 28,
-        "line": 274,
+        "line": 298,
       },
     },
   },
@@ -148,11 +148,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 21,
-        "line": 127,
+        "line": 151,
       },
       "start": {
         "character": 15,
-        "line": 127,
+        "line": 151,
       },
     },
   },
@@ -162,11 +162,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 24,
-        "line": 133,
+        "line": 157,
       },
       "start": {
         "character": 20,
-        "line": 133,
+        "line": 157,
       },
     },
   },
@@ -176,11 +176,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 53,
-        "line": 213,
+        "line": 237,
       },
       "start": {
         "character": 49,
-        "line": 213,
+        "line": 237,
       },
     },
   },
@@ -190,11 +190,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 21,
-        "line": 257,
+        "line": 281,
       },
       "start": {
         "character": 18,
-        "line": 257,
+        "line": 281,
       },
     },
   },
@@ -204,11 +204,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 69,
-        "line": 216,
+        "line": 240,
       },
       "start": {
         "character": 0,
-        "line": 216,
+        "line": 240,
       },
     },
   },
@@ -218,11 +218,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 22,
-        "line": 264,
+        "line": 288,
       },
       "start": {
         "character": 20,
-        "line": 264,
+        "line": 288,
       },
     },
   },
@@ -232,11 +232,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 23,
-        "line": 235,
+        "line": 259,
       },
       "start": {
         "character": 20,
-        "line": 235,
+        "line": 259,
       },
     },
   },
@@ -246,11 +246,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 27,
-        "line": 254,
+        "line": 278,
       },
       "start": {
         "character": 24,
-        "line": 254,
+        "line": 278,
       },
     },
   },
@@ -260,11 +260,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 23,
-        "line": 235,
+        "line": 259,
       },
       "start": {
         "character": 20,
-        "line": 235,
+        "line": 259,
       },
     },
   },
@@ -274,11 +274,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 19,
-        "line": 255,
+        "line": 279,
       },
       "start": {
         "character": 16,
-        "line": 255,
+        "line": 279,
       },
     },
   },
@@ -288,11 +288,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 71,
-        "line": 275,
+        "line": 299,
       },
       "start": {
         "character": 21,
-        "line": 275,
+        "line": 299,
       },
     },
   },
@@ -302,11 +302,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 27,
-        "line": 237,
+        "line": 261,
       },
       "start": {
         "character": 22,
-        "line": 237,
+        "line": 261,
       },
     },
   },
@@ -316,11 +316,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 28,
-        "line": 234,
+        "line": 258,
       },
       "start": {
         "character": 18,
-        "line": 234,
+        "line": 258,
       },
     },
   },
@@ -330,11 +330,11 @@ exports[`README Regression Snapshot should match README diagnostics snapshot 1`]
     "range": {
       "end": {
         "character": 28,
-        "line": 232,
+        "line": 256,
       },
       "start": {
         "character": 22,
-        "line": 232,
+        "line": 256,
       },
     },
   },
