@@ -27,7 +27,8 @@ export function stemBeforeUnit(surface: string, reading: string): { word: string
 export function sceneField(modifier: RegExp): Clue {
   const head = new RegExp('(?:' + modifier.source + ')(?:[のな]|への|からの|による|に関する|用の|向けの|内の|にある|での|上の|における|に伴う|に対する|に必要な|に使う|に適した|で使う|に設けた|で用いる)?' +
     '(?:(?:新し|古|大き|小さ|長|短|高|低)い|新たな|大規模な|小規模な|専用の|初めての|昨年度の|今年度の|最新の)?$', 'u');
-  return context => head.test(context.leftClause);
+  const field: Clue = context => head.test(context.leftClause);
+  return Object.assign(field, { modifier });
 }
 
 export function sceneClues(modifier: RegExp, relation: RegExp): [Clue, Clue, Clue] {
@@ -43,12 +44,9 @@ export function sceneClues(modifier: RegExp, relation: RegExp): [Clue, Clue, Clu
   // 「～化する」「～的な」など語義を変える接尾辞は飛ばさない。
   const withUnit = new RegExp(unitPrefix +
     '(?:を|が|の|で|から|は|に)(?:は|も)?(?:さらに|詳しく|新たに|正確に|改めて)?(?:' + relation.source + ')', 'u');
-  return [
-    sceneField(modifier),
-    context => dependent.test(context.right) || comparison.test(context.right) || direct(context) || withUnit.test(context.right) ||
-      reversed.test(context.leftClause),
-    context => withUnit.test(context.right),
-  ];
+  const linked: Clue = context => dependent.test(context.right) || comparison.test(context.right) ||
+    direct(context) || withUnit.test(context.right) || reversed.test(context.leftClause);
+  return [sceneField(modifier), Object.assign(linked, { relation }), context => withUnit.test(context.right)];
 }
 
 export function sense(

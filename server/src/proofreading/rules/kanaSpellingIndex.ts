@@ -184,6 +184,25 @@ const valid = new Set([
   'いたら', 'いった', 'いつか', '難い', '難く', 'ついてに',
 ]);
 
+// 「読みたいんです」と「仕事はたいんです」の両方で「たい」が助動詞になる。
+// 未登録動詞の語幹に頼らず、「たいへん」を始められる境界があるときだけ「へ」を補う。
+function canRestoreTaihen(before: string, start: number, starts: ReadonlyMap<number, Token>): boolean {
+  if (!before || /[\s、。！？「『（]$/u.test(before)) return true;
+  // 「仕事が／たいんな」「今日は／たいんだ」の助詞が「がたい」「はた」に
+  // 取り込まれた場合は直前の語も調べる。「信じ／がたい」「ありがたい」は分けない。
+  const joined = starts.get(start - 1)?.surface;
+  const end = joined === 'がたい' || joined === 'はたい' || joined === 'はた' ? start - 1 : start;
+  for (let i = end - 1; i >= start - before.length; i--) {
+    const previous = starts.get(i);
+    if (!previous) continue;
+    if (previous.end !== end) return false;
+    if (end !== start) return previous.isNoun() || previous.pos === '副詞';
+    return previous.isParticle() || previous.pos === '副詞' || previous.pos === '接続詞' ||
+      (previous.surface === 'で' && previous.baseForm === 'だ');
+  }
+  return false;
+}
+
 // 「に＋にんじん」など、先頭を一字削ると直前の語の助詞を失う。
 // また、終止形や助動詞まで一致した語句に名詞末尾の「ん」を補わない。
 function crossesBoundary(
@@ -235,6 +254,7 @@ export function kanaSpellingAt(
     if (correct.has(input)) return;
     const entries = index.get(input);
     if (!entries || valid.has(input)) continue;
+    if (input === 'たいん' && !canRestoreTaihen(before, start, starts)) continue;
     const tail = text.slice(start + length, start + length + 12);
     let word: string | undefined;
     for (const entry of entries) {

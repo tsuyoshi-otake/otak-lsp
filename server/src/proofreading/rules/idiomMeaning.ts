@@ -7,6 +7,7 @@ import { createIdiomSenseMatcher } from './idiomSenseMatcher';
 import { matchDoubtSense } from './idiomBodyExpressions';
 import { matchNounRelation } from './idiomNounRelation';
 import { createPredicateSelection } from './idiomPredicateSelection';
+import { createValencyMatcher } from './idiomValency';
 
 // 正用の名詞・格・動詞のうち一つだけを入れ替える。失う情報の多い短い句には
 // 意味の手掛かりを求め、異なる成句にもなる組み合わせは索引を作る時点で除外する。
@@ -249,6 +250,10 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
   const blend = createBlendMatcher(forms);
   const recover = createIdiomSenseMatcher(forms, ADVERB, SURROUNDINGS);
   const selectPredicate = createPredicateSelection(forms.keys(), ADVERB);
+  const valency = createValencyMatcher(forms.keys(), ADVERB);
+  const fallback = (text: string, start: number, tokens: readonly Token[], index: number) =>
+    blend(text, start) ?? selectPredicate(text, start, tokens, index)
+    ?? recover(text, start, tokens, index) ?? valency(text, start, tokens, index);
   const correct = new Set(Array.from(forms.values(), form => form.stem));
   const index = new Map<string, Map<string, Candidate[]>>();
   function add(key: string, candidate: Candidate): void {
@@ -311,7 +316,7 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
     const saying = phrases && matchQuotedSaying(text, start, phrases, sayings);
     if (saying) return saying;
     const bucket = index.get(prefix);
-    if (!bucket) return blend(text, start) ?? selectPredicate(text, start, tokens, tokenIndex) ?? recover(text, start, tokens, tokenIndex);
+    if (!bucket) return fallback(text, start, tokens, tokenIndex);
     let found: Match | undefined;
     for (const [key, candidates] of bucket) {
       const first = key.search(/[をにが]/u) + 1;
@@ -330,6 +335,6 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
         found = { end, replacement, phrase: form.phrase };
       }
     }
-    return found ?? blend(text, start) ?? selectPredicate(text, start, tokens, tokenIndex) ?? recover(text, start, tokens, tokenIndex);
+    return found ?? fallback(text, start, tokens, tokenIndex);
   };
 }

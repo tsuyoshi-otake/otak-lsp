@@ -47,6 +47,7 @@ export function predicateAfterCase(text: string, tokens: readonly Token[], parti
 export function indexPredicateRepairs(expressions: Iterable<string>, repeatedInDocument = false) {
   const seen = new Set<string>();
   const valid = new Set<string>();
+  const heads = new Map<string, Set<string>>();
   // 同じ活用から生成した異形は訂正先のオブジェクトを共有し、衝突時だけ候補を連ねる。
   const variants = new Map<string, Variant>();
   function add(key: string, value: Variant) {
@@ -58,8 +59,19 @@ export function indexPredicateRepairs(expressions: Iterable<string>, repeatedInD
     const match = repeatedInDocument
       ? /^([をがに])([ぁ-ゖ一-龠]{1,7}[うくぐすつぶむる])$/u.exec(phrase)
       : /([をがに])([一-龠][ぁ-ゖ一-龠]{0,6}[うくぐすつぶむる])$/u.exec(phrase);
-    if (!match || seen.has(match[0]) || /する$/u.test(match[2])) continue;
+    if (!match || /する$/u.test(match[2])) continue;
     const [, particle, verb] = match;
+    if (!repeatedInDocument) {
+      // 「～の名詞＋格」の直前の名詞までを根拠とする。同一の動詞を複数の
+      // 名詞で使えることがあるため、動詞の重複を除く前に対応を記録する。
+      const noun = /(?:^|の)([一-龠ぁ-ゖ]{1,8})$/u.exec(phrase.slice(0, match.index))?.[1];
+      if (noun && !/[がにをは]/u.test(noun)) {
+        const group = heads.get(verb) ?? new Set<string>();
+        group.add(noun + particle);
+        heads.set(verb, group);
+      }
+    }
+    if (seen.has(match[0])) continue;
     seen.add(match[0]);
     for (const { surface, after } of predicateForms(verb)) {
       valid.add(particle + surface);
@@ -80,7 +92,10 @@ export function indexPredicateRepairs(expressions: Iterable<string>, repeatedInD
         if (letter !== right[0]) {
           add(particle + left + right[0] + letter + right.slice(1), target);
         }
-        if (i > 0 && !KANJI.test(letter) && !KANJI.test(right[0]) && surface.length >= 3) {
+        // 複合動詞の前項が残り、後項の漢字だけが落ちた場合も音便まで照合する。
+        const compound = i >= 2 && KANJI.test(letter) && /^[一-龠][ぁ-ゖ]+$/u.test(left)
+          && /^(?:っ[たて]|ん[だで]|い[たてだで]|[けげめべせしちび]る|[けげめべせしちび][たて])/u.test(right);
+        if (compound || (i > 0 && !KANJI.test(letter) && !KANJI.test(right[0]) && surface.length >= 3)) {
           add(particle + left + right, target);
         }
         if (i > 0) add(particle + left + letter + letter + right, target);
@@ -88,7 +103,21 @@ export function indexPredicateRepairs(expressions: Iterable<string>, repeatedInD
     }
   }
   for (const key of valid) variants.delete(key);
-  return variants;
+  // 「った」「んだ」だけでは動詞を選べない。同じ名詞・格でこの語尾に
+  // 活用する述語が一つに絞れた場合にだけ、欠けた語頭を補う。
+  const initials = new Map<string, string | null>();
+  for (const [verb, anchors] of heads) {
+    for (const { surface } of predicateForms(verb)) {
+      const residue = surface.slice(1);
+      if (!/^(?:っ[たて]|ん[だで]|い[たてだで]|[けげめべせれびち][たてる])$/u.test(residue)) continue;
+      for (const anchor of anchors) {
+        const key = anchor + residue;
+        const previous = initials.get(key);
+        initials.set(key, previous === undefined || previous === surface ? surface : null);
+      }
+    }
+  }
+  return { variants, initials };
 }
 
 type PredicateIndex = ReturnType<typeof indexPredicateRepairs>;
@@ -99,9 +128,14 @@ export function damagedPredicate(text: string, tokens: readonly Token[], particl
   const t = tokens[verb], p = tokens[particle];
   // 「遠くから」「近くの」など、場所・時刻を表す副詞可能名詞を動詞に引き延ばさない。
   if (t.posDetail1 === '副詞可能' || t.isAdverb()) return;
-  if (t.isVerb() && t.posDetail1 === '自立' && t.baseForm !== '*' &&
-      !(displaced && p.surface === 'を' && t.baseForm === 'いる' && t.surface === 'い')) return;
-  if (t.isAdjective() || (t.posDetail1 === '固有名詞' && t.surface.length > 1)) return;
+  const partial = t.isVerb() && t.posDetail1 === '自立' && t.baseForm !== '*' &&
+    !(displaced && p.surface === 'を' && t.baseForm === 'いる' && t.surface === 'い');
+  const inverted = partial && /^[ぁ-ゖ]$/u.test(t.surface) && KANJI.test(text[t.end] ?? '');
+  if (partial && !inverted && (displaced || t.conjugationForm !== '連用形' || !VERB.test(t.surface) ||
+      !/^(?:っ[たて]|ん[だで]|い[たてだで]|[けげめべせしちび][たてる])/u.test(text.slice(t.end, t.end + 2)))) return;
+  // 「固／た」のように、形容詞の語幹に直接「た」「て」は接続しない。
+  if (t.isAdjective() && (!KANJI.test(t.surface) || !/^[たて]$/u.test(text[t.end] ?? ''))) return;
+  if (t.posDetail1 === '固有名詞' && t.surface.length > 1) return;
   const start = displaced ? p.start - 1 : t.start;
   const prefix = displaced ? '' : p.surface;
   let result: Repair | undefined;
@@ -109,7 +143,7 @@ export function damagedPredicate(text: string, tokens: readonly Token[], particl
     const part = tokens[i];
     if (part.end - start > 10 || (i !== verb && tokens[i - 1].end !== part.start) ||
         !/^[一-龠ぁ-ゖ]+$/u.test(part.surface) || text.slice(part.start, part.end) !== part.surface) break;
-    const first = index.get(prefix + text.slice(start, part.end));
+    const first = index.variants.get(prefix + text.slice(start, part.end));
     if (!first) continue;
     const tail = text.slice(part.end, part.end + 6);
     for (let choice: Variant | undefined = first; choice; choice = choice.other) {
@@ -117,11 +151,31 @@ export function damagedPredicate(text: string, tokens: readonly Token[], particl
       // 未然・連用以外では次の語との境界を確かめ、別の名詞の途中で区切らない。
       if (!BOUNDARY.test(tail) && (!choice.after || choice.after.test(''))) continue;
       const replacement = choice.replacement.slice(prefix.length);
+      if (inverted) {
+        if (displaced || replacement !== text[t.end] + t.surface + text.slice(t.end + 1, part.end)) continue;
+      } else if (partial && (!replacement.startsWith(t.surface) || !KANJI.test(replacement[t.surface.length] ?? ''))) continue;
       if (result && (result.end !== part.end || result.replacement !== replacement)) return;
       result = { start, end: part.end, replacement };
     }
   }
   return result;
+}
+
+function missingInitial(text: string, tokens: readonly Token[], start: number, particle: number,
+                        action: Token, index: PredicateIndex): Repair | undefined {
+  const residue = text.slice(action.start, action.start + 2);
+  if (residue.length !== 2 || !BOUNDARY.test(text.slice(action.start + 2, action.start + 8))) return;
+  const p = tokens[particle];
+  if (action.isVerb() && action.posDetail1 === '自立' &&
+      !(p.surface === 'を' && action.baseForm === 'いる' && action.surface === 'い')) return;
+  if (action.isNoun() && action.posDetail1 !== '非自立') return;
+  const anchor = text.slice(tokens[start].start, p.end);
+  let replacement = index.initials.get(anchor + residue);
+  // 左右・両方を表す接頭辞で名詞が一語にまとまることがある。
+  if (replacement === undefined && /^[右左両片][一-龠][がをに]$/u.test(anchor)) {
+    replacement = index.initials.get(anchor.slice(1) + residue);
+  }
+  if (replacement) return { start: action.start, end: action.start + 2, replacement };
 }
 
 function verbRepair(text: string, tokens: readonly Token[], i: number): Repair | undefined {
@@ -212,5 +266,6 @@ export function matchIdiomFragments(text: string, tokens: readonly Token[], star
       return { start: particle.start - 1, end: particle.end, replacement: 'を' + tokens[i - 1].surface };
     }
   }
-  return damagedPredicate(text, tokens, i, verb, index, false);
+  return damagedPredicate(text, tokens, i, verb, index) ??
+    missingInitial(text, tokens, start, i, action, index);
 }

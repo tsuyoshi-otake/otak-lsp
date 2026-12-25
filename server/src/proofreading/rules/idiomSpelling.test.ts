@@ -258,6 +258,50 @@ describe('正用形を索引にした慣用句の照合', () => {
     expect(check(context('青蘭の便りが届いた。'), [])).toEqual([]);
   });
 
+  it('語幹だけの競合を活用語尾で絞る。接続まで同じときは選ばない', () => {
+    const check = createIdiomSpellingChecker(['青鳥が鳴く', '青鈴が鳴る']);
+    expect(check(context('青が鳴いた。'), [])).toMatchObject([{ suggestions: ['青鳥が鳴'] }]);
+    expect(check(context('青が鳴った。'), [])).toMatchObject([{ suggestions: ['青鈴が鳴'] }]);
+    const tied = createIdiomSpellingChecker(['青鳥が鳴く', '青鶴が鳴く']);
+    expect(tied(context('青が鳴いた。'), [])).toEqual([]);
+    const passive = createIdiomSpellingChecker(['波に打たれる']);
+    expect(passive(context('波に打れたた。'), [])).toMatchObject([{
+      range: { start: { character: 0 }, end: { character: 5 } }, suggestions: ['波に打たれ'],
+    }]);
+  });
+
+  it('未登録の組み合わせでも、辞書にある動詞の構成と活用から脱字と転置を復元する', async () => {
+    const analyzer = new MeCabAnalyzer();
+    for (const [bad, good] of [
+      ['靴ひもを引きめた。', '靴ひもを引き締めた。'],
+      ['杭を打ちんだ。', '杭を打ち込んだ。'],
+      ['古い封筒を切りいた。', '古い封筒を切り開いた。'],
+      ['螺子を締めけた。', '螺子を締め付けた。'],
+      ['椅子をき引ます。', '椅子を引きます。'],
+      ['業務方針を固た。', '業務方針を固めた。'],
+      ['両耳を静かにけた。', '両耳を静かに傾けた。'],
+    ]) {
+      const hits = checkIdiomUsage(context(bad), await analyzer.analyze(bad));
+      expect(hits.map(({ range, suggestions }) => bad.slice(0, range.start.character) + suggestions?.[0]
+        + bad.slice(range.end.character))).toEqual([good]);
+      expect(checkIdiomUsage(context(good), await analyzer.analyze(good))).toEqual([]);
+    }
+  });
+
+  it('辞書に加えた語でも、名詞と格ごとに音便が一意のときだけ動詞の一字目を補う', async () => {
+    const analyzer = new MeCabAnalyzer();
+    const check = createIdiomSpellingChecker(['空箱を叩く', '空箱を蹴る', '木箱を持つ', '木箱を覆う', '工房に行く']);
+    const run = async (text: string) => check(context(text, false), [], await analyzer.analyze(text));
+    expect(await run('空箱をった。')).toMatchObject([{ suggestions: ['蹴った'] }]);
+    expect(await run('空箱を静かにいた。')).toMatchObject([{ suggestions: ['叩いた'] }]);
+    for (const text of [
+      '木箱をった。', '空箱を持った。', '工房にいた。', '工房にいて、作業を続ける。',
+      '空箱がいた。', '「空箱をった。」', '空箱を  った。', '空箱を\nった。',
+      '靴ひもを引き直した。', '荷物を持ち帰った。', '使い古した螺子を締めた。', '文章を読み始めた。',
+      '休憩をとり、窓を開いた。', '業務方針を固い文章で示した。', '赤い袋をじっと見た。'
+    ]) expect(await run(text)).toEqual([]);
+  });
+
   it('名詞と「する」形が同じ語幹を共有しても、名詞・動詞のどちらの接続でも復元する', () => {
     const pair = ['技術移転', '技術移転する'];
     for (const entries of [pair, [...pair].reverse()]) {

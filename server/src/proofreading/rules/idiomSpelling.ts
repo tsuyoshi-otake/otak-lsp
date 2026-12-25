@@ -85,8 +85,8 @@ function canonical(phrase: string): Form {
 interface Bucket {
   lengths: Set<number>;
   valid: Form[];
-  // 複数の正用形に戻せるときは、登録順で決めずに保留する。
-  targets: Map<string, Form | null>;
+  // 語幹の誤記が重なっても、活用語尾で区別できることがある。
+  targets: Map<string, Form | Form[]>;
 }
 
 function indexSpellings(headwords: readonly string[]) {
@@ -117,8 +117,10 @@ function indexSpellings(headwords: readonly string[]) {
     }
     bucket.lengths.add(key.length);
     const previous = bucket.targets.get(key);
-    if (previous && previous.stem !== form.stem) {
-      bucket.targets.set(key, null);
+    if (Array.isArray(previous)) {
+      if (!previous.some(item => item.stem === form.stem)) previous.push(form);
+    } else if (previous && previous.stem !== form.stem) {
+      bucket.targets.set(key, [previous, form]);
     } else if (previous === undefined) {
       bucket.targets.set(key, form);
     }
@@ -213,8 +215,11 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
       const reading = tokens[tokenIndex]?.start === i && HAN.test(text[i])
         ? matchIdiomReading(readings, text, tokens, tokenIndex) : undefined;
       const meaning = matchMeaning(text, i, tokens, tokenIndex);
-      const fragment = !meaning && !reading && tokens[tokenIndex]?.start === i && tokens[tokenIndex].isNoun()
-        ? matchIdiomFragments(text, tokens, tokenIndex, predicates) ?? nounFragment(text, tokens, tokenIndex) : undefined;
+      const prefix = tokens[tokenIndex];
+      const nounIndex = prefix?.pos === '接頭詞' && /^[左右両片]$/u.test(prefix.surface) &&
+        tokens[tokenIndex + 1]?.start === prefix.end ? tokenIndex + 1 : tokenIndex;
+      const fragment = !meaning && !reading && prefix?.start === i && tokens[nounIndex]?.isNoun()
+        ? matchIdiomFragments(text, tokens, nounIndex, predicates) ?? nounFragment(text, tokens, nounIndex) : undefined;
       if (!bucket && !reading && !fragment && !meaning) continue;
       // 正用や正しい活用が出現したら、その内側にある短い誤字候補も採用しない。
       const valid = bucket?.valid.find(({ stem, ending }) => text.startsWith(stem, i)
@@ -228,17 +233,23 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
       let ambiguous = false;
       for (const length of bucket?.lengths ?? []) {
         if (i + length > text.length) continue;
-        const candidate = bucket?.targets.get(text.slice(i, i + length));
-        if (!candidate) continue;
+        const choices = bucket?.targets.get(text.slice(i, i + length));
+        if (!choices) continue;
         const suffix = text.slice(i + length, i + length + 5);
-        if (!candidate.ending.test(suffix) && !candidate.alternateEndings?.some(ending => ending.test(suffix))) continue;
-        if (candidate.missingParticle && !isParticleGap(text, i, i + length, candidate.missingParticle, tokens, tokenIndex)) continue;
-        if (target && target.phrase !== candidate.phrase) {
-          ambiguous = true;
-          break;
+        for (const candidate of Array.isArray(choices) ? choices : [choices]) {
+          if (!candidate.ending.test(suffix) && !candidate.alternateEndings?.some(ending => ending.test(suffix))) continue;
+          if (candidate.missingParticle && !isParticleGap(text, i, i + length, candidate.missingParticle, tokens, tokenIndex)) continue;
+          if (target && target.stem !== candidate.stem) {
+            ambiguous = true;
+            break;
+          }
+          // 同じ語幹へ戻す短い脱字候補と長い転置候補が重なったら、
+          // 誤った末尾を活用語尾として残さないよう、長い方の範囲を採る。
+          if (target && end >= i + length) continue;
+          target = candidate;
+          end = i + length;
         }
-        target = candidate;
-        end = i + length;
+        if (ambiguous) break;
       }
       if (reading) {
         if (target && target.stem !== reading.replacement + text.slice(reading.end, end)) continue;

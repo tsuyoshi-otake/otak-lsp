@@ -216,6 +216,66 @@ describe('NounChainRule', () => {
     }
   });
 
+  it.each([
+    'この項において「地域花粉到達予測図」という。',
+    '「特定地域夜間訪問活動」とあるのは「臨時地域昼間巡回活動」と読み替える。',
+    '第二百七十条第五項に規定する学校演劇芸術普及活動を除く。',
+    '広域海底通信用回線の用に供する。',
+    '特定重症者継続療養費用の額を算定する。',
+    '改正前の都市近郊緑地育成法の例による。',
+    '農村地域自然回復法別表第一の上欄に掲げる事業である。',
+    '基準は令和十六年度当初現在を基に定める。',
+    '毎年四月一日午前零時から適用する。',
+    '平均収容定員数百三十名以上の団体を対象とする。',
+    '令和八年三月二十一日付通達を参照する。',
+    '平成八年五月一日以前取得分を対象とする。',
+    '登録有機野菜取扱者は記録する。',
+    '公共交通利用促進協力員に委嘱する。',
+    '地方森林資源評価額を定める。',
+    '高さ二十五メートル三十センチメートルとする。',
+    '次に掲げる高層建築物点検特例に該当する場合とする。',
+    '被災沿岸地域産業復旧拠点の指定を行う。',
+    '当該輸送経路一時閉鎖区間については対象から除く。',
+  ])('直近の規定・呼称の引用・数量の単位を実辞書で判定する %s', async text => {
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    expect(rule.detectNounChains(text, tokens, context.config.nounChainThreshold).length).toBeGreaterThan(0);
+    expect(rule.check(tokens, { ...context, documentText: text })).toEqual([]);
+  });
+
+  it('定義の後だけ同一の未知語を認め、次の文書と名称に続く作業には適用しない', async () => {
+    const analyzer = new MeCabAnalyzer();
+    const term = '沿岸気象観測重点拠点';
+    const text = `${term}を探す。${term}（強風時に観測する場所をいう。）を定める。${term}を探す。当該${term}等を利用する。${term}変更承認依頼を受ける。`;
+    const ranges = async (documentText: string) => rule.check(await analyzer.analyze(documentText), { ...context, documentText })
+      .map(({ range }) => range.start.character);
+    expect(await ranges(text)).toEqual([0, text.lastIndexOf(term)]);
+    expect(await ranges(`${term}を探す。`)).toEqual([0]);
+  });
+
+  it('法令の参照・括弧・数値の周りでも名称が未定義なら作業を残す', () => {
+    const parts = ['野外', '調査', '地域', '資源', '探索', '拠点'];
+    for (const [before, after] of [
+      ['前条に規定する', 'に対して交付する。'],
+      ['', '（現地で調査する場所をいう。）を設ける。'],
+      ['「', '」と読み替える。'],
+      ['', 'の指定を行う。']
+    ]) {
+      expect(checkChain(before, parts, after)).toEqual([]);
+      expect(checkChain(before, [...parts, '確認', '申請', '手順'], after)).toHaveLength(1);
+    }
+    expect(checkChain('「', parts, '」は長い言葉だ。')).toHaveLength(1);
+    expect(checkChain('', parts, '（案）を読む。')).toHaveLength(1);
+    for (const reference of [
+      ['附則', '第', '二十五', '条', 'の', '三', '第', '二', '項', 'ただし書'],
+      ['別記', '様式', '第', '百', '十二', '号', '備考'],
+      ['二', '千', '二', '十', '六', '年', '四', '月', '末日', '現在'],
+      ['遠隔', '計測', '設備', '総', '容量', '三百', 'リットル', '以下']
+    ]) {
+      expect(checkChain('', reference, 'に従う。')).toEqual([]);
+      expect(checkChain('', [...reference, '変更', '依頼', '手順'], 'に従う。')).toHaveLength(1);
+    }
+  });
+
   it('業務の種類と区域の名称を保ち、名称に作業が続く場合は検出する', async () => {
     const analyzer = new MeCabAnalyzer();
     const names = [
@@ -567,6 +627,8 @@ describe('NounChainRule', () => {
 
   it.each([
     '設備変更申請確認情報ファイルを開く。',
+    '登録機械変更申請受付人に対して連絡する。',
+    '計画変更承認事務費を定める。',
     '資料変更手順確認申告書を読む。',
     '設備追加申請承認取扱業者に相談する。',
     '契約変更計画作成請求権に係る。',

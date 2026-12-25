@@ -11,7 +11,13 @@ export interface NounContext {
 
 // 語義の根拠は同じ節の格関係・複合語の境界・意味分野を組み合わせる。
 // 語幹の末尾で照合するため、辞書にない製品名や機関名が付いても同じ規則が使える。
-export type Clue = (context: NounContext) => boolean;
+// 語そのものと直接結び付く手掛かりだけを再利用する。単なる近接語や
+// 除外条件、複合語に固有の条件から単独の連語を組み立てない。
+export type Clue = ((context: NounContext) => boolean) & {
+  modifier?: RegExp;
+  relation?: RegExp;
+  particles?: string;
+};
 export type Frame = readonly Clue[];
 export interface NounEntry {
   reading: string;
@@ -27,7 +33,7 @@ export function noun(reading: string, alternatives: string, word: string, meanin
 
 export function prefix(pattern: RegExp): Clue {
   const re = new RegExp('(?:' + pattern.source + ')$', 'u');
-  return context => re.test(context.leftClause);
+  return Object.assign((context: NounContext) => re.test(context.leftClause), { modifier: pattern });
 }
 
 export function suffix(pattern: RegExp): Clue {
@@ -37,7 +43,7 @@ export function suffix(pattern: RegExp): Clue {
 
 export function attribute(pattern: RegExp): Clue {
   const re = new RegExp('(?:' + pattern.source + ')(?:の|への|に対する|についての|に関する)$', 'u');
-  return context => re.test(context.leftClause);
+  return Object.assign((context: NounContext) => re.test(context.leftClause), { modifier: pattern });
 }
 
 // 「市民研修講師を招く」「市民研修の講師が招かれる」のように、複合語と
@@ -49,14 +55,13 @@ export function governedBy(modifier: RegExp, verb: RegExp): Frame {
   const wholeAction = new RegExp('^(?:' + verb.source + ')$', 'u');
   const related = predicate('をはもが', verb);
   const object = transitive(verb);
-  return [
-    context => head.test(context.nominalAction?.modifier ?? context.leftClause),
-    context => {
-      const event = context.nominalAction;
-      if (event && !wholeAction.test(event.action)) return false;
-      return (event && !event.requirePredicate) || related(context) || object(context);
-    },
-  ];
+  const field: Clue = context => head.test(context.nominalAction?.modifier ?? context.leftClause);
+  const linked: Clue = context => {
+    const event = context.nominalAction;
+    if (event && !wholeAction.test(event.action)) return false;
+    return (event && !event.requirePredicate) || related(context) || object(context);
+  };
+  return [Object.assign(field, { modifier }), Object.assign(linked, { relation: verb, particles: 'をはもが' })];
 }
 
 export function argument(pattern: RegExp, particle = 'を'): Clue {
@@ -68,15 +73,17 @@ export function argument(pattern: RegExp, particle = 'を'): Clue {
 
 export function predicate(particles: string, pattern: RegExp): Clue {
   const re = new RegExp('^(?:' + pattern.source + ')', 'u');
-  return context => particles.includes(context.right.charAt(0)) &&
+  const test: Clue = context => particles.includes(context.right.charAt(0)) &&
     (re.test(context.afterCase) || (context.afterAdjunct !== '' && re.test(context.afterAdjunct)));
+  return Object.assign(test, { relation: pattern, particles });
 }
 
 // 「話を弟に聞かせる」と「話を聞かせる」は、聞き手が明示されても同じ対象を取る。
 export function transitive(pattern: RegExp): Clue {
   const direct = predicate('を', pattern);
   const re = new RegExp('^(?:' + pattern.source + ')', 'u');
-  return context => direct(context) || re.test(context.afterCaseGoalPredicate);
+  return Object.assign((context: NounContext) => direct(context) || re.test(context.afterCaseGoalPredicate),
+    { relation: pattern, particles: 'を' });
 }
 
 export function near(pattern: RegExp): Clue {

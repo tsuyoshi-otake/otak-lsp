@@ -56,7 +56,7 @@ type ProperNounType = 'person' | 'place' | 'organization' | null;
 function isRegionalName(text: string, position: number): boolean {
   const from = Math.max(0, position - 10);
   const fragment = text.slice(from, position + 12);
-  const names = /(?<![一-龯々ヶ])[一-龯々ヶ]{1,6}(?:が丘|ヶ丘|台|丘|浦|浜|沢|谷|川|島|坂|町|村|郷)(?=地区|地域|学区|流域|沿岸|周辺|一帯|団地|自治会|町内会|小学校|中学校)/gu;
+  const names = /(?<![一-龯々ヶ])[一-龯々ヶ]{1,6}(?:(?:が丘|ヶ丘|台|丘|浦|浜|沢|谷|川|島|洲|坂|町|村|郷)(?=地区|地域|学区|流域|沿岸|周辺|一帯|団地|自治会|町内会|小学校|中学校)|(?:諸島|列島|群島|半島)(?=[をはにものがでへと、。]|及び|周辺|沖|近海)|洲(?=(?:で|において)(?:開催|開[かく]|行わ|実施)))/gu;
   for (const match of fragment.matchAll(names)) {
     const start = from + match.index!;
     if (start <= position && position < start + match[0].length) return true;

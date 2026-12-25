@@ -523,6 +523,13 @@ describe('Property-Based Tests: JouyouKanjiRule', () => {
       );
     });
 
+    it.each(['榊島諸島の近海で調査する。', '緑洲で開催される展示会。'])('島の呼称や開催地の地名を保護する %s', text => {
+      const check = (excludePlaceNames: boolean) => rule.check([createToken(text, '名詞', '一般', 0)],
+        createContext(text, [createSentence(text, 0)], { excludePlaceNames, excludeJinmeiKanji: false }));
+      expect(check(true)).toEqual([]);
+      expect(check(false).length).toBeGreaterThan(0);
+    });
+
     it('航路の名称に含まれる地名を保護する', () => {
       const text = '備讃瀬戸南航路を通航する。';
       const check = (excludePlaceNames: boolean) => rule.check([createToken(text, '名詞', '一般', 0)],

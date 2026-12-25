@@ -14,13 +14,13 @@ import {
   NounChain
 } from '../../../../shared/src/advancedTypes';
 import { isBlank } from '../../utils/stringUtils';
-import { isNamedCompound, isQuantity } from './nounChainCompounds';
+import { isDefinedTerm, isNamedCompound, isQuantity } from './nounChainCompounds';
 import { isSplitNarabini } from './officialConjunctions';
 
 // 算用数字と漢数字を含む日付、法令番号、発出文書の定型を扱う。
 const ERA = '(?:明治|大正|昭和|平成|令和)';
 const NUMBER = '[0-9０-９〇零一二三四五六七八九十百千万]';
-const YEAR = `(?:${ERA}?(?:元|${NUMBER}{1,4})|同|翌|前)年`;
+const YEAR = `(?:${ERA}?(?:元|${NUMBER}{1,8})|同|翌|前|毎|本|当)年`;
 const DURATION_LIMIT = new RegExp(
   `^${NUMBER}{1,8}(?:年|[か箇ヶ]?月|日|週|時|分|秒)間?(?:以上|以内|以下|未満)$`, 'u'
 );
@@ -31,12 +31,18 @@ const DATED_EXPRESSION = new RegExp(
   `^(?:${DATE}${TIME}|${TIME}|${YEAR}度予算|${MONTH}末日|${YEAR}度?(?:総人口|人口|世帯数|出生数|死亡数)|` +
   `(?:${YEAR}度?|${MONTH})分[\\p{Script=Han}\\p{Script=Katakana}]{1,8}(?:料|費|金|額|税)|` +
   `${DATE}(?:\\p{Script=Han}{1,5}議会?|委員会)(?:決定|決議|了解)|` +
-  `(?:${YEAR}度?(?:末|初|中)?|${MONTH}(?:末|初|中|[上中下]旬)?|${DATE}|(?:${NUMBER}{1,3}|同)月${NUMBER}{1,3}日)` +
-  `(?:分?以(?:前|後|降)(?:適用|最初|最後)?|前後?|後|頃|ごろ|現在|分|号|付け?|発行|刊行|施行|公布|改正|限り)?)$`, 'u'
+  `(?:${YEAR}度?(?:末|初|中|当初|末日|初日)?|${MONTH}(?:末|初|中|末日|初日|[上中下]旬)?|${DATE}|(?:${NUMBER}{1,3}|同)月${NUMBER}{1,3}日)` +
+  `(?:分?以(?:前|後|降)(?:適用|最初|最後|\\p{Script=Han}{2}分)?|前後?|後|頃|ごろ|現在|時点|分|号|` +
+  `付け?(?:通達|通知|告示|公告|決定)?|発行|刊行|施行|公布|改正|限り|当時|当日|翌日)?)$`, 'u'
 );
+// 「第」は接頭詞、「の」は助詞に分かれる一方、条項番号や別表の枝番が
+// 複数続いて一つの名詞列になる辞書もある。記号の連続は単位ごとに照合する。
+const CITATION_UNIT = `第${NUMBER}{1,8}[編章節款目条項号](?:の${NUMBER}{1,8}){0,3}`;
+const ANNEX = `(?:別表|別紙|別記|別添|附表|付表|様式|表)(?:様式)?第?${NUMBER}{1,8}(?:号|表)?`;
 const NUMBERED_REFERENCE = new RegExp(
-  `^(?:第${NUMBER}+(?:号|条|項|款|編|章|節|目)(?:中|各項|各号|本文|[前後]段|[上下]欄[ァ-ヺ]?|[イロハニホヘト])?|` +
-  `第?${NUMBER}+号施行日(?:以?[前後]|以降)?|(?:法|附則)?別?表第?${NUMBER}+|` +
+  `^(?:(?:同法|同令|法|令|附則)?(?:(?:${CITATION_UNIT}){1,6}|${ANNEX})` +
+  `(?:附則|本文|ただし書|各項|各号|[上下中]欄[ァ-ヺ]?|[前後]段|備考|別表|別記|様式|表|関係|中|[イロハニホヘトチリヌルヲ])?|` +
+  `第?${NUMBER}+号施行日(?:以?[前後]|以降)?|` +
   `(?:様式第${NUMBER}+号?|第${NUMBER}+号(?:の${NUMBER}+)?様式)(?:別表|別紙|備考)?)$`, 'u'
 );
 const ISSUER = '[\\p{Script=Han}]{1,32}(?:省|庁|都|道|府|県|市|区|町|村)[\\p{Script=Han}]{0,32}';
@@ -335,19 +341,24 @@ export class NounChainRule implements AdvancedGrammarRule {
     const diagnostics: AdvancedDiagnostic[] = [];
     const threshold = context.config.nounChainThreshold;
     const errors = this.detectNounChains(context.documentText, tokens, threshold);
+    // 定義の出現順を守り、同じ解析インスタンスで別文書を検査しても引き継がない。
+    const definedTerms = new Set<string>();
 
     for (const error of errors) {
       const startOffset = error.range.start.character;
       const endOffset = error.range.end.character;
       const chain = context.documentText.slice(startOffset, endOffset);
       const date = context.documentText[startOffset - 1] === 'の' ? chain.replace(/^(?:うち|内)/u, '') : chain;
-      const after = context.documentText.slice(endOffset, endOffset + 32);
+      const before = context.documentText.slice(Math.max(0, startOffset - 80), startOffset);
+      const after = context.documentText.slice(endOffset, endOffset + 112);
       // 「…日以後開始する」等では直後のサ変動詞の語幹も名詞として解析される。
       const last = error.nouns[error.nouns.length - 1];
       const dateWithVerb = last.posDetail1 === 'サ変接続' && /^(?:する|すべき|し[たてまな]|され)/u.test(after) &&
         DATED_EXPRESSION.test(date.slice(0, -last.surface.length));
-      if (DATED_EXPRESSION.test(date) || dateWithVerb || isQuantity(chain, after) ||
-          isNamedCompound(error.nouns, chain, after) ||
+      if (isDefinedTerm(chain, before, after)) definedTerms.add(chain);
+      if (definedTerms.has(chain) || (definedTerms.size && definedTerms.has(chain.replace(/^当該/u, '').replace(/等$/u, ''))) ||
+          DATED_EXPRESSION.test(date) || dateWithVerb || isQuantity(chain, after, error.nouns) ||
+          isNamedCompound(error.nouns, chain, after, before) ||
           isFormalReference(context.documentText, startOffset, endOffset)) {
         continue;
       }

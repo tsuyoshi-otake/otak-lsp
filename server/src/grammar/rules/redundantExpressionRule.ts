@@ -187,6 +187,8 @@ function expressesPermission(text: string, verb: Token): boolean {
       /まで(?:縮小|延長|短縮|拡大|緩和)する$/u.test(clause)) return true;
   if (/(?:省令|政令|条例|規則|府令)の施行/u.test(clause) &&
       /当分の間.{0,64}(?:使用|利用|適用)する$/u.test(clause)) return true;
+  // 許認可を条件に、通常とは異なる取扱いを認める規定。
+  if (/(?:承認|許可|認可|同意)を(?:受け|得)て[、，]?[^。]{0,48}(?:と異なる|によらず|に代えて)/u.test(clause)) return true;
   if (/(?:権|権限|権利)を行使する$/u.test(clause)) return true;
   // 主体を省いた法令の条項もある。条文の参照や裁量の条件が同じ節にあれば可能形に直さない。
   if (/(?:(?:第|前)[〇一二三四五六七八九十百千0-9０-９]*[編章節款目条項号]|この法律|当該|の規定に(?:より|よらず|かかわらず)|の定めるところにより|必要があると認めるとき|に限り、)/u.test(clause)) return true;

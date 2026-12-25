@@ -382,24 +382,26 @@ export const VERB_FRAMES = new Map<string, VerbFrame>([
 ]);
 
 // 過去・継続・形式名詞を挟む連体修飾も、表層が連続している場合に限る。
-function modifiedNoun(tokens: readonly Token[], index: number, text: string): string | undefined {
+export function modifiedNoun(tokens: readonly Token[], index: number, text: string): string | undefined {
   const verb = tokens[index];
   let i = index + 1;
   let end = verb.end;
-  if (verb.conjugationForm !== '基本形' && !/^(?:た|だ|て|で)$/u.test(tokens[i]?.surface)) return;
+  if (verb.conjugationForm !== '基本形' && !/^(?:た|だ|て|で|れ|れる|られ|られる|ない|なかっ|たい|たかっ)$/u.test(tokens[i]?.surface)) return;
   while (i < tokens.length && i - index <= 6 && tokens[i].start === end) {
     const t = tokens[i];
     if (t.pos === '名詞' && !/^(?:はず|ばかり)$/u.test(t.surface)) {
       if (t.posDetail1 === '固有名詞') return;
       const prefix = text.slice(verb.end, t.start);
-      if (!/^(?:[てで]い(?:た|る)|[ただ])?(?:(?:はず|ばかり)の)?$/u.test(prefix)) return;
+      // 「選べなかった」「見られていた」などの連続した助動詞だけを通す。
+      if (!/^(?:ら?れ(?:る)?)?(?:[てで]い(?:る)?|たく)?(?:[ただ]|たい|たかった|ない|なかった)?(?:(?:はず|ばかり)の)?$/u.test(prefix)) return;
+      if (prefix && !/(?:る|た|だ|い|の)$/u.test(prefix)) return;
       let noun = t.surface;
       while (i + 1 < tokens.length && tokens[i + 1].pos === '名詞' && tokens[i + 1].start === tokens[i].end &&
              tokens[i + 1].end - t.start <= 12) noun += tokens[++i].surface;
       if (text.slice(t.start, tokens[i].end) === noun) return noun;
       return;
     }
-    if (!/^(?:た|だ|て|で|い|いる|ばかり|はず|の)$/u.test(t.surface)) return;
+    if (!/^(?:た|だ|て|で|い|いる|れ|れる|られ|られる|ない|なかっ|たい|たかっ|たく|ばかり|はず|の)$/u.test(t.surface)) return;
     end = t.end;
     i++;
   }

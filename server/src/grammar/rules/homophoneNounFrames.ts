@@ -11,6 +11,7 @@ import { NOUN_APPLICATIONS } from './homophoneNounApplications';
 import { NOUN_RELATIONS } from './homophoneNounRelations';
 import { NOUN_PARTS } from './homophoneNounParts';
 import { NOUN_TOPICS } from './homophoneNounTopics';
+import { indexNounLinks, linkedNoun, NounLinkContext } from './homophoneNounLinks';
 import { DOMAIN_NOUNS } from './homophoneNounDomains';
 import { TRADE_SENSES } from './homophoneTrade';
 import { LIFE_SENSES } from './homophoneLife';
@@ -352,6 +353,13 @@ const ENTRIES: readonly NounEntry[] = [
 ];
 
 const FRAMES = new Map<string, readonly Frame[]>();
+const LINK_INDEX = indexNounLinks(ENTRIES);
+
+export function inferLinkedNoun(senses: readonly HomophoneSense[], input: NounLinkContext): HomophoneSense | undefined {
+  const word = linkedNoun(LINK_INDEX, senses.map(sense => sense.word), input);
+  return word ? senses.find(sense => sense.word === word) : undefined;
+}
+
 for (const entry of ENTRIES) {
   FRAMES.set(entry.word, [...(FRAMES.get(entry.word) ?? []), ...entry.frames]);
 }
@@ -386,6 +394,9 @@ export function extendNounGroups(base: readonly HomophoneGroup[]): HomophoneGrou
 // 元の表記が成り立つ条件。別の表記をこの語へ置換する根拠には使わない。
 const financialLoss = near(/損失|損害|被害|損壊|盗難|破損|賠償|保険|修理費|見舞金|補填|事故|弁償/u);
 const ACCEPTED_NOUN_USES = new Map<string, Frame>([
+  // 動作を示す語幹に人を表す接尾辞が付くと、後続するのは述語ではなく相手や主語。
+  ['抗議', [suffix(/を(?:受講|聴講|履修)(?:生|者)[がにへか]/u)]],
+  ['機会', [suffix(/を(?:点検|操作|整備|修理)(?:員|者|士|工|担当者)[がにへか]/u)]],
   // 「健診」は健康状態の確認。周囲に検査・受診などの語があるだけでは
   // 特定の病気を対象とする「検診」と判断できない。歯科や妊婦では両用もある。
   ['健診', [({ leftClause }) => !/(?:がん|癌|ガン|結核|肝炎|骨粗しょう症|骨粗鬆症)(?:の)?$/u.test(leftClause)]],

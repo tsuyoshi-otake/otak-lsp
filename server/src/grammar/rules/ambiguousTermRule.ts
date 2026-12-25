@@ -59,6 +59,9 @@ export class AmbiguousTermRule implements AdvancedGrammarRule {
       pattern.lastIndex = 0;
       let match;
       while ((match = pattern.exec(text)) !== null) {
+        // 「随時対応型」などの区分名は頻度を指示する副詞ではない。
+        if (/^(?:随時|順次|適宜)$/u.test(match[0]) &&
+            /^[一-龯]{1,6}(?:型|方式|制度)(?:[一-龯のをにはがで、。]|$)/u.test(text.slice(pattern.lastIndex, pattern.lastIndex + 10))) continue;
         // 発話で「十人が、およそ、…」と補った概数。別の節に現れた数字は使わない。
         if (/^(?:だいたい|おお?よそ)$/u.test(match[0]) && /[、，]/u.test(text[pattern.lastIndex]) &&
             /[0-9０-９〇零一二三四五六七八九十百千万億兆](?:人|名|件|世帯|台|戸)(?:の(?:方々?|人々?|住民|参加者))?[がはを][、，]$/u.test(

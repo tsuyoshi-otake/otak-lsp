@@ -48,6 +48,12 @@ describe('AmbiguousTermRule', () => {
     expect(rule.check([], createContext(text))).toHaveLength(0);
   });
 
+  it('制度名の中の頻度と文中の指示を区別する', () => {
+    const text = '随時受付型相談事業では随時連絡を受ける。';
+    const found = rule.check([], createContext(text));
+    expect(found.map(d => d.range.start.character)).toEqual([text.lastIndexOf('随時')]);
+  });
+
   it('数値のない概数表現だけを指摘し、明示を求める', () => {
     const text = 'だいたい1週間で届きます。送料はおおよそ同じ金額です。';
     const start = text.indexOf('おおよそ');

@@ -308,6 +308,10 @@ const CONCRETE = /実物|実際に|手順|図面|地図|位置|部品|装置|道
 const ORDINAL = /[〇零一二三四五六七八九十百千万億年月日週時分秒条項号]/u;
 const WORD_ONLY = /^[一-龠]{1,3}$/u;
 
+// 「醸す」「喫する」など目的語が限られる述語は、場面語のない見出しでも
+// 名詞が解析上分断され、一部が一致し、同じ格を取るときだけ手掛かりにする。
+const SELECTIVE = /^(?:醸す|喫する|博する|ひそめる|かみしめる|ひるがえす|もたげる|くぐり抜ける|成し遂げる|鳴り響く|押し殺す|かき立てる|かきたてる|巻き起こす|生み出す|立ちはだかる|震え上がる|乗り上げる|そばだてる|報いる|据える|拝する|執る|唱える|遂げる|覆す|踏み出す|打ち立てる|塗り替える|惜しむ|発揮する|射る|風靡する|凝らす|極める|ひけらかす|企てる|弄する|貫く|取り持つ|傾ける|見いだす)$/u;
+
 function retainedNoun(
   expected: string, observed: string, tokens: readonly Token[], tokenIndex: number, start: number, hasCue: boolean,
 ): boolean {
@@ -378,16 +382,18 @@ export function createIdiomSenseMatcher(forms: ReadonlyMap<string, Form>, modifi
     if (stem.length < 3 || !HAN.test(stem)) continue;
     const explicit = sensesByPhrase.get(phrase);
     // 既に語ごとの字義用法を判定するルールには、分野を推測した弱い候補を重ねない。
-    if (!explicit && (specific.has(phrase) || stem.length < 5 || !/[をにがのへではも]/u.test(stem))) continue;
+    const selective = /^[一-龠々]{2,5}を(.+)$/u.exec(phrase);
+    const distinctive = !!selective && SELECTIVE.test(selective[1]);
+    if (!explicit && (specific.has(phrase) || (!distinctive && stem.length < 5) || !/[をにがのへではも]/u.test(stem))) continue;
     const senses = explicit ?? inferSenses(phrase);
-    if (!senses.length && stem.length < 7) continue;
+    if (!distinctive && !senses.length && stem.length < 7) continue;
     // 仮名の動詞に含まれる「が」「で」を、二つ目の格助詞として切らない。
     const anchor = /^([一-龠々]{1,6}を)[ぁ-ゖ]{2,}$/u.exec(stem)?.[1]
       ?? /^(.{1,10}[をがにでもは])(?=.)/u.exec(stem)?.[0] ?? '';
     const entry = { ...form, senses, explicit: !!explicit, anchor, predicate: stem.slice(anchor.length) };
     index(byFirst, stem.slice(0, 2), entry);
     if (stem.length >= 4 && HAN.test(stem.slice(0, 2))) index(byNext, stem.slice(2, 4), entry);
-    if (explicit && anchor.length >= 3 && anchor.length <= 9 && HAN.test(anchor.slice(0, 2))) {
+    if ((explicit || distinctive) && anchor.length >= 3 && anchor.length <= 9 && HAN.test(anchor.slice(0, 2))) {
       initials.add(stem[0]);
       index(byCase, stem[0] + anchor.slice(-1) + entry.predicate[0], entry);
     }
@@ -420,7 +426,15 @@ export function createIdiomSenseMatcher(forms: ReadonlyMap<string, Form>, modifi
           if (familiar.has(observed) || fixed.has(observed) || !replacedNoun(entry, observed, tokens, tokenIndex, start)) continue;
           nearby ??= contextAround(text, start, start, 80);
           const outside = nearby.replace(observed, ' ');
-          if (PHYSICAL.test(outside) || NEGATIVE.test(outside) || candidateDomain(entry, outside) !== 'allow') continue;
+          if (PHYSICAL.test(outside) || NEGATIVE.test(outside)) continue;
+          const domain = candidateDomain(entry, outside);
+          if (domain === 'reject') continue;
+          if (domain !== 'allow') {
+            const noun = text.slice(start, pos);
+            if (literal.test(nearby) || CONCRETE.test(outside) || !SELECTIVE.test(entry.phrase.slice(entry.anchor.length))
+                || !WORD_ONLY.test(noun) || noun.length !== entry.anchor.length - 1
+                || nounEvidence(tokens, tokenIndex, start, pos) !== 'split') continue;
+          }
           if (!use(entry, end, entry.stem)) return;
         }
       }

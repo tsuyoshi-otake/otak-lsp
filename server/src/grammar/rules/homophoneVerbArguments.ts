@@ -1,6 +1,7 @@
 import { Token } from '../../../../shared/src/types';
 import { previousCase } from './homophoneCaseModifiers';
-import { VERB_FRAGMENTS, VERB_FRAMES, matchVerbFrame } from './homophoneVerbArgumentsFrames';
+import { VERB_FRAGMENTS, VERB_FRAMES, matchVerbFrame, modifiedNoun } from './homophoneVerbArgumentsFrames';
+import { EVERYDAY_FAMILIES } from './homophoneVerbEveryday';
 
 // 活用の種類と送り仮名が同じ動詞を、直前の格助詞と名詞句の末尾で区別する。
 // 名詞句全体を登録しないため「地域史研究部の集合写真」のような修飾や複合にも対応する。
@@ -11,6 +12,7 @@ interface VerbFamily {
 }
 
 const FAMILIES: readonly VerbFamily[] = [
+  ...EVERYDAY_FAMILIES,
   {
     alternatives: ['直す', '治す'],
     senses: [
@@ -264,7 +266,7 @@ const SENSES_BY_LEMMA = new Map(FAMILIES.flatMap(({ alternatives, senses }) =>
 // 「引ける」「写せる」のように可能動詞で辞書が独立した原形を返すことがある。
 // 五段動詞として確認できる語だけを索引に入れ、一段動詞の「着る」「寝る」等と区別する。
 const POTENTIAL_BASES = new Map<string, string>();
-const GODAN_RU = /^(?:撮|取|採|捕|執|摂|獲|乗|載|図|上|降|振|掘|彫|釣|吊|折|織)る$/u;
+const GODAN_RU = /^(?:撮|取|採|捕|執|摂|盗|獲|乗|載|図|量|測|計|諮|謀|上|昇|登|降|振|掘|彫|釣|吊|折|織|貼|張|送|贈|反|剃|切|狩|煎|要|帰|返|直|治|泊ま|止ま|停ま|変わ|代わ|替わ|換わ)る$/u;
 for (const lemma of [...SENSES_BY_LEMMA.keys(), ...VERB_FRAMES.keys()]) {
   const tail = lemma.slice(-1);
   const row = 'うくぐすつぬぶむ'.indexOf(tail);
@@ -273,7 +275,7 @@ for (const lemma of [...SENSES_BY_LEMMA.keys(), ...VERB_FRAMES.keys()]) {
 }
 
 // 「引き続ける」など、前の動作の開始・継続・完了を表す後項だけは格を共有する。
-const ASPECT = /^(?:始める|続ける|終える|終わる|すぎる|過ぎる)$/u;
+const ASPECT = /^(?:始める|続ける|終える|終わる|すぎる|過ぎる|直す|なおす|かける|切る|きる|出す|だす)$/u;
 
 interface Argument {
   first: number;
@@ -289,12 +291,20 @@ function caseBeforeQuantity(tokens: readonly Token[], index: number): number {
   if (tokens[index - 1]?.surface === 'に' &&
       (tokens[index - 2]?.surface === '荷重' || tokens[index].baseForm === '絶える')) return index - 1;
   if (tokens[i]?.surface === '一方' && tokens[i + 1]?.surface === '的') i--;
-  if (/^(?:ずつ|ほど|くらい|ぐらい|ばかり|も)$/u.test(tokens[i]?.surface)) i = previousCase(tokens, i);
-  if (tokens[i]?.posDetail1 === '接尾' && tokens[i - 1]?.posDetail1 === '数') {
-    i--;
-    while (i > 0 && index - i <= 8 && tokens[i].posDetail1 === '数') i--;
-  } else if (/^(?:[一二三四五六七八九]つ|毎年|毎月|毎週|毎日|毎朝|毎晩|全部|手際)$/u.test(tokens[i]?.surface)) {
-    i--;
+  // 「もう三枚ずつ」「二日間だけ」「駅にさえ」など。単独の係助詞を「を」とはみなさない。
+  for (let step = 0; step < 3 && i > 0 && index - i <= 12; step++) {
+    let end = i;
+    while (end > 0 && i - end < 3 && /^(?:ずつ|ほど|くらい|ぐらい|ばかり|も|だけ|のみ|しか|さえ|こそ|は)$/u.test(tokens[end].surface)) end--;
+    if (end < i && /^(?:を|に|で|へ|から|と|まで)$/u.test(tokens[end].surface)) return end;
+    if (tokens[end]?.surface === '間' && tokens[end - 1]?.posDetail1 === '接尾') end--;
+    if (tokens[end]?.posDetail1 === '接尾' && tokens[end - 1]?.posDetail1 === '数') {
+      end--;
+      while (end > 0 && index - end <= 12 && tokens[end - 1].posDetail1 === '数') end--;
+    } else if (!/^(?:[一二三四五六七八九]つ|毎年|毎月|毎週|毎日|毎朝|毎晩|全部|手際|一度|一枚|何度|何回)$/u.test(tokens[end]?.surface)) {
+      if (end < i && tokens[end]?.pos === '副詞') return previousCase(tokens, end + 1);
+      break;
+    }
+    i = previousCase(tokens, end);
   }
   return i;
 }
@@ -305,6 +315,10 @@ function sharedObjectCase(tokens: readonly Token[], index: number, cursor: numbe
   if (tokens[cursor]?.surface !== 'て') return cursor;
   const predicate = tokens[cursor - 1];
   const base = tokens[index].baseForm;
+  // 「カメラを使って撮る」の道具を目的語と取り違えない。
+  if (/^(?:使う|用いる)$/u.test(predicate?.baseForm) && tokens[cursor - 2]?.surface === 'を') {
+    return cursor - 2;
+  }
   if (base === '吐く' && predicate?.baseForm === '重ねる') {
     return caseBeforeQuantity(tokens, cursor - 1);
   }
@@ -330,11 +344,14 @@ function argumentBefore(tokens: readonly Token[], index: number, text: string): 
       return { first, phrase: split[0], marker: split[1] };
     }
   }
-  let cursor = sharedObjectCase(tokens, index, caseBeforeQuantity(tokens, index));
+  const preceding = caseBeforeQuantity(tokens, index);
+  let cursor = sharedObjectCase(tokens, index, preceding);
   if (tokens[cursor]?.surface === 'に' && tokens[cursor - 1]?.pos === '副詞' &&
       tokens[cursor - 2]?.surface === 'を' && tokens[index].baseForm === '咲く') cursor -= 2;
-  const marker = tokens[cursor];
-  if (marker?.pos !== '助詞' || !/^(?:を|に|が|は|で|として|と|から|へ|まで)$/u.test(marker.surface)) return;
+  const instrument = cursor === preceding - 2 && tokens[preceding]?.surface === 'て' &&
+    /^(?:使う|用いる)$/u.test(tokens[preceding - 1]?.baseForm);
+  const marker = instrument ? { ...tokens[cursor], surface: 'で' } : tokens[cursor];
+  if (marker?.pos !== '助詞' || !/^(?:を|に|が|は|も|だけ|しか|で|として|と|から|へ|まで)$/u.test(marker.surface)) return;
   if (/^(?:だけ|のみ|ばかり)$/u.test(tokens[cursor - 1]?.surface)) cursor--;
   const head = tokens[cursor - 1];
   // 仮名の気象語が「みぞ／れ」「あら／れ」と解析された場合も連続した名詞として扱う。
@@ -494,6 +511,36 @@ function nonNominalSense(token: Token, text: string) {
   return;
 }
 
+// 連体節で目的語が後置されたときや係助詞が格を兼ねたときに限る。
+// 「水を取った写真」「撮った記録」のような別の目的語や意味の広い名詞は除く。
+function implicitObject(base: string, noun: string): boolean {
+  switch (base) {
+    case '取る': case '採る': case '捕る': case '執る':
+      return /(?:写真|動画|映像|ポートレート|スナップショット)$/u.test(noun);
+    case '書く': return /(?:似顔絵|風景画|自画像|水彩画|油絵|肖像画|イラスト|挿絵)$/u.test(noun);
+    case '描く': return /(?:氏名|住所|手紙|履歴書|申請書|報告書|郵便番号)$/u.test(noun);
+    case '直す': return /(?:風邪|虫歯|病気|骨折|持病|炎症|疾患|けが|怪我|腰痛)$/u.test(noun);
+    case '治す': return /(?:誤字|脱字|誤植|故障|機械|自転車|時計|パソコン|不具合)$/u.test(noun);
+    case '空ける': case '明ける': return /(?:窓|扉|ドア|雨戸|引き戸|障子|ファスナー|ふた|蓋)$/u.test(noun);
+    case '締める': return /(?:窓|扉|ドア|雨戸|引き戸|障子)$/u.test(noun);
+    case '閉める': return /(?:ネクタイ|ベルト|靴紐|ボルト|ナット)$/u.test(noun);
+    case '乗せる': return /(?:広告|記事|書評|コラム|論文|お知らせ)$/u.test(noun);
+    case '載せる': return /(?:乗客|旅客|観光客|同乗者)$/u.test(noun);
+    case '測る': case '量る': case '図る': case '計る':
+      return /(?:体温|血圧|気温|水温|身長|距離|長さ|比重|湿度|直径|深さ|厚さ)$/u.test(noun);
+    case '履く': return /(?:息|本音|弱音|暴言|ため息)$/u.test(noun);
+    case '吐く': return /(?:靴|サンダル|靴下|ブーツ|スニーカー|ズボン)$/u.test(noun);
+    default: return false;
+  }
+}
+
+// 漢字の後ろに読みの一部が現れる語でも、活用語尾には触れない。
+function inflectionStem(lemma: string): string {
+  if (lemma === '押さえる') return '押さ';
+  if (lemma === '起こる') return '起こ';
+  return lemma.replace(/[ぁ-ゖ]+$/u, '');
+}
+
 /** 同じ活用の語に限り、辞書形の共通の送り仮名を除いた部分だけを差し替える。 */
 export function* verbArgumentHomophones(tokens: readonly Token[], text: string) {
   for (let i = 0; i < tokens.length; i++) {
@@ -554,12 +601,21 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
         continue;
       }
     }
-    const near = argumentBefore(tokens, i, text);
+    let near = argumentBefore(tokens, i, text);
     const far = near && (near.marker !== 'を' || base === '指す' || base === '移す') ? argumentBefore(tokens, near.first, text) : undefined;
+    const outer = far && far.marker !== 'を' ? argumentBefore(tokens, far.first, text) : undefined;
+    const handling = base === '取る' && [near, far, outer].some(arg => arg &&
+      /(?:手に|両手で|棚から|机から|袋から|箱から|中から|封筒から|アルバムから)$/u.test(arg.phrase));
+    if (handling) continue;
+    if (senses && near?.marker !== 'を' && far?.marker !== 'を' && outer?.marker !== 'を') {
+      const topic = near && /^(?:は|も|だけ|しか)$/u.test(near.marker)
+        ? near.phrase.slice(0, -near.marker.length) : undefined;
+      const noun = topic && implicitObject(base, topic) ? topic : modifiedNoun(tokens, i, text);
+      if (noun && implicitObject(base, noun)) near = { first: i, phrase: noun + 'を', marker: 'を' };
+    }
     // 「写真が取れた」「氷が溶けた」のような自動詞とも取れる形は保留する。
-    if (potential && near?.marker !== 'を' && far?.marker !== 'を' &&
+    if (potential && near?.marker !== 'を' && far?.marker !== 'を' && outer?.marker !== 'を' &&
         !(near?.marker === 'に' && /^(?:乗る|載る|上る)$/u.test(base))) continue;
-    const outer = far && far.marker !== 'を' && (frame || token.baseForm === '移す') ? argumentBefore(tokens, far.first, text) : undefined;
     if (frame) {
       const suggestion = matchVerbFrame(frame, tokens, i, text, [near?.phrase, far?.phrase, outer?.phrase]);
       if (suggestion === null) continue;
@@ -572,19 +628,20 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
     // 候補や具体例を列挙する「挙げる」では、目的語が料理名でも正用となる。
     if (base === '挙げる' && /(?:候補|好物|例|一つ|ひとつ|名物|好きな食べ物|代表|献立|選択肢|料理)(?:として|に|には|なら)/u
       .test(text.slice(Math.max(0, token.start - 32), token.start).split(/[。！？、\s「」]/u).pop() ?? '')) continue;
-    const coupled = coupledSense(base, near, far?.marker === 'で' && outer?.marker === 'を' ? outer : far);
-    const governing = far && ((far.marker === 'を' && /^(?:で|から|に|へ)$/u.test(near.marker) &&
+    const object = far && /^(?:で|から|に|へ)$/u.test(far.marker) && outer?.marker === 'を' ? outer : far;
+    const coupled = coupledSense(base, near, object);
+    const governing = object && ((object.marker === 'を' && /^(?:で|から|に|へ)$/u.test(near.marker) &&
       !senses?.some(([, required]) => required.test(near.phrase))) ||
-      (near.marker === 'まで' && token.baseForm === '渇く')) ? far : near;
-    const argument = coupled && far ? far.phrase + near.phrase : governing.phrase;
+      (near.marker === 'まで' && token.baseForm === '渇く')) ? object : near;
+    const argument = coupled && object ? object.phrase + near.phrase : governing.phrase;
     const candidates = senses?.filter(([, required]) => required.test(governing.phrase)) ?? [];
     const target = coupled ?? contextualSense(base, governing, text.slice(token.end, token.end + 8)) ??
       (candidates.length === 1 ? candidates[0][0] : undefined);
     // 計器で測る重さには「測る」も使われる。
     if (!target || target === base || (target === '量る' && base === '測る')) continue;
-    const originalStem = base.replace(/[ぁ-ゖ]+$/u, '');
-    const targetStem = target.replace(/[ぁ-ゖ]+$/u, '');
-    if (!token.surface.startsWith(originalStem) || !target.endsWith(base.slice(originalStem.length))) continue;
+    const originalStem = inflectionStem(base);
+    const targetStem = inflectionStem(target);
+    if (!token.surface.startsWith(originalStem) || target.slice(targetStem.length) !== base.slice(originalStem.length)) continue;
     yield { token, preferred: targetStem + token.surface.slice(originalStem.length), argument };
   }
 }

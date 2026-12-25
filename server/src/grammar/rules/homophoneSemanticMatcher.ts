@@ -4,7 +4,7 @@ import { modifierWidth } from './homophoneCaseModifiers';
 import { compoundStem, matchesCompoundUse } from './homophoneNounCompounds';
 import { matchesAttribute } from './homophoneNounAttributes';
 import { stemBeforeUnit } from './homophoneNounScene';
-import { acceptsNounUse, extendNounGroups, nounSenseEvidence } from './homophoneNounFrames';
+import { acceptsNounUse, extendNounGroups, inferLinkedNoun, nounSenseEvidence } from './homophoneNounFrames';
 import {
   HOMOPHONE_CATEGORIES,
   HOMOPHONE_SEMANTIC_GROUPS,
@@ -473,6 +473,15 @@ export function detectSemanticHomophones(text: string, tokens: readonly Token[])
         score = strength;
       } else if (strength === score) {
         suggestion = undefined;
+      }
+    }
+    // 既存の格・語義・反証を優先し、強い候補同士の同点を解消するためには使わない。
+    if (!suggestion && !guarded && !ending && !occurrence.region && !occurrence.compoundOnly &&
+        !occurrence.joinedStem && score === (observed ? 0 : 1)) {
+      const linked = inferLinkedNoun(group.senses, { word, start, known: !!observed, tokens: tokensAt, context });
+      if (linked && !linked.counterevidence?.some(cue => contextualCue(cue, context))) {
+        suggestion = linked;
+        inferred = true;
       }
     }
     if (suggestion === undefined) continue;
