@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { difference, overlaps, flags, quantiles } = require('./score.cjs');
+const { createHash } = require('node:crypto');
+const { difference, overlaps, flags, quantiles, attachResults } = require('./score.cjs');
 
 test('UTF-16位置の扱いを両製品でそろえ、差分の両端が同じ文字なら両方を認める', () => {
   assert.deepEqual(difference('😀はは。', '😀は。'), [2, 4]);
@@ -34,4 +35,31 @@ test('関係の薄い指摘と、上位3件から外れた置換を候補一致�
 
 test('分位点は昇順の順位を切り上げる', () => {
   assert.equal(quantiles([4, 1, 3, 2]), '2.00 / 4.00');
+});
+
+test('再測定した位置と候補だけを使い、入力差し替え、欠落、範囲の食い違いを拒む', () => {
+  const row = { id: 'X', bad: '海藻を読む。', good: '回想を読む。', otak: { preset: 'general' },
+    jr: { hits: [{ a: 0, b: 2, match: '回想' }] } };
+  const sha256 = createHash('sha256').update(JSON.stringify([row.bad, row.good])).digest('hex');
+  const result = { id: 'X', sha256, otak: { preset: 'general', hits: [], control: 0 },
+    jr: { mode: 0, n: 1, v: 0, b: 0, control: 0, ranges: [[0, 0]], hits: [{ a: 0, b: 2 }] } };
+  const [current] = attachResults([row], [result], false);
+  assert.equal(flags(current, 'jr').correct, false);
+  assert.throws(() => attachResults([{ ...row, good: '回想を読んだ。' }], [result], false));
+  assert.throws(() => attachResults([row], [], false));
+  result.jr.ranges = [[1, 2]];
+  assert.throws(() => attachResults([row], [result], false));
+  result.jr.ranges = [[0, 3]];
+  assert.throws(() => attachResults([row], [result], false));
+});
+
+test('公文書の出典に対応しない設定と未判定の結果を拒む', () => {
+  const row = { id: 'R', source: 31, sha256: 'x' };
+  const result = { id: 'R', sha256: 'x',
+    otak: { preset: 'public-relations', ms: 1, status: 'なし' },
+    jr: { mode: 5, n: 0, b: 0, v: 0, ms: 2, status: 'なし' } };
+  assert.equal(attachResults([row], [result], true)[0].source, 31);
+  assert.throws(() => attachResults([{ ...row, source: 2 }], [result], true));
+  result.otak.status = '';
+  assert.throws(() => attachResults([row], [result], true));
 });

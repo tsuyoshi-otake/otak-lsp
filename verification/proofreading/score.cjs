@@ -1,4 +1,4 @@
-// node verification/proofreading/score.cjs [再測定した人工例のJSONL] [再測定した公文書のJSONL]
+// node verification/proofreading/score.cjs [--round11] [人工例のJSONL] [公文書のJSONL] [補助試験のJSONL]
 // 引数なしでは記録済みの初回値を集計する。比較用の文や判断は言語サーバーには渡さない。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -63,9 +63,84 @@ function quantiles(ms) {
   return [0.5, 0.95].map(q => ms[Math.ceil(ms.length * q) - 1].toFixed(2)).join(' / ');
 }
 
+// 問題文、対照文、出典は初回のものを共有する。製品ごとの結果は丸ごと入れ替え、
+// 今回の記録が欠けているときに初回の診断や判定を混ぜない。
+function attachResults(original, results, isPublic) {
+  assert.equal(results.length, original.length);
+  const map = new Map(results.map(row => [row.id, row]));
+  return original.map(row => {
+    const result = map.get(row.id);
+    assert(result, row.id);
+    const { otak, jr } = result;
+    const hash = isPublic ? row.sha256 : digest(JSON.stringify([row.bad, row.good]));
+    assert.equal(result.sha256, hash, row.id);
+    const preset = isPublic ? (row.source <= 25 ? modes[2] : modes[3]) : row.otak.preset;
+    assert.equal(otak.preset, preset, row.id);
+    assert.equal(jr.mode, preset === modes[2] ? 4 : preset === modes[3] ? 5 : 0, row.id);
+    for (const n of [jr.n, jr.v, jr.b]) assert(Number.isInteger(n) && n >= 0, row.id);
+    if (isPublic) {
+      for (const result of [otak, jr]) {
+        assert(['なし', '参考', '保留', '誤'].includes(result.status), row.id);
+        assert(Number.isFinite(result.ms) && result.ms >= 0, row.id);
+      }
+    } else {
+      for (const result of [otak, jr]) {
+        assert(Number.isInteger(result.control) && result.control >= 0, row.id);
+        for (const h of result.hits) {
+          assert(Number.isInteger(h.a) && Number.isInteger(h.b) && h.a >= 0 &&
+            h.a < h.b && h.b <= row.bad.length, row.id);
+        }
+      }
+      assert.equal(jr.ranges.length, jr.hits.length, row.id);
+      jr.ranges.forEach(([a, b], i) => {
+        const hit = jr.hits[i];
+        // 文頭で選択が空なら、指摘欄から確認した語の右端だけを補完する。
+        assert.equal(a, hit.a, row.id);
+        if (a || b) assert.equal(b, hit.b, row.id);
+      });
+    }
+    return { ...row, otak, jr };
+  });
+}
+
+function scoreProbes(fresh) {
+  const directory = path.join(__dirname, 'round11');
+  const inputs = load(path.join(directory, 'context-probes.jsonl'));
+  const records = load(fresh || path.join(directory, 'probe-results.jsonl'));
+  const results = new Map(records.map(r => [r.key, r]));
+  assert.equal(records.length, 36);
+  assert.equal(results.size, 36);
+  function lookup(key, text, preset) {
+    const record = results.get(key);
+    assert(record, key);
+    if (fresh) assert.equal(record.text, text, key);
+    assert.equal(record.preset, preset, key);
+    return record.hits;
+  }
+  const pairs = [], official = [];
+  for (const row of inputs) {
+    if (row.bad !== undefined) {
+      const hits = lookup(row.id + 'b', row.bad, 'general');
+      const control = lookup(row.id + 'g', row.good, 'general').length;
+      pairs.push({ ...row, otak: { hits, control } });
+    } else {
+      official.push(lookup(row.id, row.text, Number(row.id.slice(1)) <= 400 ? modes[2] : modes[3]));
+    }
+  }
+  assert.equal(pairs.length, 12);
+  assert.equal(official.length, 12);
+  console.log('補助試験 otak-lsp 同音異義語12組（位置・候補・対照文）', summarize(pairs, 'otak'),
+    '公文書想定12文の指摘あり', official.filter(hits => hits.length > 0).length);
+}
+
 function run() {
-  const rows = data('pairs');
-  const publicRows = data('public');
+  const args = process.argv.slice(2);
+  const repeat = args[0] === '--round11';
+  if (repeat) args.shift();
+  const read = (name, isPublic) => repeat ? attachResults(data(name),
+    load(path.join(__dirname, 'round11', name + '.jsonl')), isPublic) : data(name);
+  const rows = read('pairs', false);
+  const publicRows = read('public', true);
   const sources = require('./round10/sources.json');
   assert.equal(rows.length, 3000);
   assert.equal(new Set(rows.map(r => r.id)).size, rows.length);
@@ -74,9 +149,12 @@ function run() {
   assert.equal(new Set(publicRows.map(r => r.sha256)).size, 300);
   assert.equal(new Set(sources.map(r => r.url)).size, 50);
   for (const s of sources) assert.equal(publicRows.filter(r => r.source === s.source).length, 6);
-  const [fresh, publicInput] = process.argv.slice(2);
+  assert(args.length <= (repeat ? 3 : 2), '引数が多すぎます');
+  const [fresh, publicInput, probes] = args;
   if (fresh) {
-    const latest = new Map(load(fresh).map(r => [r.key, r]));
+    const records = load(fresh);
+    assert.equal(records.length, 6000);
+    const latest = new Map(records.map(r => [r.key, r]));
     assert.equal(latest.size, 6000);
     for (const row of rows) {
       const bad = latest.get(row.id + 'b'), good = latest.get(row.id + 'g');
@@ -101,16 +179,22 @@ function run() {
     console.log(category, list.length, summarize(list, 'otak'), summarize(list, 'jr'));
   }
   if (publicInput) {
-    const latest = new Map(load(publicInput).map(r => [r.key, r]));
+    const records = load(publicInput);
+    assert.equal(records.length, 300);
+    const latest = new Map(records.map(r => [r.key, r]));
     assert.equal(latest.size, publicRows.length);
     for (const r of publicRows) {
       const hit = latest.get(r.id);
       assert.equal(digest(hit.text), r.sha256);
       assert.equal(hit.preset, r.source <= 25 ? 'official-notice' : 'public-relations');
       assert.deepEqual(hit.hits.map(h => h.code), r.otak.codes, r.id + ' は要再判定');
+      if (repeat) assert.equal(digest(JSON.stringify(hit.hits)), r.otak.diagnosticHash, r.id + ' は要再判定');
     }
-    console.log('公文書の原文ハッシュと診断コードが一致。目視判定は初回分。');
+    console.log('公文書の原文ハッシュと診断を照合。目視判定は' + (repeat ? '再比較分。' : '初回分。'));
   }
+  if (repeat) scoreProbes(probes);
+  console.log('otak-lsp 単独修正で一致', rows.filter(r => r.otak.hits.some(h =>
+    h.fixes.some(s => r.bad.slice(0, h.a) + s + r.bad.slice(h.b) === r.good))).length);
   for (const p of ['otak', 'jr']) {
     console.log(p, '人工例の中央値 / p95 (ms)', quantiles(rows.flatMap(r => r[p].ms)));
     for (const r of publicRows) {
@@ -128,4 +212,4 @@ function run() {
 }
 
 if (require.main === module) run();
-module.exports = { difference, overlaps, flags, summarize, quantiles };
+module.exports = { difference, overlaps, flags, summarize, quantiles, attachResults };
