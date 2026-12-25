@@ -1,4 +1,5 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { kanaSpellingAt } from './kanaSpellingIndex';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
 // 「を…た」「の…を」など、前後の助詞や活用語尾が同じ箇所どうしを照合する。
@@ -140,6 +141,19 @@ export function checkLocalKanaSpelling(
         if (!target || target.count !== 1 || target.inDictionary) continue;
         propose(target.start, variant, preferred, '同じ文書で前後の語の使い方が似ています。仮名の順序や過不足を確認してください。');
       }
+    }
+  }
+
+  // 辞書で誤字の箇所が別の語尾と結合する場合もある。既存の活用・文書内照合を優先する。
+  const starts = new Map(tokens.map(token => [token.start, token]));
+  if (tokens.length) {
+    for (let start = 0; start < ctx.text.length; start++) {
+      if (diagnosed.has(start) || proposals.has(start)) continue;
+      const suggestion = kanaSpellingAt(ctx.text, start, starts);
+      if (!suggestion) continue;
+      if (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(start, ctx.bracketRanges)) continue;
+      propose(start, suggestion.input, suggestion.word, '仮名や送り仮名の過不足・順序・表記を確認してください。');
+      start += suggestion.input.length - 1;
     }
   }
 

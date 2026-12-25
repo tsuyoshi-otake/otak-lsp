@@ -22,13 +22,14 @@ const NARU_HONORIFIC_STEMS = [
   'ご覧', 'お見え', 'お越し', 'お帰り', 'お戻り', 'お召し上がり',
   'お読み', 'お書き', 'お聞き', 'お入り', 'お出かけ', 'お待ち', 'お休み',
   'お立ち', 'お座り', 'お掛け', 'おかけ', 'お乗り', 'お降り', 'お使い', 'お選び', 'お会い',
-  'お受け取り', 'お申し込み', 'お話し', 'お答え', 'お呼び',
+  'お受け取り', 'お申し込み', 'お話し', 'お答え', 'お呼び', 'お集まり', 'お買い', 'お持ち',
+  'お決め', 'お考え', 'お渡し', 'お付け', 'お出し', 'お受け', 'お取り', 'お泊まり', 'ご出発',
   'ご利用', 'ご確認', 'ご説明', 'ご記入', 'ご案内', 'ご予約', 'ご参加', 'ご出席', 'ご相談', 'ご連絡'
 ];
 const NARU_HONORIFIC_STEM_ALTERNATIVES = NARU_HONORIFIC_STEMS.join('|');
 const NARU_HONORIFIC_STEM_AT_END = new RegExp(`(?:${NARU_HONORIFIC_STEM_ALTERNATIVES})$`, 'u');
 const MAX_NARU_HONORIFIC_STEM_LENGTH = Math.max(...NARU_HONORIFIC_STEMS.map(stem => stem.length));
-const DOUBLE_HONORIFIC = new RegExp(`(おっしゃ|お目にかか|(?:${NARU_HONORIFIC_STEM_ALTERNATIVES})にな)られ`, 'gu');
+const DOUBLE_HONORIFIC = new RegExp(`(おっしゃ|いらっしゃ|なさ|くださ|お目にかか|(?:${NARU_HONORIFIC_STEM_ALTERNATIVES})にな)られ`, 'gu');
 
 /** 「研究室にお戻りになる」の後ろの「に」のように、尊敬語の一部かどうかを判定する。 */
 export function isHonorificNaruParticle(particle: Token, next: Token | undefined, text: string): boolean {
@@ -98,7 +99,8 @@ export class HonorificErrorRule implements AdvancedGrammarRule {
         const matchedSuffix = suffix.exec(text)?.[0];
         if (matchedSuffix === undefined) continue;
 
-        const inflectedEnding = stem === 'おっしゃ' ? ossharuEnding ?? ending : ending;
+        const specialHonorific = /^(?:おっしゃ|いらっしゃ|なさ|くださ)$/u.test(stem);
+        const inflectedEnding = specialHonorific ? ossharuEnding ?? ending : ending;
         const end = suffixStart + matchedSuffix.length;
         results.push({
           expression: text.slice(start, end),

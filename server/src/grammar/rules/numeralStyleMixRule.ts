@@ -47,6 +47,12 @@ const KANJI_NUMERAL_PATTERN = /[〇零一壱二弐三参四五六七八九十百
 const ARABIC_NUMERAL_PATTERN = /[0-9０-９]+/g;
 const ATTACHED_PLACE_VALUE = /^(?:[十百千][万億]?|[万億])$/;
 
+/** 単位が複合語の中で基準量を表す場合を、日付や独立した個数と区別する。 */
+function isRateUnit(text: string, start: number, end: number): boolean {
+  return text[start] === '一' && /[一-龯]/u.test(text[start - 1] ?? '') &&
+    /^(?:日|週|月|年|時間|人|回|台|件)[一-龯]{1,8}(?:量|率|額|数|費|高|値|限度)/u.test(text.slice(end, end + 12));
+}
+
 /**
  * 数字表記混在バリデーター
  */
@@ -86,7 +92,7 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
       const next = match.index + match[0].length;
       const fixedExpression = (match[0] === '一' && ['人', 'つ', '度'].includes(text[next])) ||
         (match[0] === '二' && (text.startsWith('重', next) || text.startsWith('点リーダ', next))) ||
-        text.startsWith('丁目', next);
+        text.startsWith('丁目', next) || isRateUnit(text, match.index, next);
       const singleNumber = match[0].length === 1 && token?.surface === match[0] &&
         token.pos === '名詞' && token.posDetail1 === '数' && text[match.index - 1] !== '第' &&
         !fixedExpression;

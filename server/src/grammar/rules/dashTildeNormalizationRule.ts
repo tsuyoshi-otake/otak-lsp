@@ -73,7 +73,7 @@ export class DashTildeNormalizationRule implements AdvancedGrammarRule {
       // 時刻範囲: HH:MM-HH:MM
       /(\d{1,2}:\d{2})([-−—–〜~～])(\d{1,2}:\d{2})/g,
       // 数字範囲: N-M
-      /(\d+)([-−—–〜~～])(\d+)/g,
+      /(?<![0-9０-９])([0-9０-９]+(?:[,，][0-9０-９]{3})*(?:[.．][0-9０-９]+)?)([-−—–〜~～])([0-9０-９]+(?:[,，][0-9０-９]{3})*(?:[.．][0-9０-９]+)?)/gu,
     ];
 
     for (const pattern of patterns) {
@@ -102,14 +102,12 @@ export class DashTildeNormalizationRule implements AdvancedGrammarRule {
     // 重複を除去（長いマッチを優先）
     const filtered: RangeExpression[] = [];
     for (const expr of results) {
-      const overlapping = filtered.find(
-        f => expr.index >= f.index && expr.index < f.index + f.text.length
-      );
-      if (!overlapping) {
+      // 開始位置順なので、直前の確定区間との重なりだけを確認すればよい。
+      const previous = filtered[filtered.length - 1];
+      if (!previous || expr.index >= previous.index + previous.text.length) {
         filtered.push(expr);
-      } else if (expr.text.length > overlapping.text.length) {
-        const idx = filtered.indexOf(overlapping);
-        filtered[idx] = expr;
+      } else if (expr.text.length > previous.text.length) {
+        filtered[filtered.length - 1] = expr;
       }
     }
 

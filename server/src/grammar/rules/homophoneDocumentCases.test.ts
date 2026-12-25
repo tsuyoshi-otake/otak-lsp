@@ -1,5 +1,7 @@
 import { DEFAULT_ADVANCED_RULES_CONFIG } from '../../../../shared/src/advancedTypes';
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { MeCabAnalyzer } from '../../mecab/analyzer';
+import { documentCaseHomophones } from './homophoneDocumentCases';
 import { HomophoneRule } from './homophoneRule';
 
 describe('同じ文書内で繰り返す格関係に基づく同音語の確認', () => {
@@ -51,5 +53,28 @@ describe('同じ文書内で繰り返す格関係に基づく同音語の確認'
     '「試料を発想した。」試料を発送する。試料を発送した。',
   ])('「%s」では根拠不足や除外範囲の表記を候補にしない', text => {
     expect(check(text, false)).toEqual([]);
+  });
+});
+
+describe('複合語と副詞を含む用例の照合', () => {
+  const analyzer = new MeCabAnalyzer();
+  const suggest = async (text: string, excluded = -1) =>
+    Array.from(documentCaseHomophones(await analyzer.analyze(text), text, start => start === excluded));
+
+  it.each([
+    ['計測機器の変換率を正確に測る。計測機器の変換率を測った。計測機器の返還率を測ろう。', '返還', '変換'],
+    ['出荷品を迅速に発想した。出荷品をすぐ発送した。出荷品を発送する。', '発想', '発送'],
+  ])('「%s」の孤立した表記だけを提案する', async (text, bad, preferred) => {
+    expect(await suggest(text)).toMatchObject([{ token: { surface: bad, start: text.indexOf(bad) }, preferred }]);
+    expect(await suggest(text, text.indexOf(preferred))).toEqual([]);
+  });
+
+  it.each([
+    '通信機器の返還率を測る。',
+    '計測機器の返還額を測る。',
+    '計測機器の返還率を記録する。',
+    '計測機器の返還率を\n測る。',
+  ])('「%s」のように格の要素や連続性が違う場合は見送る', async text => {
+    expect(await suggest('計測機器の変換率を測る。計測機器の変換率を測った。' + text)).toEqual([]);
   });
 });

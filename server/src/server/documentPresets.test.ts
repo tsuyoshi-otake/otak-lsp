@@ -39,10 +39,12 @@ describe('文書別校正プリセット', () => {
 
   it('告示は漢字の接続詞と送り仮名、広報は敬体と読みやすさを優先する', () => {
     expect(config('official-notice').advancedConfig).toMatchObject({
+      proofreadingOfficialPunctuation: true,
       preferKanjiConjunctions: true, proofreadingOkuriganaMode: 'public-text-honkoku',
       enableJouyouKanji: true, enableBulletPunctuation: true,
     });
     expect(config('public-relations').advancedConfig).toMatchObject({
+      proofreadingOfficialPunctuation: true,
       preferKanjiConjunctions: false, proofreadingOkuriganaMode: 'public-text',
       proofreadingPreferPolite: true, longSentenceThreshold: 80, commaCountThreshold: 3,
     });

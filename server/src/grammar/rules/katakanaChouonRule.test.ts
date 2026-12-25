@@ -33,6 +33,20 @@ describe('KatakanaChouonRule', () => {
   });
 
   describe('Detection of chouon errors', () => {
+    it.each(['モニタリング', 'ルータブル', 'サーバレス', 'オーロライタナ'])(
+      'カタカナ語の内部だけに長音を追加しない %s', text => {
+        expect(rule.detectVariants(text)).toEqual([]);
+      }
+    );
+
+    it('未知語に続く独立語と、中黒で区切った用語の位置を保持する', () => {
+      const text = '😀エコモニタリングとモニタ・サーバ';
+      expect(rule.detectVariants(text)).toEqual([
+        { variant: 'モニタ', standard: 'モニター', index: text.lastIndexOf('モニタ') },
+        { variant: 'サーバ', standard: 'サーバー', index: text.indexOf('サーバ') }
+      ]);
+    });
+
     // **Property 43: Katakana chouon error detection**
     // Test: Task 17.2
 

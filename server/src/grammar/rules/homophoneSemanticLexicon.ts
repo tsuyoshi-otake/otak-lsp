@@ -244,7 +244,7 @@ export const HOMOPHONE_CATEGORIES = {
   freeUse: /一般|無料|特別|一時|全面|地域住民に|市民に/u,
   openSpace: /校庭|体育館|運動場|公園|屋上|広場|敷地|施設|駐車場|会議室|庭園|教室|プール|図書室|会場|窓|扉|門|通路|道路/u,
   homecoming: /実家|故郷|ふるさと|郷里|地元|田舎|生家/u,
-  homecomingSeason: /正月|年末年始|お盆|連休|夏休み|冬休み|春休み|休暇|里帰り|久しぶり/u,
+  homecomingSeason: /正月|年末年始|お盆|盆休み|連休|夏休み|冬休み|春休み|休暇|里帰り|久しぶり/u,
   restriction: /交通|通行|立ち入り|立入|入場|速度|営業|騒音|排出|輸出|輸入|入国|出国|移動|駐車|使用|開発/u,
   tightening: /強化|緩和|撤廃|解除|設け|廃止|実施|見直し/u,
   period: /募集|受付|申請|実施|開催|契約|保存|有効|試用|研修|滞在|検査|運用|展示|返済|試験|対象|工事|申込|公開|応募/u,
@@ -506,12 +506,20 @@ export const HOMOPHONE_SEMANTIC_GROUPS: readonly HomophoneGroup[] = [
   { reading: 'ハカル', inflection: 'godanRa', senses: [
     {
       word: '測る', meaning: '距離や温度などを測定する意味', uncertain: true,
+      // 計測対象が質量や容積でも、測定一般を表す「測る」は許容する。
+      counterevidence: [['object', 'weighingObject']],
       frames: [
         { form: 'inflected', needs: [['object', 'measurementObject'], ['medium', 'measurementInstrument']] },
         { form: 'inflected', needs: [['lastObject', 'measurementObject']] },
       ],
     },
-    sense('量る', '重さや分量を計量する意味', 'inflected', [['object', 'weighingObject'], ['medium', 'weighingInstrument']]),
+    {
+      word: '量る', meaning: '重さや分量を計量する意味', uncertain: true,
+      frames: [
+        { form: 'inflected', needs: [['object', 'weighingObject'], ['medium', 'weighingInstrument']] },
+        { form: 'inflected', needs: [['lastObject', 'weighingObject']] },
+      ],
+    },
     sense('計る', 'かかった時間を計時する意味', 'inflected', [['object', 'timingObject'], ['medium', 'timingInstrument']], { uncertain: true }),
     { word: '図る', meaning: '工夫して目的を実現する意味', counterevidence: [['object', 'improvementGoal']] },
     { word: '諮る', meaning: '人の意見を求める意味', counterevidence: [['near', 'deliberation']] },

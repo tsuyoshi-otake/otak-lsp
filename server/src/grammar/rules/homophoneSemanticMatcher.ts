@@ -1,5 +1,6 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { HOMOPHONE_CONTEXT_LIMIT } from './homophoneContextPatterns';
+import { extendNounGroups, nounSenseEvidence } from './homophoneNounFrames';
 import {
   HOMOPHONE_CATEGORIES,
   HOMOPHONE_SEMANTIC_GROUPS,
@@ -41,7 +42,8 @@ export interface SemanticHomophoneFinding {
 
 const GODAN_RA_ENDINGS = ['る', 'らない', 'らなかった', 'らず', 'りました', 'ります', 'り', 'った', 'って', 'れば', 'れ', 'ろう'];
 const WORDS = new Map<string, Omit<CandidateOccurrence, 'word' | 'start'>>();
-for (const group of HOMOPHONE_SEMANTIC_GROUPS) {
+const GROUPS = extendNounGroups(HOMOPHONE_SEMANTIC_GROUPS);
+for (const group of GROUPS) {
   for (const observed of group.senses) {
     if (group.inflection === 'godanRa') {
       const stem = observed.word.slice(0, -1);
@@ -51,7 +53,7 @@ for (const group of HOMOPHONE_SEMANTIC_GROUPS) {
     }
   }
 }
-const READINGS = new Map(HOMOPHONE_SEMANTIC_GROUPS.map(group => [group.reading, group]));
+const READINGS = new Map(GROUPS.map(group => [group.reading, group]));
 const SURFACES = new RegExp([...WORDS.keys()].sort((a, b) => b.length - a.length).join('|'), 'gu');
 
 // マスクされた領域や別の文から語義の手がかりを取らない。
@@ -273,15 +275,21 @@ export function detectSemanticHomophones(text: string, tokens: readonly Token[])
       ...afterCaseArgument(right, end, tokensAt),
     };
 
-    if (observed?.counterevidence?.some(cue => contextualCue(cue, context)) || (observed && supportedSense(observed, context) > 0)) continue;
+    if (observed && (supportedSense(observed, context) > 0 || nounSenseEvidence(observed.word, context) > 0)) continue;
 
-    let score = observed === undefined ? 1 : 0;
+    // 以前の反証語は同じ分野にあるだけでも一致する。単なる近接では判断せず、
+    // 「耐震＋改修＋工事」のように別の手がかりが二つ以上そろう場合に限る。
+    const guarded = observed?.counterevidence?.some(cue => contextualCue(cue, context));
+    let score = observed === undefined || guarded ? 1 : 0;
     let suggestion: HomophoneSense | undefined;
+    let inferred = false;
     for (const sense of group.senses) {
       if (sense === observed) continue;
-      const strength = supportedSense(sense, context);
+      const regular = guarded ? 0 : supportedSense(sense, context);
+      const strength = Math.max(regular, nounSenseEvidence(sense.word, context));
       if (strength > score) {
         suggestion = sense;
+        inferred = regular === 0;
         score = strength;
       } else if (strength === score) {
         suggestion = undefined;
@@ -293,7 +301,7 @@ export function detectSemanticHomophones(text: string, tokens: readonly Token[])
       word, start, reading: ending === undefined ? group.reading : group.reading.slice(0, -1) + normalizeReading(ending),
       suggestion: replacement,
       explanation: `${suggestion.meaning}であれば「${replacement}」を検討してください。`,
-      severity: observed === undefined || suggestion.uncertain ? DiagnosticSeverity.Information : DiagnosticSeverity.Warning
+      severity: observed === undefined || inferred || suggestion.uncertain ? DiagnosticSeverity.Information : DiagnosticSeverity.Warning
     });
   }
   return findings;

@@ -27,7 +27,10 @@ export class NoParticleChainRule implements AdvancedGrammarRule {
    * 連続判定で「境界」として扱う文字
    * - 括弧内は補足情報であることが多く、本文と同一チェーンにすると誤検知が増えるため
    */
-  private static readonly CHAIN_BOUNDARY_PATTERN = /[（）()、，,；;。！？!?\n\r]/;
+  private static readonly CHAIN_BOUNDARY_PATTERN = /[（）()「」『』【】〈〉《》、，,；;。！？!?\s]/u;
+  private static readonly PHRASE_BOUNDARIES = new Set([
+    '助詞', '動詞', '形容詞', '助動詞', '接続詞', '連体詞', '副詞'
+  ]);
 
   /**
    * 「の」同士を同一チェーンとして扱う最大距離（文字オフセット差）
@@ -47,56 +50,36 @@ export class NoParticleChainRule implements AdvancedGrammarRule {
     for (const sentence of sentences) {
       if (!sentence.text.trim()) continue;
 
-      const noTokens = sentence.tokens
-        .filter((t) => t.surface === 'の')
-        .sort((a, b) => a.start - b.start);
+      let start = 0;
+      let last: Token | undefined;
+      let count = 0;
+      const flush = () => {
+        if (last && count >= threshold) results.push(this.createChain(count, start, last.end));
+        last = undefined;
+        count = 0;
+      };
 
-      if (noTokens.length < threshold) continue;
-
-      // 連続した「の」を検出
-      let chainStart = 0;
-      let chainCount = 1;
-      let tokenIndex = 0;
-
-      for (let i = 1; i < noTokens.length; i++) {
-        const prev = noTokens[i - 1];
-        const current = noTokens[i];
-        const gap = current.start - prev.start;
-        const between = text.slice(prev.end, current.start);
-        while (tokenIndex < sentence.tokens.length && sentence.tokens[tokenIndex].start < prev.end) tokenIndex++;
-        let hasClauseBoundary = false;
-        while (tokenIndex < sentence.tokens.length && sentence.tokens[tokenIndex].start < current.start) {
-          const token = sentence.tokens[tokenIndex++];
-          if (['動詞', '形容詞', '助動詞', '接続詞'].includes(token.pos) ||
-              (token.pos === '助詞' && ['を', 'が', 'は', 'に', 'で', 'へ'].includes(token.surface))) {
-            hasClauseBoundary = true;
-          }
+      // 文内の出現順で走査し、並列助詞や「に関する」などの複合助詞をまたがない。
+      for (let index = 0; index < sentence.tokens.length; index++) {
+        const token = sentence.tokens[index];
+        if (token.surface !== 'の' || token.pos !== '助詞' ||
+            (token.posDetail1 !== '連体化' && token.posDetail1 !== '*')) {
+          // 「その他」は列挙の接続に使われても代名詞として解析される。
+          if (last && (NoParticleChainRule.PHRASE_BOUNDARIES.has(token.pos) ||
+              token.surface === 'その他' || token.surface === 'の' ||
+              (token.posDetail1 === '非自立' && token.surface === 'ため'))) flush();
+          continue;
         }
-
-        // 「の」の間に他のテキストがある場合（最大20文字程度）
-        // ただし括弧をまたぐ場合は補足情報として扱い、チェーンを分断する
-        if (gap <= NoParticleChainRule.DEFAULT_MAX_GAP && !hasClauseBoundary && !NoParticleChainRule.CHAIN_BOUNDARY_PATTERN.test(between)) {
-          chainCount++;
-        } else {
-          // 連続が途切れた
-          if (chainCount >= threshold) {
-            const startOffset = noTokens[chainStart].start;
-            const endOffset = noTokens[i - 1].end;
-            const chainText = text.substring(startOffset, endOffset);
-            results.push(this.createChain(chainText, chainCount, startOffset, endOffset));
-          }
-          chainStart = i;
-          chainCount = 1;
-        }
+        // 「との」「への」「としての」は前の助詞と一体で修飾する。
+        const prev = sentence.tokens[index - 1];
+        if (prev?.pos === '助詞' && prev.end === token.start && prev.surface !== 'の') continue;
+        if (last && (token.start - last.start > NoParticleChainRule.DEFAULT_MAX_GAP ||
+            NoParticleChainRule.CHAIN_BOUNDARY_PATTERN.test(text.slice(last.end, token.start)))) flush();
+        if (!last) start = token.start;
+        last = token;
+        count++;
       }
-
-      // 最後のチェーンを確認
-      if (chainCount >= threshold) {
-        const startOffset = noTokens[chainStart].start;
-        const endOffset = noTokens[noTokens.length - 1].end;
-        const chainText = text.substring(startOffset, endOffset);
-        results.push(this.createChain(chainText, chainCount, startOffset, endOffset));
-      }
+      flush();
     }
 
     return results;
@@ -105,7 +88,7 @@ export class NoParticleChainRule implements AdvancedGrammarRule {
   /**
    * チェーン情報を作成
    */
-  private createChain(_text: string, count: number, start: number, end: number): NoParticleChain {
+  private createChain(count: number, start: number, end: number): NoParticleChain {
     return {
       tokens: [],
       chainLength: count,
@@ -113,14 +96,14 @@ export class NoParticleChainRule implements AdvancedGrammarRule {
         start: { line: 0, character: start },
         end: { line: 0, character: end }
       },
-      suggestions: this.generateSuggestions(count)
+      suggestions: this.generateSuggestions()
     };
   }
 
   /**
    * 修正提案を生成
    */
-  private generateSuggestions(_count: number): string[] {
+  private generateSuggestions(): string[] {
     return [
       '文を分割して「の」の使用回数を減らす',
       '一部を別の表現に置き換える（例：「における」「に関する」）',

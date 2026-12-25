@@ -51,6 +51,19 @@ type ExclusionReason = 'proper_noun' | 'jinmei_kanji' | 'surname' | 'place_name'
  */
 type ProperNounType = 'person' | 'place' | 'organization' | null;
 
+// 辞書にない地名でも、地形や行政区画の接尾辞に対象区域が続く場合は
+// 地名の範囲だけを保護する。事業の名称や後続の一般名詞まで除外しない。
+function isRegionalName(text: string, position: number): boolean {
+  const from = Math.max(0, position - 10);
+  const fragment = text.slice(from, position + 12);
+  const names = /(?<![一-龯々ヶ])[一-龯々ヶ]{1,6}(?:が丘|ヶ丘|台|丘|浦|浜|沢|谷|川|島|坂|町|村|郷)(?=地区|地域|学区|流域|沿岸|周辺|一帯|団地|自治会|町内会|小学校|中学校)/gu;
+  for (const match of fragment.matchAll(names)) {
+    const start = from + match.index!;
+    if (start <= position && position < start + match[0].length) return true;
+  }
+  return false;
+}
+
 /**
  * 事前検索されたコンテキスト（パフォーマンス最適化用）
  * 解析サイクルごとに1回だけ構築し、各文字の除外判定で再利用
@@ -423,7 +436,7 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
         reason = 'address';
       }
       // フォールバック: 地名接尾辞パターン（必要時のみ実行）
-      else if (isPlaceNameCandidate && isLikelyPlaceName(text, position)) {
+      else if ((isPlaceNameCandidate && isLikelyPlaceName(text, position)) || isRegionalName(text, position)) {
         reason = 'place_name';
       }
     }
@@ -482,7 +495,7 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
       const isPlaceNameCandidate = isChimeiKanji(char) || isChimeiKyujitai(char);
 
       // 地名パターンにマッチ
-      if (isPlaceNameCandidate && isLikelyPlaceName(text, position)) {
+      if ((isPlaceNameCandidate && isLikelyPlaceName(text, position)) || isRegionalName(text, position)) {
         return 'place_name';
       }
     }
@@ -511,10 +524,17 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
     // 事前検索コンテキストを構築（1回のみ）
     const ctx = this.buildPreprocessedContext(text);
 
-    // トークンごとに処理
+    // 地名などで始まり、名称全体に読みが明記された複合語を一まとまりとして扱う。
+    // 名称の末尾だけが普通名詞に分割されても、別の場所の同じ普通名詞には影響させない。
+    let namedUntil = 0;
     for (const [index, token] of tokens.entries()) {
       const surface = token.surface ?? '';
       const tokenStart = token.start;
+      if (config.excludeProperNouns && tokenStart >= namedUntil && this.isProperNoun(token)) {
+        const name = /^[\p{Script=Han}々ヶァ-ヺー]{2,36}(?=(?:（[ぁ-ゖァ-ヺー]{2,64}）|\([ぁ-ゖァ-ヺー]{2,64}\)))/u
+          .exec(text.slice(tokenStart, tokenStart + 104));
+        if (name) namedUntil = tokenStart + name[0].length;
+      }
       let wordReading: WordReading | null | undefined;
 
       const properNounType = this.getProperNounType(token);
@@ -538,6 +558,7 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
         }
 
         const position = tokenStart + i;
+        if (position < namedUntil) continue;
 
         // 除外理由を判定（最適化版 - 事前検索結果はO(1)、フォールバックは必要時のみ）
         const exclusionReason = this.getExclusionReasonOptimized(

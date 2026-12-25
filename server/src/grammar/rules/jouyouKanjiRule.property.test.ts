@@ -83,6 +83,32 @@ describe('Property-Based Tests: JouyouKanjiRule', () => {
   });
 
   describe('語の読みの提案', () => {
+    it.each(['蓮見谷学区', '蓮華が丘自治会', '蓮沼川流域', '蓮台地区'])('未知の地名「%s」と周囲の一般語を分ける', name => {
+      const text = '😀' + name + 'の蓮と蓮台を調べる。';
+      const tokens = [createToken(name, '名詞', '一般', 2),
+        createToken('蓮', '名詞', '一般', text.indexOf('の蓮') + 1),
+        createToken('蓮台', '名詞', '一般', text.lastIndexOf('蓮'))];
+      const locations = (excludePlaceNames: boolean) => rule.findNonJouyouKanji(
+        text, tokens, { excludeProperNouns: false, excludePlaceNames, excludeJinmeiKanji: false }
+      ).filter(m => m.kanji === '蓮').map(m => m.position);
+      expect(locations(true)).toEqual([text.indexOf('の蓮') + 1, text.lastIndexOf('蓮')]);
+      expect(locations(false)).toEqual([2, text.indexOf('の蓮') + 1, text.lastIndexOf('蓮')]);
+    });
+    it.each(['海風', '北星', '月峰'])('読み付きの複合名「%s」の範囲だけを固有名詞として保護する', prefix => {
+      const text = '😀' + prefix + '春咲蓮（はるざきはす）と蓮';
+      const tokens = [
+        createToken(prefix, '名詞', '固有名詞', 2, '地域'),
+        createToken('春咲', '名詞', '一般', 4),
+        createToken('蓮', '名詞', '一般', 6),
+        createToken('蓮', '名詞', '一般', text.lastIndexOf('蓮'))
+      ];
+      const positions = (excludeProperNouns: boolean) => rule.findNonJouyouKanji(
+        text, tokens, { excludeProperNouns, excludePlaceNames: false, excludeJinmeiKanji: false }
+      ).filter(m => m.kanji === '蓮').map(m => m.position);
+      expect(positions(true)).toEqual([text.lastIndexOf('蓮')]);
+      expect(positions(false)).toEqual([6, text.lastIndexOf('蓮')]);
+    });
+
     it.each([
       { sentence: '説明を聞いて腑に落ちた。', word: '腑', pos: '名詞', baseForm: '腑', kana: 'ふ' },
       { sentence: '濡れた上着を干す。', word: '濡れ', pos: '動詞', baseForm: '濡れる', kana: 'ぬれ' },

@@ -80,6 +80,13 @@ describe('NumeralStyleMixRule', () => {
   describe('算用数字に付く位取り', () => {
     const analyzer = new MeCabAnalyzer();
 
+    it.each(['平均一日供給量', '推定一日蒸散量', '基準一回投与量', '設備一台稼働率'])(
+      '基準を示す複合名詞の内部を数字の揺れに含めない %s', async name => {
+        const text = name + 'は月に12回調査します。';
+        expect(rule.findNumerals(text, await analyzer.analyze(text)).kanji).toEqual([]);
+      }
+    );
+
     it.each([
       '予算はおよそ30万円です。',
       '総額は２．５億円です。',

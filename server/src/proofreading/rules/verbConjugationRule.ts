@@ -1,6 +1,7 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { verbContinuative } from '../../grammar/rules/honorificInflection';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
+import { checkPredicateEndings } from './predicateEndings';
 
 interface Inflection {
   stem: string;
@@ -178,6 +179,39 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
   }
   const { stem, continuative, irrealis, onbin, potential } = form;
   const writtenPastStem = stem + onbin;
+  if (verb.surface === verb.baseForm) {
+    if (next.surface === 'ながら' || /^(?:たい|たく|たかっ|たけれ|すぎ|過ぎ)$/u.test(next.surface)) {
+      return { to: verb, suggestions: [stem + continuative], message: '「ながら」「たい」「すぎる」は動詞の連用形に続けます。' };
+    }
+    if (next.baseForm === 'ます') {
+      return { to: verb, suggestions: [stem + continuative], message: '丁寧に述べる「ます」は動詞の連用形に続けます。' };
+    }
+    if (next.surface === 'の' && after && /^(?:前|まえ|後|あと|ため|為)$/u.test(after.surface)) {
+      return { to: next, suggestions: [verb.surface], message: '動詞の後ろの「の」を外すと、時や目的を直接表せます。' };
+    }
+  }
+  if (potential && (verb.surface === verb.baseForm || verb.surface === stem + continuative) &&
+      next.surface === 'ない' && next.baseForm === 'ない' && /[一-龯]/u.test(stem)) {
+    return { to: verb, suggestions: [stem + irrealis], message: '動詞の否定には未然形を用います。' };
+  }
+  if (potential && verb.surface === stem + continuative && next.surface === 'れ' && after?.surface === 'ば') {
+    return { to: next, suggestions: [stem + potential], message: '五段動詞の仮定形はエ段に「ば」を続けます。' };
+  }
+  if (verb.surface === stem + irrealis && onbin === 'っ' && next.surface === 'って') {
+    return { to: next, suggestions: [writtenPastStem + 'て'], message: '促音便の前の未然形が余分です。' };
+  }
+  if (verb.surface === writtenPastStem && onbin === 'っ' && next.surface === 'れ' && after && isPast(after)) {
+    return { to: next, suggestions: [writtenPastStem], message: '促音便と過去の助動詞の間にある「れ」を確認してください。' };
+  }
+  if (potential && verb.baseForm.endsWith('す') && verb.surface === stem + continuative &&
+      next.surface === 'い' && after?.surface === 'て' && last && /^(?:ほしい|くださる|もらう|いただく)$/u.test(last.baseForm)) {
+    return { to: next, suggestions: [verb.surface], message: 'サ行五段の動詞に「て」を続ける場合は「して」とします。' };
+  }
+  // 撥音便を落とすと「飛びて」「遊ぶた」のように、後続の仮名の濁りも変わる。
+  if (form.voiced && (verb.surface === stem + continuative || verb.surface === verb.baseForm) &&
+      (next.surface === 'て' && isTe(next) || next.surface === 'た' && isPast(next))) {
+    return { to: next, suggestions: [writtenPastStem + (next.surface === 'て' ? 'で' : 'だ')], message: '音便と後続の「て」「た」の濁りを確認してください。' };
+  }
   const auxiliaries = checkBoundAuxiliaries(verb, form, next, after, last);
   if (auxiliaries) {
     return auxiliaries;
@@ -327,5 +361,5 @@ export function checkVerbConjugation(ctx: ProofreadingRuleContext, tokens: reado
       suggestions: change.suggestions,
     });
   }
-  return diagnostics;
+  return diagnostics.concat(checkPredicateEndings(ctx, tokens, diagnostics));
 }

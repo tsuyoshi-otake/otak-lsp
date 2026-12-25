@@ -11,6 +11,10 @@ describe('助詞で表す名詞句の役割', () => {
   }
 
   it.each([
+    ['冬は駅前の予備校|を|毎日通いました。', 'に', DiagnosticSeverity.Information],
+    ['写真部の後輩|を|手紙を送った。', 'に', DiagnosticSeverity.Information],
+    ['夜間の受付|を|封筒を預けた。', 'に', DiagnosticSeverity.Information],
+    ['印刷前に原稿|で|見直した。', 'を', DiagnosticSeverity.Information],
     ['診察券は会計を済ませてから、受付|を|返してください。', 'に'],
     ['見学者は係員|を|案内で、奥の展示室へ進んだ。', 'の'],
     ['母は旅先から弟|が|絵はがきを送った。', 'に', DiagnosticSeverity.Information],
@@ -71,6 +75,48 @@ describe('助詞で表す名詞句の役割', () => {
   });
 
   it.each([
+    ['研究所|でに|気温を測った。', 'で'],
+    ['担当者|にが|電話をかけた。', 'に'],
+    ['画面|をに|さっと拭いた。', 'を'],
+    ['窓|をに|丁寧に拭いた。', 'を'],
+    ['意見の違いを指導者|とに|相談する。', 'と'],
+    ['図書館|ではでは|受付を始めた。', 'では'],
+    ['林|のようなのような|模様を描く。', 'のような'],
+    ['研究を続けるため|にはには|資金が要る。', 'には'],
+  ])('分割された連語や格の重なりに適用できる候補を返す %s', async (marked, suggestion) => {
+    const [left, span, right] = marked.split('|');
+    expect(await check(left + span + right)).toMatchObject([{
+      code: 'particle-sequence',
+      range: { start: { line: 0, character: left.length }, end: { line: 0, character: left.length + span.length } },
+      suggestions: [suggestion],
+    }]);
+    expect(await check(left + suggestion + right)).toEqual([]);
+  });
+
+  it.each(['窓口にが来る。', '公園でに待つ。', '振替先をに決めた。'])('手掛かりのない格を断定しない %s', async text => {
+    for (const d of await check(text)) {
+      expect(d.suggestions).not.toEqual([expect.stringMatching(/^[をがにへでと]$/u)]);
+    }
+  });
+
+  it.each([
+    '家族で相談した結果を知らせた。',
+    '旅行の行き先は家族で話し合った。',
+    '県内を走る急行列車に乗った。',
+    '市内を歩きながら案内図を見た。',
+    '担当者は発表日をいつと伝えましたか。',
+    '受付にはパンフレットがあります。',
+    '図書館では本を借りられる。',
+    '筆箱を机においていてほしい。',
+    '休日は商店街の細い路地を歩く。',
+    '市場の路地裏を走った。',
+    '湖畔の小径を歩きます。',
+    '古い石畳を歩いた。',
+    '並木道を走る自転車を見た。',
+    '後輩を手紙で励ました。',
+    '後輩を資料を配る係にした。',
+    '中学生のころはこの道を通いました。',
+    '通行人に荷物を預けられた。',
     '返品の受付を済ませた。',
     '係員を案内して展示室に入った。',
     '母は旅先から弟が絵はがきを送ったことを知った。',
@@ -104,9 +150,14 @@ describe('助詞で表す名詞句の役割', () => {
     '年内を予定しています。',
     '議案に対しての意見を集めた。',
     '友達と酔って転んだ。',
+    '久しぶりに会ったおとうとと朝まで話した。',
     '矢印を「従って」と読み替える。',
   ])('格助詞の別の役割と引用の境界を保つ %s', async text => {
     expect(await check(text)).toEqual([]);
+  });
+
+  it('名詞直後で本当に重なった格助詞は残す', async () => {
+    expect(await check('会った弟とと話す。')).toContainEqual(expect.objectContaining({ code: 'double-particle' }));
   });
 
   it('除外された範囲は越えず、画面上で隣接する書式には対応する', async () => {

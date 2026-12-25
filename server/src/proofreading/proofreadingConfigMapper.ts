@@ -75,7 +75,10 @@ export class ProofreadingConfigMapper {
   static mapToAdvancedConfig(config: ProofreadingSettingsConfig): Partial<AdvancedRulesConfig> {
     const effectiveConfig = applyPreset(config);
     const { categories } = effectiveConfig;
-    const patch: Partial<AdvancedRulesConfig> = {};
+    const patch: Partial<AdvancedRulesConfig> = {
+      proofreadingOfficialPunctuation: effectiveConfig.preset === 'official-notice' ||
+        effectiveConfig.preset === 'public-relations',
+    };
 
     mapTypoSettings(categories, patch);
     mapTermBaseSettings(categories, patch);
@@ -111,6 +114,7 @@ export class ProofreadingConfigMapper {
     merged.proofreadingPreferredAlphabet = patch.proofreadingPreferredAlphabet;
     merged.proofreadingCheckInBrackets = patch.proofreadingCheckInBrackets;
     merged.proofreadingOkuriganaMode = patch.proofreadingOkuriganaMode;
+    merged.proofreadingOfficialPunctuation = patch.proofreadingOfficialPunctuation;
     // mergeでは独立した高度設定が全対象を要求する場合、その対象を残す。
     merged.proofreadingNotationKatakanaOnly = Boolean(patch.proofreadingNotationKatakanaOnly) && !advancedConfig.enableOrthographyVariant;
     merged.proofreadingHalfwidthKanaWordsOnly = Boolean(patch.proofreadingHalfwidthKanaWordsOnly) && !advancedConfig.enableHalfwidthKana;

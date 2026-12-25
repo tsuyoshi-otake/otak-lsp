@@ -7,7 +7,8 @@
 
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { findHtmlTagRanges } from '../technicalTextRanges';
-import { technicalSpelling } from '../../dictionaries/technicalSpelling';
+import { technicalName, technicalSpelling } from '../../dictionaries/technicalSpelling';
+import { technicalKanaSpelling } from '../../dictionaries/technicalKanaSpelling';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -294,6 +295,18 @@ export class TermNotationRule implements AdvancedGrammarRule {
         }
       }
 
+      // 明示された置換を優先し、未登録の分かち書き・大小文字の組み合わせも調べる。
+      // 改行や除外範囲を埋めた連続空白をまたがず、最大3語の固有名詞だけを扱う。
+      if (!best && config.enableWebTechDictionary && !this.customRules.has(tokens[i].value) &&
+          !config.customNotationRules?.has(tokens[i].value)) {
+        for (let j = i + 1; j < tokens.length && j < i + 3; j++) {
+          if (tokens[j].start !== tokens[j - 1].end + 1 || text[tokens[j].start - 1] !== ' ') break;
+          if (tokens[j].end - tokens[i].start > 40) break;
+          const name = technicalName(text.slice(tokens[i].start, tokens[j].end));
+          if (name) best = { endIndex: j, correct: name };
+        }
+      }
+
       if (best) {
         const start = tokens[i].start;
         const end = tokens[best.endIndex].end;
@@ -340,6 +353,14 @@ export class TermNotationRule implements AdvancedGrammarRule {
       i += 1;
     }
 
+    if (config.enableWebTechDictionary) {
+      for (const match of text.matchAll(/[ァ-ヺー]+/gu)) {
+        const incorrect = match[0];
+        const index = match.index!;
+        const correct = singleWord.get(incorrect) ?? technicalKanaSpelling(text, index, incorrect);
+        if (correct) results.push({ incorrect, correct, index });
+      }
+    }
     return results;
   }
 

@@ -91,6 +91,30 @@ afterAll(() => {
 });
 
 describe('WorkerPool', () => {
+  it('キュー内の短い要求期限で長い既定期限を上書きできる', async () => {
+    const pool = new WorkerPool<{ type: string }, number>({ workerScript: hangWorkerPath, size: 1, requestTimeoutMs: 5000 });
+    try {
+      const results = await Promise.allSettled([pool.submit({ type: 'hang' }), pool.submit({ type: 'hang' }, 100)]);
+      expect(results.every(result => result.status === 'rejected' && /timed out after 100 ms/.test(String(result.reason)))).toBe(true);
+      expect(pool.isClosed()).toBe(true);
+    } finally {
+      await pool.shutdown();
+    }
+  }, TEST_TIMEOUT_MS);
+
+  it('範囲外の個別期限ではWorkerを起動せず、有効な後続要求は処理する', async () => {
+    const pool = new WorkerPool<{ payload: number }, number>({ workerScript: echoWorkerPath, size: 1 });
+    try {
+      for (const invalid of [NaN, 0, -1, Infinity, 2_147_483_648]) {
+        await expect(pool.submit({ payload: 2 }, invalid)).rejects.toThrow(/requestTimeoutMs/);
+      }
+      expect(pool.isInitialized()).toBe(false);
+      await expect(pool.submit({ payload: 2 })).resolves.toBe(4);
+    } finally {
+      await pool.shutdown();
+    }
+  }, TEST_TIMEOUT_MS);
+
   it('無応答workerと待機中の要求を期限内に失敗させる', async () => {
     const options = { workerScript: hangWorkerPath, size: 1, requestTimeoutMs: 150 };
     const pool = new WorkerPool<{ type: string }, number>(options);

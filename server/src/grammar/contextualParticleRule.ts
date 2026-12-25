@@ -1,4 +1,5 @@
 import { DiagnosticSeverity, Token } from '../../../shared/src/types';
+import { expectedCase } from './caseParticleFrames';
 
 export interface ParticleTokenContext {
   tokens: readonly Token[];
@@ -350,9 +351,111 @@ function checkLocationMarker(context: ParticleTokenContext, token: Token, head: 
   return undefined;
 }
 
+// 直後の副詞だけを読み飛ばす。受け身、使役、引用、別節には格を持ち越さない。
+function argumentPredicate(context: ParticleTokenContext, first: number): string | undefined {
+  const { tokens } = context;
+  let i = first;
+  for (let n = 0; n < 2 && tokens[i]; n++) {
+    const word = tokens[i];
+    const next = step(context, i);
+    if (word.isAdverb() || /^(?:毎日|毎朝|毎晩|毎週|時々|しばしば|再度)$/u.test(word.surface)) {
+      i = next;
+    } else if (word.posDetail1 === '形容動詞語幹' && tokens[next]?.surface === 'に') {
+      i = step(context, next);
+    } else {
+      break;
+    }
+  }
+  const word = predicateAt(context, i);
+  if (!word) return undefined;
+  const verb = tokens[i].isVerb() ? i : step(context, i);
+  let after = step(context, verb);
+  if (/^(?:れる|られる|せる|させる)$/u.test(tokens[after]?.baseForm ?? '')) return undefined;
+  // 「後輩を資料を配る係にする」の最初の「を」は、係に続く主節の目的語。
+  for (let n = 0; n < 3 && tokens[after]?.pos === '助動詞'; n++) after = step(context, after);
+  if (tokens[after]?.pos === '名詞' && !/^(?:こと|の|予定|必要|つもり|はず|べき|ため|よう|場合|時|とき)$/u.test(tokens[after].surface)) {
+    return undefined;
+  }
+  return word;
+}
+
+function checkArgumentFrame(context: ParticleTokenContext, token: Token, head: string, next: number): ParticleFinding | undefined {
+  if (!/^[にをへでと]$/u.test(token.surface)) return undefined;
+  const { tokens } = context;
+  const second = tokens[next];
+  const extra = second?.isParticle() ? second.surface : undefined;
+  if (extra && (token.end !== second.start || !/^(?:をに|にが|でに|とに|をで|にを|をが)$/u.test(token.surface + extra))) return undefined;
+  const first = extra ? step(context, next) : next;
+
+  let verb = argumentPredicate(context, first);
+  let argument = '';
+  let argumentMarker: string | undefined;
+  if (!verb && (extra || token.surface === 'を' || token.surface === 'へ')) {
+    // 名詞句に続く格が異なる場合、どちらが本来の目的語かを動詞と照合する。
+    const object = nominal(context, extra ? next : context.index, 1, true);
+    if (!object.surface || !particleAt(context, object.edge, 'を', 'へ')) return undefined;
+    argument = object.surface;
+    argumentMarker = tokens[object.edge].surface;
+    verb = argumentPredicate(context, step(context, object.edge));
+  }
+  if (!verb) return undefined;
+  const choice = expectedCase({ head, marker: token.surface, extra, verb, argument, argumentMarker });
+  if (!choice) return undefined;
+  const { replacement, reason } = choice;
+  if (extra) {
+    // どちらを残すべきか動詞から裏付けられない場合は、従来の一般的な注意に任せる。
+    if (replacement !== token.surface && replacement !== extra) return undefined;
+    return { ...fix(token, replacement, reason, false, second.end), code: 'particle-sequence' };
+  }
+  return replacement !== token.surface ? fix(token, replacement, reason, true) : undefined;
+}
+
+// 同じ連語でも前後で形態素の区切りが違うことがある。「では／で・は」などを
+// 連続する実トークンから復元し、空白・書式・引用をまたぐ書き換えを避ける。
+const CONNECTORS = [
+  'にも', 'には', 'では', 'でも', 'とは', 'からは', 'までに', 'からの', 'への', 'との',
+  'のため', 'のような', 'のように', 'のとおり', 'とともに', 'という', 'てから',
+  'に限って', 'に限り', 'において', 'により', 'によって', 'について', 'に対して', 'にとって',
+  'を通じて', 'を通して', 'として', 'だった', 'でした', 'ですが', 'があり', 'がある', 'ができ',
+];
+const DUPLICATED = new Map(CONNECTORS.map(expression => [expression + expression, expression]));
+DUPLICATED.set('とともにともに', 'とともに');
+DUPLICATED.set('においていて', 'において');
+DUPLICATED.set('ですがが', 'ですが');
+DUPLICATED.set('によりに', 'により');
+const MAX_LENGTH = Math.max(...Array.from(DUPLICATED.keys(), x => x.length));
+
+function repeatedConnector({ tokens, index }: ParticleTokenContext): ParticleFinding | undefined {
+  const start = tokens[index];
+  if (!start.isParticle() && start.pos !== '助動詞') return undefined;
+  if (tokens[index + 1]?.isParticle() && start.surface === tokens[index + 1].surface) {
+    // 一語ずつの重複は既存の二重助詞ルールと、そのクイックフィックスを使う。
+    return undefined;
+  }
+  let surface = start.surface;
+  let result: ParticleFinding | undefined;
+  for (let i = index + 1; i < tokens.length && surface.length < MAX_LENGTH; i++) {
+    const last = tokens[i];
+    if (tokens[i - 1].end !== last.start || last.pos === '記号') break;
+    surface += last.surface;
+    const correction = DUPLICATED.get(surface);
+    if (!correction) continue;
+    // 「机においていてほしい」のように、平仮名の「置いていて」と両立する場合がある。
+    if (surface === 'においていて' && (last.end !== tokens[i + 1]?.start ||
+        tokens[i + 1]?.posDetail1 !== 'サ変接続')) continue;
+    result = {
+      ...fix(start, correction, '連続する表現「' + surface + '」の重複を確認してください。', false, last.end),
+      code: 'particle-sequence',
+    };
+  }
+  return result;
+}
+
 export function checkContextualParticle(context: ParticleTokenContext): ParticleFinding | undefined {
   const { tokens, index } = context;
   const token = tokens[index];
+  const repeated = repeatedConnector(context);
+  if (repeated) return repeated;
   if (!token.isParticle() || !/^(?:を|が|に|へ|で|と|から|の|に対して|に当たり|にあたり)$/u.test(token.surface)) {
     return undefined;
   }
@@ -362,7 +465,7 @@ export function checkContextualParticle(context: ParticleTokenContext): Particle
   }
   const next = step(context, index);
   const predicate = predicateAt(context, next);
-  const compound = checkCompoundParticle(context, token, head, next);
+  const compound = checkCompoundParticle(context, token, head, next) ?? checkArgumentFrame(context, token, head, next);
   if (compound) {
     return compound;
   }

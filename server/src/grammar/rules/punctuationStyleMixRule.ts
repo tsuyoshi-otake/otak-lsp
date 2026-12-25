@@ -54,11 +54,48 @@ export class PunctuationStyleMixRule extends MixDetectionRule {
   description = '句読点スタイルの混在（、。と，．）を検出します';
 
   check(tokens: Token[], context: RuleContext): AdvancedDiagnostic[] {
+    if (context.config.proofreadingOfficialPunctuation) {
+      return this.checkByRole(context.documentText);
+    }
     const diagnostics = super.check(tokens, context);
     for (const diagnostic of diagnostics) {
       if (context.documentText[diagnostic.range.start.character] === ',') diagnostic.suggestions = ['、'];
     }
     return diagnostics;
+  }
+
+  /** 「，。」は一貫した書式。読点の選択に句点の数を足すと、統一先も逆転する。 */
+  private checkByRole(text: string): AdvancedDiagnostic[] {
+    const groups = { 読点: new Map<string, number[]>(), 句点: new Map<string, number[]>() };
+    for (const { positions } of this.collectPatterns(text).values()) {
+      for (const index of positions) {
+        const mark = text[index];
+        const group = mark === '。' || mark === '．' ? groups.句点 : groups.読点;
+        const list = group.get(mark) ?? [];
+        list.push(index);
+        group.set(mark, list);
+      }
+    }
+    const result: AdvancedDiagnostic[] = [];
+    for (const [role, group] of Object.entries(groups)) {
+      if (group.size < 2) continue;
+      // 半角コンマは和文の統一先にしない。同数では一方に決め付けない。
+      const choices = [...group.keys()].filter(mark => mark !== ',');
+      const max = Math.max(...choices.map(mark => group.get(mark)!.length));
+      const preferred = choices.filter(mark => group.get(mark)!.length === max);
+      for (const [mark, positions] of group) {
+        if (preferred.length === 1 && preferred[0] === mark) continue;
+        for (const character of positions) {
+          result.push(new AdvancedDiagnostic({
+            range: { start: { line: 0, character }, end: { line: 0, character: character + 1 } },
+            code: this.getRuleCode(), ruleName: this.name,
+            message: role + 'に異なる記号が使われています。表記を統一してください。',
+            suggestions: preferred.length === 1 ? preferred : ['同じ種類の' + role + 'に統一する']
+          }));
+        }
+      }
+    }
+    return result;
   }
 
   /**

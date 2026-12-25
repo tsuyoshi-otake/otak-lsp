@@ -1,4 +1,6 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { ANCHORED_EXPRESSIONS } from './idiomAnchoredExpressions';
+import { BODY_PARTS, BODY_EXPRESSIONS } from './idiomBodyExpressions';
 import { PROVERBS } from './idiomProverbs';
 import { escapeRegex, ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
@@ -30,7 +32,7 @@ const SLOT = '[\\p{Script=Han}々ぁ-ゖァ-ヺー0-9０-９]{1,8}?';
 const NOUN = '(?:' + HAN + '{1,5}|' + KANA + '{2,7}|' + HAN + '{1,4}' + KANA + '{1,4})';
 const PHRASE_NOUN = '(?:' + NOUN + '|' + HAN + '{0,3}' + KANA + '{1,4}' + HAN + '{1,4}'
   + KANA + '{0,3}|[0-9０-９]{1,4}' + HAN + '{1,3})';
-const PHRASE_START = /(?<=^|[\s、，。！？!?「『（(：:]|は|が|も|に|を|と|て|で|から|なら|まるで|まさしく|いわゆる|これぞ|まさに)/;
+const PHRASE_START = /(?<=^|[\s、，。！？!?「『（(：:]|は|が|も|に|を|と|て|で|から|なら|まるで|まさしく|いわゆる|これぞ|まさに|れば|ならば|えば|けば|げば|せば|てば|ねば|べば|めば)/;
 const END = /(?:[、，。！？!?」』）)]|$|だ|です|で(?:あ|し|[、，。]|$)|と(?:は|思|感じ|知|言|いう|考|信|して)|のよう|みたい)/;
 // 句末に名詞を取る形では、格助詞・連体修飾・述語の始まりを置換の後に残す。
 const PARTICLE_CONTINUATION = new RegExp('[のをがはへもやにでと](?=' + WORD + ')', 'u');
@@ -41,7 +43,7 @@ const NOMINAL_END = new RegExp(
     .map(pattern => pattern.source).join('|') + ')', 'u',
 );
 // 単独でも使われる名詞を片方しか確定できないときは「水の量を」など普通の連体修飾を除く。
-const SAYING_END = new RegExp('(?:' + END.source + '|にな|と[呼表例教笑励戒諭]|に終わ|に帰|同然|そのもの)', 'u');
+const SAYING_END = new RegExp('(?:' + END.source + '|にな|と[呼表例教笑励戒諭]|に終わ|に帰|同然|そのもの|にしか|ほどの(?:差|違い)|とばかり|と受け流|で、)', 'u');
 const AMBIGUOUS_SHORT_FRAGMENT = /^[ぁ-ゖ][のをがはへもやにでと][ぁ-ゖァ-ヺー]/u;
 const CLAUSE_IN_NOUN = /を|[\p{Script=Han}ァ-ヺー][はがもにとでての][\p{Script=Han}ァ-ヺー]/u;
 const LEADING_PARTICLE = /[はがもにをとでて][\p{Script=Han}ァ-ヺー]|^(?:まさに|まるで|まさしく|いわゆる|これぞ|ても|でも)/u;
@@ -113,28 +115,6 @@ function phraseSlots(
 }
 
 // 正規の部位と許容表記を一か所に持ち、別の部位が入った場合を共通の候補枠で調べる。
-const BODY_PARTS = {
-  頭: ['頭', 'あたま'],
-  顔: ['顔', 'かお'],
-  目: ['目', '眼', 'め'],
-  耳: ['耳', 'みみ'],
-  鼻: ['鼻', 'はな'],
-  出鼻: ['出鼻', '出ばな', 'でばな', '出端', '出はな'],
-  口: ['口', 'くち'],
-  首: ['首', '頸', 'くび'],
-  肩: ['肩', 'かた'],
-  胸: ['胸', 'むね'],
-  背中: ['背中', '背', 'せなか'],
-  腹: ['腹', 'はら'],
-  腰: ['腰', 'こし'],
-  腕: ['腕', 'うで'],
-  肘: ['肘', 'ひじ', 'ヒジ'],
-  手: ['手', 'て'],
-  指: ['指', 'ゆび'],
-  膝: ['膝', 'ひざ', 'ヒザ'],
-  足: ['足', '脚', 'あし'],
-} as const;
-
 const BODY_PART_SURFACE = '(?:' + Object.values(BODY_PARTS).flat()
   .sort((a, b) => b.length - a.length).map(escapeRegex).join('|') + ')';
 
@@ -325,9 +305,13 @@ const ENTRIES: readonly SlotEntry[] = [
     ], { literal: /民間療法|成分分析|衛生実験/ }),
   slot(/(?:臍|へそ|ヘソ)で/, '茶', /を(?:沸|わ)か(?:す|し|さ|せ|そ)/, '臍で茶を沸かす',
     'ばかばかしくて話にならない', { accepted: ['ちゃ', 'お茶', 'おちゃ'] }),
-  slot(/豆鉄砲を(?:食|く)(?:っ|らっ)た/, '鳩', /(?:のよう(?:な|に)|みたい(?:な|に)|同然|(?:の)?顔)/,
+  // 「鳩が豆鉄砲を食ったような顔」では主語が既にあり、「ような」は比喩の助動詞。
+  // 主語を省略しても、比喩や連体修飾の部分は動物名の候補に含めない。
+  slot(/(?<!(?:鳩|はと|ハト)(?:が|は|も))豆鉄砲を(?:食|く)(?:っ|らっ)た/, '鳩', /(?:のよう(?:な|に)|みたい(?:な|に)|同然|(?:の)?顔)/,
     '豆鉄砲を食った鳩', '突然のことに驚き、きょとんとする', {
       accepted: ['はと', 'ハト'],
+      surface: '(?!(?:かの)?(?:よう|様|みたい|ごと|如|とき|時|かと|あとの|後の))' + SLOT,
+      lexical: true,
       literal: /鳥獣|猟[銃師]|狩猟|野鳥|動物園|餌台/,
     }),
   slot(/口は(?:災い|禍|わざわい)の/, '元', NOMINAL_END, '口は災いの元', '不注意な発言は災難を招く',
@@ -452,9 +436,9 @@ const ENTRIES: readonly SlotEntry[] = [
     '自分の首を絞める', '自分の言動で自分を苦しい立場に追い込む', {
       literal: /縄|ロープ|ひも|紐|止血|帯を|テープ|ベルト|靴|足首|血流|固定|緊縛|実際に/,
     }),
-  bodyPartSlot(PHRASE_START, '膝', /を(?:打|う)(?:っ[たて]|[たちつてと])/,
+  bodyPartSlot(/(?<![\p{Script=Han}々ァ-ヺー])/u, '膝', /を(?:打|う)(?:っ[たて]|[たちつてと])/,
     '膝を打つ', '納得したり名案に気づいたりする', {
-      context: /納得|なるほど|得心|合点|感心|妙案|名案|分かった|わかった|腑に落ち|ひらめ[いき]|思いつ[いき]|(?:提案|意見|説明|助言)[^。！？]{0,24}(?:試作|取り[か掛]か|やってみ|作業を始|着手)/,
+      context: /答えを聞|解説を聞|納得|なるほど|得心|合点|感心|妙案|名案|分かった|わかった|腑に落ち|ひらめ[いき]|思いつ[いき]|(?:提案|意見|説明|助言)[^。！？]{0,24}(?:試作|取り[か掛]か|やってみ|作業を始|着手)/,
       literal: /ぶつけ|ぶつか|転倒|机の角|打撲|負傷|診察|関節|痛み|怪我|けが|手当|腫れ|骨折|肘打ち|格闘/,
     }),
   bodyPartSlot(PHRASE_START, '肩', /の荷(?:が|も)(?:下|降|お)り(?:る|た|て|ます|まし|な[いかくけ]|ず|れば)/,
@@ -495,7 +479,7 @@ const ENTRIES: readonly SlotEntry[] = [
     }),
   bodyPartSlot(PHRASE_START, '顔', /から火が(?:出|で)(?:る|た|て|そう|ます|まし)/,
     '顔から火が出る', '非常に恥ずかしく感じる', {
-      context: /恥[ずを]|赤面|気まず|照れ|いたたまれ|穴があったら|面目/,
+      context: /出る(?:思い|ほど)|恥[ずを]|赤面|気まず|照れ|いたたまれ|穴があったら|面目/,
       literal: /火傷|火花|発火|ドラゴン|怪獣|ロボット|炎|爆発/,
     }),
   slot(/(?:(?:お)?金|費用|予算|経費|資金)に/, '糸目',
@@ -505,6 +489,34 @@ const ENTRIES: readonly SlotEntry[] = [
       surface: '(?:糸' + WORD + '{1,4}|' + WORD + '{1,4}目)',
       literal: /紙幣|細工|お札|切り込み|刺繍|縫[いっ]|マーク|目印|見分け/,
     }),
+  bodyPartSlot(/片/, '目', /を(?:つぶ|瞑)[らりるれろっ]/, '片目をつぶる', '欠点や過失を見逃す',
+    { context: /大目|失敗|間違|違反|過失|不正|遅刻|許|ミス|見逃|今回|特別|今回は/ }),
+  slot(/(?<![\p{Script=Han}々ァ-ヺー])/u, '羽', /を(?:伸|の)ば[さしすせそ]/, '羽を伸ばす', '自由にのびのびと休む',
+    { context: /休[日暇養]|温泉|仕事を終|自由|のんびり|くつろ|旅先|気分転換|息抜き|リフレッシュ|休みを取/,
+      surface: BODY_PART_SURFACE, literal: /(?:足|脚|手|腕|首|背|腰|指|膝|肘)を伸|運動|体操|筋肉|ストレッチ/ }),
+  slot(/(?<![\p{Script=Han}々ァ-ヺー])/u, '力', /を(?:合|あ)わせ/, '力を合わせる', '皆で協力する',
+    { context: /協力|皆|仲間|一緒|全員|協働|共同|団結|チーム|結束|協同|乗り越|完成|取り組|連携/,
+      surface: BODY_PART_SURFACE, literal: /(?:手|目|眼|顔|膝|腕|肩|胸|額|指|足|肘|背中)を(?:合|あ)わせ|体操|運動|整列/ }),
+  slot(/(?:犬|いぬ|イヌ)に/, '論語', SAYING_END, '犬に論語', '道理を説いても相手に通じない',
+    { accepted: ['ろんご'], context: /忠告|説いて|道理|注意|聞き入れ|効き目|無駄|通じ|馬の耳|言っても|聞かせ|響か|何度|いくら/,
+      surface: '(?:説教|小言|助言|教訓|念仏|経文|説法|法話|聖書|読経|教科書|お経|教え|講義|正論|戒め)', literal: /ペット|愛犬|しつけ|飼育|飼い主/ }),
+  slot(PHRASE_START, '鬼', /の(?:目|眼|め)にも(?:涙|なみだ)/, '鬼の目にも涙', '冷酷に見える人にも情がある',
+    { accepted: ['オニ', 'おに'], surface: NOUN, lexical: true, context: /泣|涙を|感動|厳し|強面|冷[酷た]|無情|怖|涙という|涙とは|まさに/, literal: /眼科|水族館|涙腺|動物園/ }),
+  slot(PHRASE_START, '水', /を(?:得|え)た(?:魚|うお|さかな|サカナ)/, '水を得た魚', '自分に合う場で生き生きとする',
+    { accepted: ['みず'], surface: NOUN, lexical: true, literal: /水槽|水族館|養殖|飼育|漁業|魚類|観察/ }),
+  slot(/(?<![\p{Script=Han}々ァ-ヺー])/u, '猫', /を(?:かぶ|被)[らりるれろっ]/, '猫をかぶる', '本性を隠しておとなしく振る舞う',
+    { surface: ANIMAL_SURFACE.source, context: /人前|前で|前に|おとなし|本性|取り繕|態度|ふりを|振りを|静か|普段|いつも/,
+      literal: /仮面|お面|着ぐるみ|衣装|仮装|ぬいぐるみ|マスク|舞台|祭り/ }),
+  slot(PHRASE_START, '雲', /の上の存在/, '雲の上の存在', '身分や実力が遠く及ばない人物',
+    { accepted: ['くも'], surface: NOUN, lexical: true, context: /憧|尊敬|有名|偉大|選手|名人|作家|先生|先輩|俳優|作曲|歌手|目標|遠い|手が届|到底|及ば|大物|私に|僕に/ }),
+  slot(/(?:を|は|も)/, '煙', /に(?:巻|ま)(?:[かきくけこ]|い[たて])/, '煙に巻く', '巧みな話で相手を混乱させる',
+    { accepted: ['けむ', 'けむり', 'ケム'], surface: '(?:雲|霧|霞|靄|湯気|水煙|煙幕|風|塵|砂煙|くも|きり|かすみ)', context: /相手|説明|質問|話|言葉|聞き手|論[点争]|議論|記者|聴衆|ごまか|はぐらか/ }),
+  ...ANCHORED_EXPRESSIONS.map(({ prefix, forms, correct, right, phrase, meaning, context, literal, surface }) => ({
+    ...slot(prefix, correct[0], right, phrase, meaning, { accepted: correct.slice(1), context, literal, surface: surface?.source }),
+    fixedWord: forms,
+  })),
+  ...BODY_EXPRESSIONS.map(([part, tail, phrase, meaning, context, literal]) =>
+    bodyPartSlot(/(?:(?<=皆)|(?<![\p{Script=Han}々ァ-ヺー]))/u, part, tail, phrase, meaning, { context, literal })),
   ...PROVERBS.flatMap(({ preferred, meaning, parts, context, literal }) => {
     const words = parts.map(word => word instanceof RegExp ? word : phraseWord(word));
     // 末尾の名詞は後続の助詞や述語に食い込ませない。動詞等の活用条件は各項目に置く。
@@ -652,7 +664,14 @@ export function checkIdiomSlots(ctx: ProofreadingRuleContext, tokens: readonly T
         if (/^[はもがにでとを]/u.test(actual) &&
             (actual.slice(1) === entry.replacement || entry.accepted?.includes(actual.slice(1)))) continue;
         if (entry.fixedWord && CLAUSE_IN_NOUN.test(actual)) continue;
-        if (entry.initial && LEADING_PARTICLE.test(actual)) continue;
+        if (entry.initial) {
+          // 「備われば鬼に金棒」を「備われば鬼」＋「に金棒」とも読める。
+          // 正用の直前に節の末尾を余分に含めた解は、形態素が未供給でも採用しない。
+          if (LEADING_PARTICLE.test(actual)) continue;
+          const forms = [entry.replacement, ...(entry.accepted ?? [])];
+          if (forms.some(form => actual.endsWith(form) &&
+              /(?:[はがをにもとでてば]|から|なら|まさに|まるで|いわゆる)$/u.test(actual.slice(0, -form.length)))) continue;
+        }
         while (tokenIndex < tokens.length && tokens[tokenIndex].end <= start) tokenIndex++;
         const safe = tokens.length > 0
           ? coversOnlyNominalSlot(tokens, tokenIndex, start, end, entry.initial === true)

@@ -30,6 +30,31 @@ describe('PunctuationStyleMixRule', () => {
   });
 
   describe('basic detection', () => {
+    it.each(['報告書では，対象区域を説明する。', '件数は1，234件，前年の1．2倍。', '起点は（４，５）です。詳しくは、資料を参照します。'])('公文書で役割の異なる記号を数えない %s', documentText => {
+      expect(rule.check([], { ...context, documentText, config: {
+        ...context.config, proofreadingOfficialPunctuation: true
+      } })).toEqual([]);
+    });
+
+    it('括弧内の列挙も本文の読点として比較する', () => {
+      const documentText = '対象者（甲，乙）は、後日、窓口に集合します。';
+      const result = rule.check([], { ...context, documentText, config: {
+        ...context.config, proofreadingOfficialPunctuation: true
+      } });
+      expect(result).toHaveLength(1);
+      expect(result[0].range.start.character).toBe(documentText.indexOf('，'));
+    });
+
+    it('公文書では混在した記号だけを、同じ役割の多数派にそろえる', () => {
+      const documentText = '😀調査では，雨天，降雪を除く。\r\n別表は、割愛する。続きは別紙．';
+      const result = rule.check([], { ...context, documentText, config: {
+        ...context.config, proofreadingOfficialPunctuation: true
+      } });
+      expect(result.map(d => [d.range.start.character, d.suggestions])).toEqual([
+        [documentText.indexOf('、'), ['，']], [documentText.indexOf('．'), ['。']]
+      ]);
+    });
+
     it('和文中の半角コンマにだけ和文の読点を提案する', () => {
       context.documentText = '😀作業は、採寸,裁断、縫製の順に行う。';
       const diagnostics = rule.check(emptyTokens, context);

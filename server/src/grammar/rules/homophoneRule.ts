@@ -27,6 +27,15 @@ import {
 
 type HomophoneFinding = HomophoneError & { severity?: DiagnosticSeverity };
 
+// 会話文は通常どおり検査し、表記そのものを取り上げた引用・訂正例を除く。
+function mentionsSpelling(text: string, start: number, end: number): boolean {
+  const right = text.slice(end, end + 80);
+  if (/^(?:という|といった)(?:文字|表記|語句|言葉|単語|書き方|誤記|誤変換)/u.test(right)) return true;
+  const left = text.slice(Math.max(0, start - 80), start);
+  return /[「『“][^」』”\r\n]*$/u.test(left) &&
+    /^[^「『“\r\n」』”]*[」』”](?:と(?:いう|いった|ある|書|記|引用)|の?(?:表記|使い方|誤り|誤用|誤変換|用例|例文|書き方|意味)|(?:は|を|が)(?:誤|正|例|引用|訂正|修正))/u.test(right);
+}
+
 // 機器が目的語で、数量に続いて準備・設置などの動作を述べている箇所に絞る。
 const DEVICE_COUNTER_PATTERN = /(?:サーバー?|端末|パソコン|機器|機械|ルーター?|プリンター?|複合機|モニター|カメラ|装置|車両)を([0-9０-９]+|[〇零一二三四五六七八九十百千万]+)代(?=(?:ずつ)?(?:用意|準備|調達|導入|設置|購入|発注|確保|追加)(?:し|す|さ))/gu;
 
@@ -220,7 +229,9 @@ export class HomophoneRule implements AdvancedGrammarRule {
 
     const earlierRanges = new Set(results.map(finding => `${finding.range.start.character}:${finding.range.end.character}`));
     for (const finding of detectSemanticHomophones(text, tokens)) {
-      if (earlierRanges.has(`${finding.start}:${finding.start + finding.word.length}`)) continue;
+      const key = `${finding.start}:${finding.start + finding.word.length}`;
+      if (earlierRanges.has(key)) continue;
+      earlierRanges.add(key);
       results.push({
         ...homophoneError(finding.word, finding.start, [finding.suggestion], finding.explanation),
         reading: finding.reading,
@@ -238,7 +249,7 @@ export class HomophoneRule implements AdvancedGrammarRule {
       });
     }
 
-    return results;
+    return results.filter(item => !mentionsSpelling(text, item.range.start.character, item.range.end.character));
   }
 
   /**
@@ -285,7 +296,8 @@ export class HomophoneRule implements AdvancedGrammarRule {
     }
 
     for (const error of errors) {
-      if (isTypoInsideBracket(error.range.start.character, brackets)) continue;
+      if (isTypoInsideBracket(error.range.start.character, brackets) ||
+          mentionsSpelling(context.documentText, error.range.start.character, error.range.end.character)) continue;
       diagnostics.push(new AdvancedDiagnostic({
         range: error.range,
         message: `同音異義語「${error.used}」の使い方を確認してください。${error.context}`,

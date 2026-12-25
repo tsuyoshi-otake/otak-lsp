@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import * as fc from 'fast-check';
 import { DictionaryExecutor } from './dictionaryExecutor';
+import { WorkerPool } from '../workers/workerPool';
 
 const worker = path.resolve('server/out/dictionaryWorker.js');
 const request = (text: string, match: string, mode: 'exact' | 'regex' = 'exact') => ({
@@ -10,6 +11,41 @@ const request = (text: string, match: string, mode: 'exact' | 'regex' = 'exact')
 });
 
 describe('辞書Workerの実行境界', () => {
+  it('期限が異なっても同じ標準辞書を再利用し、2文字の繰り返しを検査する', async () => {
+    const submit = jest.spyOn(WorkerPool.prototype, 'submit');
+    try {
+      const input = { kind: 'spell' as const, text: 'AI AI', words: [], excludedRanges: [], checkRepeat: true };
+      for (const deadline of [5000, 3000]) {
+        const result = await new DictionaryExecutor(worker, deadline).runSpell(input);
+        expect(result.diagnostics.map(d => d.code)).toEqual(['spell-repeat']);
+      }
+      expect(submit).toHaveBeenCalledTimes(2);
+      expect(submit.mock.instances[0]).toBe(submit.mock.instances[1]);
+      expect(submit.mock.calls[1][1]).toBeGreaterThan(0);
+      expect(submit.mock.calls[1][1]).toBeLessThanOrEqual(3000);
+    } finally {
+      submit.mockRestore();
+    }
+  }, 10000);
+
+  it('英単語がない文書ではWorkerを起動しない', async () => {
+    const executor = new DictionaryExecutor(path.resolve('server/out/no-such-worker.js'));
+    const result = await executor.runSpell({ kind: 'spell', text: '選択肢Ａと B の比較。', words: [], excludedRanges: [] });
+    expect(result).toEqual({ diagnostics: [], truncated: false });
+  });
+
+  it('連続検査で追加語・除外範囲・繰り返し設定が文書をまたがない', async () => {
+    const executor = new DictionaryExecutor(worker);
+    const input = { kind: 'spell' as const, text: 'reasearch hello hello', words: [], excludedRanges: [] };
+    const custom = await executor.runSpell({ ...input, words: ['reasearch'] });
+    expect(custom.diagnostics).toEqual([]);
+    const standard = await executor.runSpell(input);
+    expect(standard.diagnostics.map(d => d.code)).toEqual(['spell-unknown-word']);
+    const repeat = await executor.runSpell({ ...input, checkRepeat: true, excludedRanges: [{ start: 0, end: 9 }] });
+    expect(repeat.diagnostics.map(d => d.code)).toEqual(['spell-repeat']);
+    expect(await executor.runSpell(input)).toEqual(standard);
+  }, 10000);
+
   it('生成した英単語列を実Workerへ渡し、既知の正誤と位置を照合する', async () => {
     const words = fc.sample(fc.constantFrom('hello', 'environment', 'reasearch'), { seed: 20261027, numRuns: 60 });
     words.push('reasearch', 'hello');

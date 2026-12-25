@@ -51,6 +51,41 @@ function conjugatedPair(expression: RegExp, forms: Readonly<Record<string, strin
 }
 
 const PATTERNS: DirectionPattern[] = [
+  // ラ行特殊活用の敬語は「ます」の前がイ音便、「た・て」の前が促音便になる。
+  {
+    expression: /(おっしゃ|仰|いらっしゃ|なさ|くださ|下さ)(り|る)(?=ま(?:す|し|せ))/gu,
+    suggest: ([, stem]) => ({ replacement: stem + 'い' })
+  },
+  {
+    expression: /(おっしゃ|仰|いらっしゃ|なさ|くださ|下さ)(?:り|らっ)(?=た(?![いくさがかけ])|て)/gu,
+    suggest: ([, stem]) => ({ replacement: stem + 'っ' })
+  },
+  {
+    expression: /いらしっ(?=[たて])|ござらい(?=ま[すしせ])|おいでになりられ(?=[たて])|お目にかかりになっ(?=[たて])/gu,
+    suggest: ([word]) => ({ replacement: word === 'いらしっ' ? 'いらし' : word === 'ござらい' ? 'ござい' :
+      word.startsWith('おいで') ? 'おいでになっ' : 'お目にかかっ' })
+  },
+  {
+    expression: /(くださ|下さ)ったれば/gu,
+    suggest: ([, stem]) => ({ replacement: stem + 'れば', contextual: true })
+  },
+  {
+    expression: /(?:拝見|拝読|拝聴|拝受|承知|承諾|承認|承服|拝察|拝借|拝観)(?:され|なさい)(?=ま[すしせ])/gu,
+    suggest: ([word], before) => speakerSide(before)
+      ? { replacement: word.replace(/(?:され|なさい)$/u, 'し'), contextual: true } : undefined
+  },
+  {
+    // 「参る＋れる」は honorificComposition が丁寧語の末尾まで含めて扱う。
+    expression: /(?:ご覧いたし|伺いなさい|申し上げられ|存じ上げられ|申され)(?=ま[すしせ])/gu,
+    suggest: ([word], before) => {
+      if (!speakerSide(before)) return undefined;
+      const forms: Record<string, string> = {
+        ご覧いたし: '拝見いたし', 伺いなさい: '伺い',
+        申し上げられ: '申し上げ', 存じ上げられ: '存じ上げてい', 申され: '申し'
+      };
+      return { replacement: forms[word], contextual: true };
+    }
+  },
   conjugatedPair(/仰せになりました|仰せになります|仰せになった|仰せになって|仰せになる/gu,
     { 仰せになりました: 'お伝えしました', 仰せになります: 'お伝えします', 仰せになった: 'お伝えした',
       仰せになって: 'お伝えして', 仰せになる: 'お伝えする' }, speakerSide, true),

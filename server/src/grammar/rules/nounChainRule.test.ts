@@ -2,8 +2,10 @@
  * NounChainRule Tests
  */
 
+import * as fc from 'fast-check';
 import { Token } from '../../../../shared/src/types';
 import { DEFAULT_ADVANCED_RULES_CONFIG, RuleContext } from '../../../../shared/src/advancedTypes';
+import { MeCabAnalyzer } from '../../mecab/analyzer';
 import { NounChainRule } from './nounChainRule';
 
 function nounToken(surface: string, start: number, end: number): Token {
@@ -126,6 +128,68 @@ describe('NounChainRule', () => {
     ['都市計画では第', ['二', '種', '中高層', '住居', '専用', '地域'], 'に当たる。']
   ])('定型の名称または日付を分割しない %s %j %s', (before, nouns, after) => {
     expect(checkChain(before, nouns, after)).toEqual([]);
+  });
+
+  it('任意の地名や事業分野でも名称は保護し、後続の作業や依頼の連鎖は検出する', () => {
+    const place = fc.array(fc.constantFrom('藍', '空', '星', '砂', '冬', '森', '峰', '浜'), {
+      minLength: 2, maxLength: 4
+    }).map(chars => chars.join(''));
+    fc.assert(fc.property(place,
+      fc.constantFrom('沿岸', '高原', '森林', '水辺'),
+      fc.constantFrom('調査', '保全', '観測', '整備'),
+      (region, area, subject) => {
+        const stem = [region, '市', area, subject];
+        for (const head of [['推進', '課'], ['専門', '員'], ['助成', '金'], ['支援', 'システム'], ['協議', '会']]) {
+          expect(checkChain('新設する', [...stem, ...head], 'について説明する。')).toEqual([]);
+        }
+        const chain = [...stem, '項目', '変更', '承認', '依頼'];
+        expect(checkChain('次の', chain, 'を確認する。')).toHaveLength(1);
+        expect(checkChain('次の', [...chain, '担当者'], 'に確認する。')).toHaveLength(1);
+      }
+    ), { seed: 73401, numRuns: 64 });
+  });
+
+  it.each<[string[]]>([
+    [['平均', '年収', '１', '２', '０', '万', '円', '以上']],
+    [['３', '億', '６', '千', '万', '件']],
+    [['体重', '１', 'キログラム', '当たり', '９', 'mg']],
+    [['令', '和', '十', '三', '年度', '末']],
+    [['１', '１', '月', '２', '４', '日', '付け']],
+    [['令和', '９', '年', '３', '月', '分', '利用', '料']],
+    [['音響', '信号', '測定', '制御', '装置']],
+    [['登録', '対象', '事業', '者・', '申請', '受付', '期間']]
+  ])('数量・日付・複合名詞・並列を分割しない %j', nouns => {
+    expect(checkChain('今回の', nouns, 'を示す。')).toEqual([]);
+  });
+
+  it('並列の片側が読みにくい場合は中黒以降の該当範囲だけを指摘する', () => {
+    const before = '📋確認するのは';
+    const nouns = ['広域', '連携', 'サーバー・データ', '転送', '手順', '変更', '承認', '申請'];
+    const diagnostics = checkChain(before, nouns, 'です。');
+    expect(diagnostics).toHaveLength(1);
+    const { start, end } = diagnostics[0].range;
+    expect(context.documentText.slice(start.character, end.character)).toBe('データ転送手順変更承認申請');
+  });
+
+  it('連鎖の一部が数量や日付でも後続の作業を含めた指摘は消さない', () => {
+    expect(checkChain('現在の', ['令和', '十二', '年度', '予算', '変更', '検討', '結果'], 'を示す。')).toHaveLength(1);
+    expect(checkChain('提出した', ['３', '万', '台', '出荷', '実績', '報告', '資料'], 'を確認する。')).toHaveLength(1);
+  });
+
+  it('分割案のある名詞列も設定した閾値に従う', () => {
+    context.config.nounChainThreshold = 7;
+    expect(checkChain('', ['品質', '管理', '体制', '強化', '計画', '書'], 'を読む。')).toEqual([]);
+  });
+
+  it('実辞書で制度名や機器名を保持し、同じ文中の長い手続の列だけを検出する', async () => {
+    const analyzer = new MeCabAnalyzer();
+    const description = '輸送経路変更承認依頼書';
+    context.documentText = `海底地震観測支援制度に基づき、海洋環境自動測定装置の${description}を提出した。`;
+    const tokens = await analyzer.analyze(context.documentText);
+    const diagnostics = rule.check(tokens, context);
+    expect(diagnostics).toHaveLength(1);
+    const { start, end } = diagnostics[0].range;
+    expect(context.documentText.slice(start.character, end.character)).toBe(description);
   });
 
   it('同じ文の説明に含まれる長い名詞列を、正式名称と区別して診断する', () => {

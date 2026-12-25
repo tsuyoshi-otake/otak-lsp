@@ -81,7 +81,8 @@ export class SpaceAroundUnitRule implements AdvancedGrammarRule {
     const results: Array<{ match: string; index: number; suggestion: string }> = [];
 
     // 数字+英字単位のパターン（スペースなし）
-    const pattern = /(\d+\.?\d*)([A-Za-z]+)/g;
+    // 桁区切りと小数部を含む数値全体を置換対象にし、末尾の3桁だけを取り出さない。
+    const pattern = /(?<![0-9０-９])([0-9０-９]+(?:[,，][0-9０-９]{3})*(?:[.．][0-9０-９]+)?)([A-Za-z]+)/gu;
     let match: RegExpExecArray | null;
 
     while ((match = pattern.exec(text)) !== null) {

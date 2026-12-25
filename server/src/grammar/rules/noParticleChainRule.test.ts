@@ -8,12 +8,43 @@ import { NoParticleChainRule } from './noParticleChainRule';
 import { Token } from '../../../../shared/src/types';
 import { DEFAULT_ADVANCED_RULES_CONFIG, RuleContext } from '../../../../shared/src/advancedTypes';
 import { SentenceParser } from '../sentenceParser';
+import { MeCabAnalyzer } from '../../mecab/analyzer';
 
 describe('NoParticleChainRule', () => {
   let rule: NoParticleChainRule;
 
   beforeEach(() => {
     rule = new NoParticleChainRule();
+  });
+
+  describe('実解析での名詞句の区切り', () => {
+    const analyzer = new MeCabAnalyzer();
+    const check = async (text: string) => {
+      const tokens = await analyzer.analyze(text);
+      return rule.check(tokens, createContext(text, tokens));
+    };
+
+    it.each([
+      'トロエンの宇宙港における貨物の積載の基準を定めた。',
+      '灯台の整備に関する島の委員会の会則を改めた。',
+      'ルフカの技師や工房の匠の図案を見た。',
+      '彗星の軌道の測定と衛星の組成の調査を行う。',
+      '鉱石の鑑定その他宝石の価値の調査を依頼する。',
+      '鉱脈の分布の把握による資源の管理を進める。',
+      '降雨のため舗道の一部の舗装を延期した。',
+      '隣国との国境の橋の工事が始まった。',
+      '工房の窓の錠「月の雫」を撮った。'
+    ])('異なる修飾や並列をまたいで「の」を数えない %s', async text => {
+      expect(await check(text)).toEqual([]);
+    });
+
+    it('並列の両側に残る本物の連続は、それぞれの範囲だけを指摘する', async () => {
+      const text = 'アズリオの工房の窓の錠とルフェノの館の外壁の模様を写した。';
+      const diagnostics = await check(text);
+      expect(diagnostics.map(({ range }) => text.slice(range.start.character, range.end.character)))
+        .toEqual(['の工房の窓の', 'の館の外壁の']);
+      for (const diagnostic of diagnostics) expect(diagnostic.message).toContain('3回連続');
+    });
   });
 
   /**

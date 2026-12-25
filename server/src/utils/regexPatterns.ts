@@ -29,6 +29,9 @@ export const TERM_TOKEN_PATTERN = /[A-Za-z0-9.+#/_:-]+/g;
  */
 export const WORD_SEGMENT_PATTERN = /[A-Za-z0-9_]+/g;
 
+/** スペル検査と繰り返し検査で共通の最小単位。Workerの起動判定にも使う。 */
+export const SPELL_WORD_PATTERN = /[A-Za-z]{2,}/g;
+
 /**
  * 文分割の終端記号パターン
  */

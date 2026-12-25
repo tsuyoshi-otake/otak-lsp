@@ -4,6 +4,7 @@ import { Diagnostic, DiagnosticSeverity } from '../../../shared/src/types';
 import { TERM_NOTATION_DICTIONARIES } from '../dictionaries/termNotationDictionary';
 import { isKnownTechnicalTerm, technicalSpelling } from '../dictionaries/technicalSpelling';
 import { computeLineStarts, offsetToLineAndCharacter } from '../utils/lineStarts';
+import { SPELL_WORD_PATTERN } from '../utils/regexPatterns';
 
 // 表記辞書の正規表記だけを使う。大文字小文字以外の違いを含む誤表記は除く。
 const notationEntries = Object.values(TERM_NOTATION_DICTIONARIES).flat();
@@ -91,9 +92,11 @@ function findEmailRanges(text: string): Array<{ start: number; end: number }> {
   return ranges;
 }
 
-/** 各要求に独立した辞書を作る。検査と候補生成は呼出側のWorker期限に従う。 */
+// 標準辞書はWorker内で読み取り専用にする。ユーザー辞書の追加は毎回別のインスタンスで行う。
+let standardChecker: ReturnType<typeof nspell> | undefined;
+
 export function checkSpelling(request: SpellWorkerRequest): SpellWorkerResult {
-  const checker = nspell({ aff, dic });
+  const checker = request.words.length ? nspell({ aff, dic }) : (standardChecker ??= nspell({ aff, dic }));
   for (const word of request.words) checker.add(word);
   const ranges = request.excludedRanges.slice();
   for (const match of request.text.matchAll(/https?:\/\/[^\s<>()]+/g)) {
@@ -128,7 +131,7 @@ export function checkSpelling(request: SpellWorkerRequest): SpellWorkerResult {
     }
     return low < merged.length && merged[low].start < end;
   };
-  for (const match of request.text.matchAll(/[A-Za-z]{2,}/g)) {
+  for (const match of request.text.matchAll(SPELL_WORD_PATTERN)) {
     const start = match.index!;
     const end = start + match[0].length;
     while (rangeIndex < merged.length && merged[rangeIndex].end <= start) rangeIndex++;

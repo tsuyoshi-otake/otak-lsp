@@ -491,6 +491,8 @@ export interface AdvancedRulesConfig {
   // 拡張文法ルール（Tasks 14-25）
   enableOkuriganaVariant: boolean;
   proofreadingOkuriganaMode?: 'public-text' | 'public-text-honkoku' | 'custom';
+  /** 公文書の読点と句点はそれぞれの役割の中で統一を調べる。 */
+  proofreadingOfficialPunctuation?: boolean;
   enableOrthographyVariant: boolean;
   /** 校正の表記ゆれ対象をカタカナ語に限定する。 */
   proofreadingNotationKatakanaOnly?: boolean;

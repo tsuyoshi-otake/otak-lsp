@@ -97,6 +97,24 @@ export function checkKanaVerbSpelling(ctx: ProofreadingRuleContext, tokens: read
   for (let i = 1; i < tokens.length; i++) {
     const end = tokens[i];
     const previous = tokens[i - 1];
+    // 「一字の漢字＋その字で始まる辞書語」の二度打ち。人名や地名、接頭辞、畳語は保つ。
+    if (previous.end === end.start && /^\p{Script=Han}$/u.test(previous.surface) &&
+        end.surface.startsWith(previous.surface) && !end.surface.startsWith(previous.surface.repeat(2)) &&
+        /^\p{Script=Han}{2,}$/u.test(end.surface) && end.isNoun() &&
+        end.posDetail1 === '一般' && end.baseForm === end.surface && previous.posDetail1 === '一般' &&
+        tokens[i - 2]?.pos === '助詞' && tokens[i - 2].end === previous.start &&
+        tokens[i + 1]?.pos === '助詞' && tokens[i + 1].start === end.end &&
+        !/^[一二三四五六七八九十大中小新旧前後各毎全別同本当現再]$/u.test(previous.surface) &&
+        ctx.text.startsWith(previous.surface + end.surface, previous.start) &&
+        (ctx.checkInBrackets || !ctx.bracketDetector.isInsideBracket(previous.start, ctx.bracketRanges))) {
+      diagnosed.add(previous.start);
+      result.push({
+        code: 'kana-usage', severity: DiagnosticSeverity.Information,
+        message: '名詞の先頭の漢字が重複していないか確認してください。',
+        range: { start: ctx.offsetToPosition(previous.start), end: ctx.offsetToPosition(end.end) },
+        suggestions: [end.surface]
+      });
+    }
     if (repeatedStem(ctx.text, previous, end) &&
         (ctx.checkInBrackets || !ctx.bracketDetector.isInsideBracket(previous.start, ctx.bracketRanges))) {
       diagnosed.add(previous.start);

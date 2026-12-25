@@ -1,4 +1,5 @@
 import { Token } from '../../../../shared/src/types';
+import { previousCase } from './homophoneCaseModifiers';
 
 // 活用の種類と送り仮名が同じ動詞を、直前の格助詞と名詞句の末尾で区別する。
 // 名詞句全体を登録しないため「地域史研究部の集合写真」のような修飾や複合にも対応する。
@@ -51,7 +52,7 @@ const FAMILIES: readonly VerbFamily[] = [
     alternatives: ['会う', '合う', '遭う', '逢う'],
     senses: [
       ['遭う', /(?:事故|被害|災害|水害|災難|盗難|詐欺|ひったくり|大雨|豪雨|夕立|雷雨|吹雪|トラブル|渋滞|困難)に$/u],
-      ['合う', /(?:好み|趣味|目的|条件|要件|規格|用途|季節|予算|体質|口|性格|日程|サイズ|雰囲気)に$/u],
+      ['合う', /(?:好み|趣味|目的|条件|要件|規格|用途|季節|予算|体質|口|性格|日程|サイズ|雰囲気|料理|味付け|風味|食材|献立|服装|肌色|髪色|体形|体型|寸法)に$/u],
     ],
   },
   {
@@ -104,7 +105,7 @@ const FAMILIES: readonly VerbFamily[] = [
   {
     alternatives: ['替える', '変える', '換える', '代える'],
     senses: [
-      ['変える', /(?:方針|考え方|考え|方法|計画|予定|順序|日程|方向|角度|色|形|態度|姿勢|髪型|人生|印象|設定|デザイン|行き先|進路)を$/u],
+      ['変える', /(?:方針|考え方|考え|方法|計画|予定|順序|日程|方向|角度|色|形|態度|姿勢|髪型|人生|印象|設定|デザイン|行き先|進路|目的地|内容|速度|口調|見方|表情|位置|大きさ)を$/u],
       ['換える', /(?:現金|外貨|日本円|ドル|ユーロ|金券|商品券|硬貨|紙幣)に$/u],
     ],
   },
@@ -177,46 +178,178 @@ const FAMILIES: readonly VerbFamily[] = [
       ['買う', /(?:切符|乗車券|入場券|航空券|商品|服|靴|野菜|家電|自動車|家具|書籍|住宅|マンション|反感|ひんしゅく|恨み)を$/u],
     ],
   },
+  {
+    alternatives: ['量る', '測る', '計る', '図る', '諮る', '謀る'],
+    senses: [
+      ['図る', /(?:効率化|合理化|活性化|健全化|安定化|円滑化|多様化|高度化|充実|拡充|再生|両立|解決|改善|回復|強化|振興|向上|親睦|連携|軽減|削減|脱出|起死回生)を$/u],
+      ['量る', /(?:重量|重さ|質量|分量|容積)を$/u],
+    ],
+  },
+  {
+    alternatives: ['変わる', '替わる', '換わる', '代わる'],
+    senses: [['変わる', /(?:色合い|色|形状|顔つき|顔付き|表情|様子|態度|口調|心境|考え方|印象|雰囲気|風向き|天候|景色|様相|価値観|性質|方針|意味)が$/u]],
+  },
+  {
+    alternatives: ['解く', '溶く', '説く'],
+    senses: [
+      ['溶く', /(?:卵|玉子|卵黄|卵白|みそ|味噌|絵の具|絵具|片栗粉|小麦粉|粉末)を$/u],
+      ['解く', /(?:問題|難問|謎|暗号|方程式|数式|誤解|緊張|結び目|封印|警戒|制限)を$/u],
+      ['説く', /(?:重要性|必要性|教え|心得|利点|意義|道理)を$/u],
+    ],
+  },
+  {
+    alternatives: ['冷ます', '覚ます'],
+    senses: [
+      ['覚ます', /(?:眠気|眠け|ねむけ|目|酔い|催眠)を$/u],
+      ['冷ます', /(?:粗熱|あら熱|熱湯|お湯|スープ|ご飯|御飯|ごはん|パン|料理|生地|煮物|鍋|牛乳|ミルク|珈琲|コーヒー|茶|焼き菓子|クッキー|ケーキ)を$/u],
+    ],
+  },
+  {
+    alternatives: ['乾く', '渇く'],
+    senses: [
+      ['渇く', /(?:喉|のど|ノド)が$/u],
+      ['乾く', /(?:洗濯物|洗濯もの|洗い物|洗い髪|塗料|塗装|塗膜|ペンキ|インク|絵の具|絵具|接着剤|粘土|布|シャツ|タオル|靴|髪|皮膚|肌|路面|地面|土|空気|目)が$/u],
+    ],
+  },
+  {
+    alternatives: ['習う', '倣う'],
+    senses: [
+      ['習う', /(?:語|語学|会話|書道|習字|茶道|華道|剣道|柔道|算数|数学|英会話|漢字|文法|料理|裁縫|舞踊|踊り|バレエ|ダンス|水泳|楽器|ピアノ|ギター|演奏|弾き方|使い方|読み方|書き方)を$/u],
+      ['倣う', /(?:前例|先例|慣習|慣行|方式|手本|伝統|風習)に$/u],
+    ],
+  },
+  {
+    alternatives: ['絞る', '搾る'],
+    senses: [
+      ['搾る', /(?:乳|母乳|牛乳|生乳|原乳)を$/u],
+      ['絞る', /(?:雑巾|ぞうきん|タオル|手ぬぐい|候補|条件|人数|範囲|焦点|対象|知恵|声|音量)を$/u],
+    ],
+  },
+  {
+    alternatives: ['写す', '移す', '映す'],
+    senses: [
+      ['写す', /(?:板書|写経|手本|文面)を$/u],
+      ['映す', /(?:鏡|スクリーン|水面)に$/u],
+      ['移す', /(?:拠点|居住地|本社|住居|本拠地|住民票|視線|責任|実行)を$/u],
+    ],
+  },
+  {
+    alternatives: ['履く', '吐く'],
+    senses: [
+      ['履く', /(?:靴|くつ|靴下|くつ下|ソックス|足袋|ブーツ|スリッパ|下駄|草履|サンダル|長靴|シューズ)を$/u],
+      ['吐く', /(?:息|ため息|溜息|吐息|呼気|血|血液|弱音|暴言|本音|毒|嘘|食べ物|胃液)を$/u],
+    ],
+  },
 ];
 
 const SENSES_BY_LEMMA = new Map(FAMILIES.flatMap(({ alternatives, senses }) =>
   alternatives.map(lemma => [lemma, senses] as const)
 ));
 
-// 述語と格助詞の間の副詞は辞書に列挙せず、形態素で判断する。
-function argumentBefore(tokens: readonly Token[], index: number, text: string): string | undefined {
+interface Argument {
+  first: number;
+  phrase: string;
+  marker: string;
+}
+
+// 格の直後の副詞・形容詞連用形・副詞化の「に」は修飾として読み飛ばす。
+// 候補になる述語ごとに見直す距離は一定にし、改行・句読点や別の述語を越えない。
+function argumentBefore(tokens: readonly Token[], index: number, text: string): Argument | undefined {
   const end = tokens[index].start;
-  let cursor = index - 1;
-  while (cursor >= 0 && index - cursor <= 3 && tokens[cursor].pos === '副詞') cursor--;
+  const cursor = previousCase(tokens, index);
   const marker = tokens[cursor];
-  if (marker?.pos !== '助詞' || !/^[をにが]$/u.test(marker.surface)) return;
+  if (marker?.pos !== '助詞' || !/^(?:を|に|が|は|で|として)$/u.test(marker.surface)) return;
   const head = tokens[cursor - 1];
   if (head?.pos !== '名詞' || head.posDetail1 === '固有名詞' || end - head.start > 32) return;
   let start = cursor - 1;
-  while (start > 0 && cursor - start < 4 && tokens[start - 1].pos === '名詞' &&
+  while (start > 0 && cursor - start < 4 && /^(?:名詞|接頭詞)$/u.test(tokens[start - 1].pos) &&
     tokens[start - 1].end === tokens[start].start && end - tokens[start - 1].start <= 32) start--;
   const phrase = tokens.slice(start, index).map(token => token.surface).join('');
-  if (phrase !== text.slice(tokens[start].start, end)) return;
-  return text.slice(tokens[start].start, marker.end);
+  if (phrase !== text.slice(tokens[start].start, end) || /[\r\n]/u.test(phrase)) return;
+  return { first: start, phrase: text.slice(tokens[start].start, marker.end), marker: marker.surface };
+}
+
+// 「塩を水で溶く」のように、目的語だけでなく手段や移動先も必要な場合。
+// 名詞単体では意味の広い語を、格がそろった場合に限って候補にする。
+function coupledSense(base: string, near: Argument, far: Argument | undefined): string | undefined {
+  const object = far?.phrase ?? '';
+  if (base === '移す' && /(?:字|語句|文|記号|式|番号|板書|図形|模様|柄|地図|図面|印刷物|数値|数字|書体)を$/u.test(object) &&
+      /(?:帳|ノート|紙|用紙|便箋|黒板|ボード|葉書|はがき|画用紙|キャンバス)に$/u.test(near.phrase)) return '写す';
+  if (base === '移す' && /(?:写真|動画|映像|景色|画像|姿|光景)を$/u.test(object) &&
+      /(?:画面|モニター|テレビ|スクリーン)に$/u.test(near.phrase)) return '映す';
+  if (base === '帰る' && /(?:本|書籍|書類|資料|品|財布|荷物|鍵|現金|金|代金|会費|保証金|小銭|カード|自転車|かばん|鞄)[がは]$/u.test(object) &&
+      /(?:手元|持ち主|所有者|貸主|本人)に$/u.test(near.phrase)) return '返る';
+  if (base === '撮る' && /(?:水|液|粉|油|土|泥|砂|岩|血|細胞|組織|毛髪|唾液|菌|花粉|試料)を$/u.test(object) &&
+      /(?:(?:試料|標本|検体|サンプル)として|(?:分析|検査|研究|測定|実験|調査)用に)$/u.test(near.phrase)) return '採る';
+  return;
+}
+
+function contextualSense(base: string, near: Argument, following: string): string | undefined {
+  // 「友人に合う服」「先生に合った教材」は適合の意味。出会いの明確な文脈だけを扱う。
+  if (base === '合う' && /(?:友人|友達|友だち|知人|恩師|先生|親友|同僚|同級生|旧友|先輩|後輩|親戚|祖母|祖父|両親)に$/u.test(near.phrase) &&
+      /^(?:た(?:時(?!期|間|代|刻)|とき|日(?!程)|翌日|頃|ころ|ので|ところ|ことがあ|ばかり)|て(?:話|挨拶)|たい)/u.test(following)) return '会う';
+  if (base === '会う' && /^せ/u.test(following) &&
+      /(?:(?:時報|拍子|合図|歩調|テンポ|リズム|音楽|基準|寸法|規格)に|(?:端|縁|目盛り|針|高さ|歩調|声|呼吸|焦点|寸法|長さ)を)$/u.test(near.phrase)) return '合う';
+  if (base === '効く' && /(?:話|歌|曲|民謡|演奏|音|声|放送|ラジオ|音楽|説明|講演|意見|感想|知らせ|ニュース|返事|証言)を$/u.test(near.phrase)) return '聞く';
+  if (base === '聞く' && /(?:痛|痛み|風邪|かぜ|頭痛|炎症|病気|便秘|不眠|咳|せき|症状|花粉症|肩こり|冷え性|発熱|アレルギー)に$/u.test(near.phrase)) return '効く';
+  return;
+}
+
+// 否定と組み合わせた「～ずに済む」は名詞の格ではない。近くに居住の文脈があれば保留。
+function nonNominalSense(token: Token, text: string) {
+  const before = text.slice(Math.max(0, token.start - 32), token.start).split(/[。！？、\n「」]/u).pop() ?? '';
+  if (token.baseForm === '住む' && /(?:ずに|なくて|ないで)$/u.test(before) &&
+      !/(?:家|賃|宅|寮|町|市|村|部屋|物件|マンション|アパート|引っ越|暮ら|地元)/u.test(before)) {
+    return { preferred: '済' + token.surface.slice(1), argument: before.slice(-6) };
+  }
+  if (token.baseForm === '履く' && /(?:吐き気|気分が悪|気持ちが悪|酔った|乗り物酔い|船酔い|高熱|胃腸炎|腹痛)/u.test(before) &&
+      !/(?:靴|足|履物|サンダル|ズボン|服|ソックス|を)/u.test(before)) {
+    return { preferred: '吐' + token.surface.slice(1), argument: before.slice(-8) };
+  }
+  return;
 }
 
 /** 同じ活用の語に限り、辞書形の共通の送り仮名を除いた部分だけを差し替える。 */
 export function* verbArgumentHomophones(tokens: readonly Token[], text: string) {
   for (let i = 2; i < tokens.length; i++) {
     const token = tokens[i];
+    const next = tokens[i + 1];
+    // 連用形が同音の名詞に変換された場合。後続動詞と目的語をともに要求する。
+    if (token.pos === '名詞' && token.reading === 'カキ' && token.surface !== '書き' &&
+        token.posDetail1 !== '固有名詞' && next?.pos === '動詞' &&
+        next.start === token.end && /^(?:始める|終える|続ける|直す|込む|出す|上げる)$/u.test(next.baseForm) &&
+        text.slice(token.start, next.end) === token.surface + next.surface) {
+      const object = argumentBefore(tokens, i, text);
+      if (object && /(?:文章|作文|手紙|原稿|文字|漢字|題字|小説|論文|日記|記事|詩|短歌|答案|氏名|書類|報告書|台詞|楽譜)を$/u.test(object.phrase)) {
+        yield { token, preferred: '書き', argument: object.phrase };
+      }
+    }
     if (token.pos !== '動詞' || token.posDetail1 === '非自立') continue;
     const senses = SENSES_BY_LEMMA.get(token.baseForm);
-    if (!senses || text.slice(token.start, token.end) !== token.surface) continue;
+    if ((!senses && !['帰る', '住む'].includes(token.baseForm)) || text.slice(token.start, token.end) !== token.surface) continue;
     // 「取り寄せる」など、直後の別動詞と結び付く複合動詞は対象外。
-    const next = tokens[i + 1];
     if (next?.pos === '動詞' && next.start === token.end && next.posDetail1 === '自立') continue;
-    const argument = argumentBefore(tokens, i, text);
-    if (!argument) continue;
-    const candidates = senses.filter(([, required]) => required.test(argument));
-    if (candidates.length !== 1 || candidates[0][0] === token.baseForm) continue;
+    if (token.baseForm === '住む' || token.baseForm === '履く') {
+      const special = nonNominalSense(token, text);
+      if (special) {
+        yield { token, ...special };
+        continue;
+      }
+    }
+    const near = argumentBefore(tokens, i, text);
+    if (!near) continue;
+    const far = near.marker === 'を' ? undefined : argumentBefore(tokens, near.first, text);
+    const coupled = coupledSense(token.baseForm, near, far);
+    const governing = far?.marker === 'を' && near.marker === 'で' ? far : near;
+    const argument = coupled && far ? far.phrase + near.phrase : governing.phrase;
+    const candidates = senses?.filter(([, required]) => required.test(governing.phrase)) ?? [];
+    const target = coupled ?? contextualSense(token.baseForm, governing, text.slice(token.end, token.end + 8)) ??
+      (candidates.length === 1 ? candidates[0][0] : undefined);
+    // 計器で測る重さには「測る」も使われる。
+    if (!target || target === token.baseForm || (target === '量る' && token.baseForm === '測る')) continue;
     const originalStem = token.baseForm.replace(/[ぁ-ゖ]+$/u, '');
-    const targetStem = candidates[0][0].replace(/[ぁ-ゖ]+$/u, '');
-    if (!token.surface.startsWith(originalStem) || !candidates[0][0].endsWith(token.baseForm.slice(originalStem.length))) continue;
+    const targetStem = target.replace(/[ぁ-ゖ]+$/u, '');
+    if (!token.surface.startsWith(originalStem) || !target.endsWith(token.baseForm.slice(originalStem.length))) continue;
     yield { token, preferred: targetStem + token.surface.slice(originalStem.length), argument };
   }
 }

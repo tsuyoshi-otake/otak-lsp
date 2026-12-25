@@ -33,11 +33,14 @@ const INTRANSITIVE_VERBS = new Set([
 ]);
 
 // 移動の経路・起点を表す「を」は目的語を取らない動詞でも使える。
-// 複合語は直前の語（「川沿い」の「沿い」など）で判定する。
-const LAND_ROUTES = /(?:道|通り|路|公園|広場|街|町|中|沿い|周り|辺り|周辺|前|横|廊下|階段|橋|線|区間|周|山|森|浜|庭|庭園|敷地|構内|境内|館内|校内|河川敷|野原|草原|砂漠|コース|ルート|トラック|マラソン|距離|キロ|メートル|歩|ここ|そこ|あそこ)$/u;
+// 「路地裏」のように複数の形態素に分かれる経路名は、連続する名詞句の末尾で判定する。
+const PATH_NAMES = /(?:路地裏?|小径|小みち|石畳|路肩|坂|並木道|高架下|アーケード|遊歩道|歩道橋|山すそ|山裾|土手|堤防|トンネル|横断歩道|参道|遊歩廊)$/u;
+const PATH_VERBS = new Set(['行く', '帰る', '通う', '歩く', '走る']);
+const LAND_ROUTES = /(?:道|通り|路|公園|広場|街|町|中|沿い|周り|辺り|周辺|前|横|廊下|階段|橋|線|区間|周|山|森|浜|庭|庭園|敷地|[市区町村県都府道域園場構境館校]内|市街地|住宅街|郊外|河川敷|野原|草原|砂漠|コース|ルート|トラック|マラソン|距離|キロ|メートル|歩|ここ|そこ|あそこ)$/u;
 const MOTION_ROUTES = new Map<string, RegExp>([
   ['立つ', /(?:席|座|場所|場)$/],
   ['行く', /(?:道|通り|街道|路|コース|ルート)$/],
+  ['通う', /(?:道|通り|街道|路|橋|区間|沿い|ルート)$/],
   ['帰る', /(?:道|通り|街道|路|ルート)$/],
   ['歩く', LAND_ROUTES],
   ['走る', LAND_ROUTES],
@@ -141,7 +144,7 @@ export class GrammarChecker {
         });
       }
       for (const rule of this.rules) {
-        if (particle?.code === 'verb-particle-mismatch' && rule.name === particle.code) {
+        if (particle?.code === rule.name) {
           continue;
         }
         const error = rule.check(current, next, context);
@@ -178,9 +181,16 @@ class DoubleParticleRule implements GrammarRule {
     this.checker = checker;
   }
 
-  check(current: Token, next: Token): GrammarError | null {
+  check(current: Token, next: Token, { previous, tokens, index }: TokenPairContext): GrammarError | null {
     // 両方が助詞で、同じ表層形の場合
     if (current.isParticle() && next.isParticle() && current.surface === next.surface) {
+      // 仮名の名詞が「お／とう／と」のように分割されると、語尾が副詞化の助詞になる。
+      // 名詞接続の接頭詞から連続するときだけ、直後の格助詞と区別する。
+      const prefix = tokens[index - 2];
+      if (current.posDetail1 === '副詞化' && next.posDetail1 === '格助詞' &&
+          previous?.posDetail1 === '助詞類接続' && prefix?.pos === '接頭詞' &&
+          prefix.posDetail1 === '名詞接続' && prefix.end === previous.start &&
+          previous.end === current.start && current.end === next.start) return null;
       const range = createTokenRange(this.checker, current, next);
       return new GrammarError({
         type: 'double-particle',
@@ -363,6 +373,9 @@ class VerbParticleMismatchRule implements GrammarRule {
 
     // 「を」+ 動詞のパターンをチェック
     if (current.surface === 'を' && next.isVerb()) {
+      // 「いつと聞く」などが「い（いる）／つ（文語の助動詞）／と」に分割されることがある。
+      if (next.surface === 'い' && next.baseForm === 'いる' && following?.surface === 'つ' &&
+          following.pos === '助動詞' && next.end === following.start) return null;
       // 「行った」「行って」は「行う」と同形になる。移動先を表す名詞が直前にある場合に補う。
       if (hasDestination && next.surface === '行っ' && next.end === following?.start &&
           (following.surface === 'た' || following.surface === 'て')) {
@@ -373,6 +386,7 @@ class VerbParticleMismatchRule implements GrammarRule {
       if (previous && MOTION_ROUTES.get(verb)?.test(previous.surface)) {
         return null;
       }
+      if (PATH_VERBS.has(verb) && PATH_NAMES.test(this.getNominalBeforeParticle(context))) return null;
       if (INTRANSITIVE_VERBS.has(verb)) {
         const range = createTokenRange(this.checker, current, current.end === next.start ? next : current);
         return new GrammarError({

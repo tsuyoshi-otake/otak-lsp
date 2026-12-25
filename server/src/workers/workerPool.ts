@@ -71,6 +71,10 @@ export interface WorkerPoolOptions {
   requestTimeoutMs?: number;
 }
 
+function isValidTimeout(timeoutMs: number): boolean {
+  return Number.isFinite(timeoutMs) && timeoutMs > 0 && timeoutMs <= 2_147_483_647;
+}
+
 /**
  * 汎用 worker_threads プール。
  */
@@ -99,7 +103,7 @@ export class WorkerPool<TMessage = unknown, TResult = unknown> {
     this.desiredSize = options.size;
     this.workerData = options.workerData;
     this.requestTimeoutMs = options.requestTimeoutMs ?? 30_000;
-    if (!Number.isFinite(this.requestTimeoutMs) || this.requestTimeoutMs <= 0 || this.requestTimeoutMs > 2_147_483_647) {
+    if (!isValidTimeout(this.requestTimeoutMs)) {
       throw new Error('WorkerPool requestTimeoutMs must be within the supported timer range');
     }
   }
@@ -139,11 +143,16 @@ export class WorkerPool<TMessage = unknown, TResult = unknown> {
    * - なければ FIFO キューに積み、worker が空いたら処理する
    * - pool が closed なら即 reject
    * - 全 worker が死んでいたら即 reject
+   * - 起動・キュー待ちを含む今回の期限を指定できる。省略時はプールの既定値を使う。
    */
-  submit(message: TMessage): Promise<TResult> {
+  submit(message: TMessage, timeoutMs = this.requestTimeoutMs): Promise<TResult> {
     if (this.closed) {
       return Promise.reject(new Error('WorkerPool is closed'));
     }
+    if (!isValidTimeout(timeoutMs)) {
+      return Promise.reject(new Error('WorkerPool requestTimeoutMs must be within the supported timer range'));
+    }
+    const deadline = Date.now() + timeoutMs;
 
     try {
       this.ensureInitialized();
@@ -158,16 +167,24 @@ export class WorkerPool<TMessage = unknown, TResult = unknown> {
         return;
       }
 
+      const onTimeout = () => {
+        // 一つでも応答しない場合はpool全体を停止し、全呼出し元に失敗を返す。
+        const error = new Error(`WorkerPool request timed out after ${timeoutMs} ms`);
+        void this.close(error).catch(() => undefined);
+        return error;
+      };
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        reject(onTimeout());
+        return;
+      }
       const id = this.nextRequestId++;
       const request: InternalRequest<TMessage, TResult> = {
         id,
         message,
         resolve,
         reject,
-        timeout: setTimeout(() => {
-          // 一つでも応答しない場合はpool全体を停止し、全呼出し元に失敗を返す。
-          void this.close(new Error(`WorkerPool request timed out after ${this.requestTimeoutMs} ms`)).catch(() => undefined);
-        }, this.requestTimeoutMs),
+        timeout: setTimeout(onTimeout, remaining),
       };
       this.queue.push(request);
       this.tryAssignNext();

@@ -159,46 +159,13 @@ export class KatakanaChouonRule implements AdvancedGrammarRule {
   detectVariants(text: string): Array<{ variant: string; standard: string; index: number }> {
     const results: Array<{ variant: string; standard: string; index: number }> = [];
 
-    for (const [variant, standard] of CHOUON_VARIANTS) {
-      // 除外リストのチェック
-      if (EXCEPTIONS.has(variant)) {
-        continue;
-      }
-
-      let index = text.indexOf(variant);
-      while (index !== -1) {
-        // 標準形が既に使用されていないかチェック（重複検出を防ぐ）
-        const nextChar = text[index + variant.length] ?? '';
-
-        // 長音符が続いている場合は既に正しい可能性があるのでスキップ
-        if (nextChar === 'ー' && standard.endsWith('ー')) {
-          index = text.indexOf(variant, index + 1);
-          continue;
-        }
-
-        results.push({ variant, standard, index });
-        index = text.indexOf(variant, index + 1);
-      }
+    // 語の一部だけを直すと、未知の派生語や製品名の途中に長音を挿入してしまう。
+    // 連続する表記全体を一度ずつ照合すれば、包含関係の探索や重複除去も要らない。
+    for (const match of text.matchAll(/Ｅ?[ァ-ヺー]+/gu)) {
+      const standard = this.getStandardForm(match[0]);
+      if (standard) results.push({ variant: match[0], standard, index: match.index });
     }
-
-    // インデックス順にソート
-    results.sort((a, b) => a.index - b.index);
-
-    // 重複を除去
-    const filtered: Array<{ variant: string; standard: string; index: number }> = [];
-    for (const item of results) {
-      const overlapping = filtered.find(
-        f => item.index >= f.index && item.index < f.index + f.variant.length
-      );
-      if (!overlapping) {
-        filtered.push(item);
-      } else if (item.variant.length > overlapping.variant.length) {
-        const idx = filtered.indexOf(overlapping);
-        filtered[idx] = item;
-      }
-    }
-
-    return filtered;
+    return results;
   }
 
   /**

@@ -14,7 +14,7 @@ import {
   NounChain
 } from '../../../../shared/src/advancedTypes';
 import { isBlank } from '../../utils/stringUtils';
-import { isNotEmpty } from '../../utils/arrayUtils';
+import { isNamedCompound, isQuantity } from './nounChainCompounds';
 
 // 算用数字と漢数字を含む日付、法令番号、発出文書の定型を扱う。
 const ERA = '(?:明治|大正|昭和|平成|令和)';
@@ -24,7 +24,8 @@ const MONTH = `${YEAR}${NUMBER}{1,3}月`;
 const DATE = `${MONTH}${NUMBER}{1,3}日`;
 const TIME = '(?:午前|午後)?[0-9０-９]{1,2}時[0-9０-９]{1,2}分(?:[0-9０-９]{1,2}秒)?';
 const DATED_EXPRESSION = new RegExp(
-  `^(?:${DATE}${TIME}|${TIME}|${MONTH}(?:${NUMBER}{1,3}日)?` +
+  `^(?:${DATE}${TIME}|${TIME}|(?:${YEAR}度?|${MONTH})分[\\p{Script=Han}\\p{Script=Katakana}]{1,8}(?:料|費|金|額|税)|` +
+  `(?:${YEAR}度?(?:末|初|中)?|${MONTH}|${DATE}|${NUMBER}{1,3}月${NUMBER}{1,3}日)` +
   `(?:以(?:前|後|降)|前後|現在|分|号|付け?|発行|刊行)?)$`, 'u'
 );
 const NUMBERED_REFERENCE = new RegExp(`^第${NUMBER}+(?:号|条|項|款|編|章|節|目)$`, 'u');
@@ -40,7 +41,6 @@ const NUMBERED_NOTICE = new RegExp(
 const ZONING_CATEGORY = new RegExp(
   `^第${NUMBER}+種(?:[低中高]+層)?(?:住居|住宅|商業|工業)(?:専用)?地域$`, 'u'
 );
-const UNIT_PRICE = /^[一二三四五六七八九十0-9０-９]+(?:人|個|件|台|本)(?:当たり|あたり)[一二三四五六七八九十百千万億0-9０-９]+円$/u;
 
 // 参照先の名称や発出番号の途中に助詞を挿入すると、原典と照合できなくなる。
 function isFormalReference(document: string, start: number, end: number): boolean {
@@ -48,8 +48,7 @@ function isFormalReference(document: string, start: number, end: number): boolea
   // 「第」は接頭詞に分割されるため、判定時だけ名詞列の直前を含める。
   const numberedText = start > 0 && document[start - 1] === '第' ? `第${text}` : text;
   if (NUMBERED_REFERENCE.test(numberedText) || ZONING_CATEGORY.test(numberedText) || DATED_NOTICE.test(text)) return true;
-  // 「〜に関する…について」と引用した通知名や、公的手続の名称を保持する。
-  if (/^(?:オンライン)?(?:資格確認|本人確認|電子申請|情報提供)等?システム$/u.test(text)) return true;
+  // 「〜に関する…について」と引用した通知名を保持する。
   const opening = /([「『])([^「」『』。\r\n]*)$/u.exec(document.slice(Math.max(0, start - 160), start));
   const closing = /^([^「」『』。\r\n]*)([」』])/u.exec(document.slice(end, end + 160));
   if (opening && closing && closing[2] === (opening[1] === '「' ? '」' : '』')) {
@@ -70,9 +69,9 @@ function isFormalReference(document: string, start: number, end: number): boolea
 }
 
 /**
- * 名詞連続パターン（読みにくい例）
+ * 具体的な分割案は、形態素列が検出条件を満たした場合に限り使用する。
  */
-const NOUN_CHAIN_PATTERNS: Map<string, string> = new Map([
+const NOUN_CHAIN_SUGGESTIONS: Map<string, string> = new Map([
   ['東京都渋谷区松濤一丁目住所', '「東京都渋谷区松濤一丁目の住所」のように助詞を挿入'],
   ['品質管理体制強化計画書', '「品質管理体制の強化計画書」のように分割'],
   ['情報システム管理者連絡先', '「情報システム管理者の連絡先」のように分割'],
@@ -234,83 +233,48 @@ export class NounChainRule implements AdvancedGrammarRule {
   detectNounChains(text: string, tokens: Token[], threshold: number): NounChain[] {
     const results: NounChain[] = [];
 
-    // パターンマッチング（既知の問題パターン）
-    for (const [pattern, suggestion] of NOUN_CHAIN_PATTERNS) {
-      let index = text.indexOf(pattern);
-      while (index !== -1) {
-        results.push({
-          nouns: [],
-          chainLength: pattern.length,
-          range: {
-            start: { line: 0, character: index },
-            end: { line: 0, character: index + pattern.length }
-          },
-          suggestion
-        });
-        index = text.indexOf(pattern, index + 1);
+    let consecutiveNouns: Token[] = [];
+    const flush = () => {
+      if (consecutiveNouns.length === 0) return;
+      const nouns = consecutiveNouns;
+      consecutiveNouns = [];
+      if (nouns.length < threshold) return;
+      const start = nouns[0].start;
+      const end = nouns[nouns.length - 1].end;
+      results.push({
+        nouns,
+        chainLength: nouns.length,
+        range: {
+          start: { line: 0, character: start },
+          end: { line: 0, character: end }
+        },
+        suggestion: NOUN_CHAIN_SUGGESTIONS.get(text.slice(start, end))
+          ?? '名詞の間に助詞を挿入して読みやすくしてください'
+      });
+    };
+
+    for (const token of tokens) {
+      if (!token.isNoun() || this.isSymbolLikeNounToken(token)) {
+        flush();
+        continue;
+      }
+      // 除外区間や空白をまたいで別の名詞列を連結しない。
+      if (consecutiveNouns.length && consecutiveNouns[consecutiveNouns.length - 1].end !== token.start) flush();
+      if (!/[・･、，]/u.test(token.surface)) {
+        consecutiveNouns.push(token);
+        continue;
+      }
+
+      // 未知の片仮名語では、中黒も同じ形態素に含まれ得る。左右を個別に診断する。
+      let offset = 0;
+      for (const part of token.surface.split(/[・･、，]/u)) {
+        if (offset > 0) flush();
+        const start = token.start + offset;
+        if (part) consecutiveNouns.push(new Token({ ...token, surface: part, start, end: start + part.length }));
+        offset += part.length + 1;
       }
     }
-
-    // トークンベースの名詞連続検出
-    if (isNotEmpty(tokens)) {
-      let consecutiveNouns: Token[] = [];
-
-      for (let i = 0; i < tokens.length; i++) {
-        const token = tokens[i];
-
-        if (token.isNoun() && !this.isSymbolLikeNounToken(token)) {
-          consecutiveNouns.push(token);
-        } else {
-          // 名詞連続が終了
-          if (consecutiveNouns.length >= threshold) {
-            const firstNoun = consecutiveNouns[0];
-            const lastNoun = consecutiveNouns[consecutiveNouns.length - 1];
-
-            // 既にパターンマッチで検出済みでないか確認
-            const alreadyDetected = results.some(r =>
-              r.range.start.character <= firstNoun.start &&
-              r.range.end.character >= lastNoun.end
-            );
-
-            if (!alreadyDetected) {
-              results.push({
-                nouns: [...consecutiveNouns],
-                chainLength: consecutiveNouns.length,
-                range: {
-                  start: { line: 0, character: firstNoun.start },
-                  end: { line: 0, character: lastNoun.end }
-                },
-                suggestion: '名詞の間に助詞を挿入して読みやすくしてください'
-              });
-            }
-          }
-          consecutiveNouns = [];
-        }
-      }
-
-      // 最後の連続をチェック
-      if (consecutiveNouns.length >= threshold) {
-        const firstNoun = consecutiveNouns[0];
-        const lastNoun = consecutiveNouns[consecutiveNouns.length - 1];
-
-        const alreadyDetected = results.some(r =>
-          r.range.start.character <= firstNoun.start &&
-          r.range.end.character >= lastNoun.end
-        );
-
-        if (!alreadyDetected) {
-          results.push({
-            nouns: [...consecutiveNouns],
-            chainLength: consecutiveNouns.length,
-            range: {
-              start: { line: 0, character: firstNoun.start },
-              end: { line: 0, character: lastNoun.end }
-            },
-            suggestion: '名詞の間に助詞を挿入して読みやすくしてください'
-          });
-        }
-      }
-    }
+    flush();
 
     return results;
   }
@@ -331,7 +295,7 @@ export class NounChainRule implements AdvancedGrammarRule {
       const endOffset = error.range.end.character;
       const chain = context.documentText.slice(startOffset, endOffset);
       const date = context.documentText[startOffset - 1] === 'の' ? chain.replace(/^(?:うち|内)/u, '') : chain;
-      if (DATED_EXPRESSION.test(date) || UNIT_PRICE.test(chain) ||
+      if (DATED_EXPRESSION.test(date) || isQuantity(chain) || isNamedCompound(error.nouns, chain) ||
           isFormalReference(context.documentText, startOffset, endOffset)) {
         continue;
       }

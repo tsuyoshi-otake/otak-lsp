@@ -1,3 +1,5 @@
+import { TERM_NOTATION_DICTIONARIES } from './termNotationDictionary';
+
 // 一般語や識別子との衝突を避けるため、大小文字を保ち、短い名称には分野の手掛かりを要求する。
 const terms = [
   'TypeScript', 'JavaScript', 'Python', 'Ruby', 'Rust', 'Kotlin', 'Vue.js', 'React',
@@ -10,7 +12,18 @@ const terms = [
   'WebAssembly', 'Clojure', 'Erlang', 'Haskell', 'OCaml', 'Zig', 'gRPC', 'matplotlib',
   'JupyterLab', 'Kafka', 'DuckDB', 'LaTeX', 'OpenTelemetry', 'Inkscape', 'OpenCV',
   'PyTorch', 'TensorFlow', 'Jupyter', 'Polars', 'OpenLayers', 'RabbitMQ', 'OpenSSL',
-  'ClickHouse', 'InfluxDB', 'Cassandra', 'Apache', 'Zigbee', 'OpenJDK', 'OpenGL'
+  'ClickHouse', 'InfluxDB', 'Cassandra', 'Apache', 'Zigbee', 'OpenJDK', 'OpenGL',
+  'ESLint', 'Prettier', 'Bitbucket', 'GitKraken', 'JetBrains', 'PyCharm', 'WebStorm',
+  'IntelliJ', 'Xcode', 'TextMate', 'Homebrew', 'PowerShell', 'WordPress', 'Drupal',
+  'macOS', 'iOS', 'iPadOS', 'watchOS', 'tvOS', 'FreeBSD', 'OpenBSD', 'NetBSD',
+  'MySQL', 'DynamoDB', 'CockroachDB', 'Next.js', 'Nuxt.js', 'Express.js', 'Three.js',
+  'SvelteKit', 'OpenStack', 'OpenShift', 'OpenSSH', 'OpenVPN', 'WebRTC', 'WebSocket',
+  'WebGL', 'WebGPU', 'WebAuthn', 'OpenID', 'OAuth', 'OAuth2', 'Wi-Fi', 'Bluetooth',
+  'Chromium', 'Firefox', 'Thunderbird', 'Cloudflare', 'CloudFront', 'CloudWatch',
+  'SharePoint', 'PowerPoint', 'OneDrive', 'OneNote', 'YouTube', 'LinkedIn', 'TikTok',
+  'JavaFX', 'WebDriver', 'Selenium', 'Puppeteer', 'Jest', 'Vitest',
+  'PyPI', 'CPython', 'SciPy', 'Fastify', 'DataFrame', 'JupyterHub', 'Miniconda',
+  'OpenType', 'TrueType', 'WebP', 'WebM', 'Markdown', 'CommonMark', 'AsciiDoc'
 ];
 const domainHints = new Map([
   ['Rust', /メモリ|実装|言語|コード|開発|コンパイラ|ビルド|移植|プログラム|パッケージ/],
@@ -26,12 +39,42 @@ const domainHints = new Map([
   ['LaTeX', /組版|数式|論文|原稿|コンパイ|文書|パッケージ/],
   ['Cassandra', /データ|DB|クラスタ|ノード/],
   ['Apache', /サーバ|HTTP|設定|モジュール/],
+  ['Jest', /テスト|実行|検証|モック/],
+  ['DataFrame', /データ|列|結合|集計|pandas|Python/],
 ]);
 
 const knownTerms = new Set(terms);
-// 大文字と小文字が混ざる製品名だけを対象にし、一般語の大文字化を避ける。
-const canonicalCase = new Map(terms.filter(word => /[a-z].*[A-Z]|[A-Z]{2}.*[a-z]/.test(word))
-  .map(word => [word.toLowerCase(), word]));
+// 固有名詞の分かち書きや区切りの脱落を、一般語の連結と区別して調べる。
+const compoundNames = [
+  'Ruby on Rails', 'Spring Boot', 'Docker Compose', 'Docker Desktop', 'Docker Hub',
+  'IntelliJ IDEA', 'Android Studio', 'Visual Studio Code', 'VS Code', 'Visual Studio',
+  'GitHub Actions', 'GitHub Copilot', 'GitHub Pages', 'GitLab Runner', 'Azure DevOps',
+  'SQL Server', 'Red Hat', 'Google Cloud', 'Google Chrome', 'Google Drive', 'Google Play',
+  'Microsoft Teams', 'Microsoft Edge', 'Microsoft Store', 'Windows Server', 'Power BI',
+  'Apache Kafka', 'Apache Spark', 'Apache Tomcat', 'Open Source Initiative',
+  'Amazon Web Services', 'Amazon Linux', 'Tailwind CSS', 'React Native',
+];
+// ほかの技術分野で正式な名称は、酷似した語があっても誤記としない。
+// 受理するだけで、無効な辞書から修正候補を追加することはしない。
+const acceptedNames = new Set([
+  ...Object.values(TERM_NOTATION_DICTIONARIES).flat().map(([, name]) => name),
+  ...compoundNames,
+].flatMap(name => name.split(' ')));
+const normalizedNames = new Map([...terms, ...compoundNames]
+  .filter(term => /[a-z].*[A-Z]|[A-Z]{2}.*[a-z]|[ .-]/.test(term))
+  .map(term => [term.replace(/[ .-]/g, '').toLowerCase(), term]));
+const titleCaseNames = new Map(terms.filter(term => /^[A-Z][a-z]{5,}$/.test(term))
+  .map(term => [term.toLowerCase(), term]));
+
+export function technicalName(words: string): string | undefined {
+  if (words.length > 40 || !/^[a-zA-Z0-9]+(?:[. -][a-zA-Z0-9]+)*$/.test(words)) return;
+  const key = words.replace(/[ .-]/g, '').toLowerCase();
+  const name = normalizedNames.get(key) ??
+    (/^[A-Z][a-z]+[A-Z][a-z]+$/.test(words) ? titleCaseNames.get(key) : undefined);
+  if (!name || name === words || (words.includes('-') && !name.includes('-')) ||
+      (words.includes('.') && !name.includes('.'))) return;
+  return name;
+}
 
 // 登録時に隣接転置、キーの二度打ち、長い語の一文字脱落を索引化する。
 const variants = new Map<string, string | null>();
@@ -75,9 +118,9 @@ function removeExtraLetter(word: string): string | undefined {
 }
 
 export function technicalSpelling(text: string, start: number, word: string): string | undefined {
-  if (knownTerms.has(word) || /[\w./@-]/.test(text[start - 1] ?? '') || /[\w/@-]/.test(text[start + word.length] ?? '')) return;
+  if (word.length > 40 || isKnownTechnicalTerm(word) || /[\w./@-]/.test(text[start - 1] ?? '') || /[\w/@-]/.test(text[start + word.length] ?? '')) return;
   const term = variants.has(word) ? variants.get(word) :
-    canonicalCase.get(word.toLowerCase()) ?? removeExtraLetter(word);
+    technicalName(word) ?? removeExtraLetter(word);
   if (!term) return;
   const hint = domainHints.get(term);
   if (hint) {
@@ -89,5 +132,5 @@ export function technicalSpelling(text: string, start: number, word: string): st
 }
 
 export function isKnownTechnicalTerm(word: string): boolean {
-  return knownTerms.has(word);
+  return knownTerms.has(word) || acceptedNames.has(word);
 }

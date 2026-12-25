@@ -147,6 +147,17 @@ const GODAN_POTENTIAL_ENDINGS = new Map([
   ['ぬ', 'ね'], ['ぶ', 'べ'], ['む', 'め'], ['る', 'れ']
 ]);
 
+// 権限の付与や手続上の許可を、能力を表す可能形に置き換えない。
+const AUTHORITY = /(?:国|都|道|府|県|市|区|町|村|地方公共団体|自治体|行政庁|所管庁|大臣|知事|長官|長|委員|委員会|審議会|議会|機関|法人|申請者|本人|代理人|請求者|利害関係人|事業者|構成員|職員|会員|当事者|監査役|理事|株主)(?:は|が|も)/u;
+const PROCEDURE = /(?:許可|承認|認定|指定|選任|委嘱|委任|委託|解任|任命|取消し|撤回|変更|延期|停止|制限|免除|減免|支給|交付|公布|公表|公告|告示|通知|確認|審査|検査|調査|閲覧|縦覧|複写|謄写|策定|決定|制定|改正|設置|提出|請求|申請|報告|届出|申出|出席|議決|行使|実施|処分|徴収|徴求|勧告|命令|指示|要求|開示|異議申立て)する$|(?:定める|命ずる|命じる|認める|取り消す|求める|申し立てる|申し出る|拒む|講ずる|課す|行う|受ける)$/u;
+
+function expressesPermission(text: string, verb: Token): boolean {
+  const clause = text.slice(Math.max(0, verb.start - 120), verb.end).split(/[。！？!?「」『』\r\n\t　 ]/u).pop() ?? '';
+  if (/(?:権|権限|権利)を行使する$/u.test(clause)) return true;
+  return PROCEDURE.test(clause) && (AUTHORITY.test(clause) ||
+    /(?:規定により|に基づき|の定めるところにより|必要があると認めるときは|許可を受けて|承認を得て)/u.test(clause));
+}
+
 /** 可能形の「る」の直前までを返す。 */
 function potentialStem(verb: Token): string | undefined {
   const surface = verb.surface;
@@ -245,6 +256,7 @@ export class RedundantExpressionRule implements AdvancedGrammarRule {
       wordyPotential.lastIndex = verb.end;
       const match = wordyPotential.exec(context.documentText);
       if (!match) continue;
+      if (match[1] === 'できる' && expressesPermission(context.documentText, verb)) continue;
 
       const stem = potentialStem(verb);
       if (stem === undefined) continue;

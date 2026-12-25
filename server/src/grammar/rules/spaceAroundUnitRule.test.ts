@@ -33,6 +33,10 @@ describe('SpaceAroundUnitRule', () => {
   });
 
   describe('Detection of space issues', () => {
+    it.each(['12,345.60km', '２，７００m', '1,234,567.8MB'])('桁区切りを含む数値全体を保つ %s', value => {
+      const issues = rule.findNumberUnitWithoutSpace('😀距離は' + value + 'です。');
+      expect(issues).toEqual([{ index: 5, match: value, suggestion: value.replace(/[A-Za-z]+$/, ' $&') }]);
+    });
     // **Property 52: Space excess/deficiency detection**
     // Test: Task 20.2
 

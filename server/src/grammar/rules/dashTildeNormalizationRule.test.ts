@@ -97,6 +97,12 @@ describe('DashTildeNormalizationRule', () => {
   });
 
   describe('Various range patterns', () => {
+    it.each(['8,200～12,300', '３，１００．２～５，９００', '45.2～87.3'])('桁区切りと小数部を保持する %s', value => {
+      const text = '😀' + value + '件';
+      expect(rule.findRangeExpressions(text)).toEqual([
+        { text: value, index: 2, symbol: '～', symbolIndex: text.indexOf('～') }
+      ]);
+    });
     it('should detect time range with hyphen', () => {
       const text = '10:00-12:00';
       const context = createContext(text);
