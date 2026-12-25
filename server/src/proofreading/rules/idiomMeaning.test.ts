@@ -17,6 +17,68 @@ function context(text: string, checkInBrackets = true) {
 const analyzer = new MeCabAnalyzer();
 
 describe('慣用句の場面と残った語から候補を選ぶ', () => {
+  it.each([
+    ['📕経営が悪化して窮谷に陥った。', '窮谷', '窮地'],
+    ['経営の悪化で苦渦に追い込まれた。', '苦渦', '苦境'],
+    ['ようやく交渉の突去口を探った。', '突去口', '突破口'],
+    ['夜明けまで改良の試行錯案を重ねた。', '試行錯案', '試行錯誤'],
+    ['引退で長い競技生活に終止札を打った。', '終止札', '終止符'],
+    ['突然の悲鳴に背粒が凍った。', '背粒', '背筋'],
+    ['地元の絶品料理に舌槌を打った。', '舌槌', '舌鼓'],
+  ])('同じ分野の名詞・格と動詞の組み合わせから修正する「%s」', async (text, bad, good) => {
+    const [first, ...rest] = checkIdiomUsage(context(text), await analyzer.analyze(text));
+    expect(rest).toEqual([]);
+    const start = text.indexOf(bad);
+    expect(first).toMatchObject({ suggestions: [good],
+      range: { start: { character: start }, end: { character: start + bad.length } } });
+    const result = text.replace(bad, good);
+    expect(checkIdiomUsage(context(result), await analyzer.analyze(result))).toEqual([]);
+  });
+
+  it.each([
+    ['表紙を見て指を疑ったが、続いて歓声が聞こえた。', '表紙を見て目を疑ったが、続いて歓声が聞こえた。'],
+    ['ラジオから流れた声に指を疑ったが、写真は後で見た。', 'ラジオから流れた声に耳を疑ったが、写真は後で見た。'],
+    ['映像の説明を聞いて鼻を疑いました。', '映像の説明を聞いて耳を疑いました。'],
+    ['ニュースの字幕を見て思わず眉を疑った。', 'ニュースの字幕を見て思わず目を疑った。'],
+    ['発表を聞いた後で表示を見直し、指を疑った。', '発表を聞いた後で表示を見直し、目を疑った。'],
+    ['母の発言を手紙で読んで顎を疑った。', '母の発言を手紙で読んで目を疑った。'],
+    ['口を疑うほどの映像だった。', '目を疑うほどの映像だった。'],
+    ['読み上げられた金額に眉を一瞬疑いました。', '読み上げられた金額に耳を一瞬疑いました。'],
+  ])('視覚と聴覚を、反応の対象と知覚動詞から区別する「%s」', async (bad, good) => {
+    const hits = checkIdiomUsage(context(bad), await analyzer.analyze(bad));
+    expect(hits).toHaveLength(1);
+    const [{ range, suggestions }] = hits;
+    expect(bad.slice(0, range.start.character) + suggestions?.[0] + bad.slice(range.end.character)).toBe(good);
+    expect(checkIdiomUsage(context(good), await analyzer.analyze(good))).toEqual([]);
+  });
+
+  it.each([
+    '彼の写真と声に驚いて指を疑った。',
+    '驚いた司会者は指を疑った。',
+    '声が聞こえた。鼻を疑った。',
+    '画像を見た医師が指を疑った。',
+    '画面には手を疑うと表示された。',
+    'あの光景を見て自分の腕を疑った。',
+    '二人は目と耳を疑った。',
+  ])('知覚の衝突・別文・字義を保護する「%s」', async text => {
+    expect(checkIdiomUsage(context(text), await analyzer.analyze(text))).toEqual([]);
+  });
+
+  it('意味辞書にない見出しで、前後の一致と同じ名詞の反復から長さの異なる置換を復元する', () => {
+    const check = createIdiomMeaningMatcher([
+      { phrase: 'あの手この手を繰り出す', stem: 'あの手この手を繰り出', ending: /^(?:す|し|さ)/u },
+    ]);
+    for (const noun of ['肘', '鼻先']) {
+      const stem = 'あの手この' + noun + 'を繰り出';
+      expect(check(stem + 'した。', 0)).toEqual({
+        end: stem.length, replacement: 'あの手この手を繰り出', phrase: 'あの手この手を繰り出す',
+      });
+    }
+    expect(check('あの手この手を繰り出した。', 0)).toBeUndefined();
+    expect(check('あの手この計画を繰り出した。', 0)).toBeUndefined();
+    expect(check('あの手この肘を繰り出したという言葉遊び。', 0)).toBeUndefined();
+  });
+
   it('新たな見出しでも手掛かりがあり、訂正結果が一通りのときだけ提案する', () => {
     const form = (noun: string) => ({
       phrase: noun + 'の内を打ち明ける',
@@ -77,6 +139,14 @@ describe('慣用句の場面と残った語から候補を選ぶ', () => {
 
   it.each([
     '緊張を解くために顔を洗いました。',
+    '経営者は逆境を乗り切った。',
+    '改善した試作品を重ねた。',
+    '役員の態度が反対を招いた。',
+    '失敗の後で決輪を固めた。',
+    '経営の見通しは明るい。窮谷に陥った。',
+    '地図で山中の窮谷に陥った地点を調べる。',
+    '動物の背骨が凍った。',
+    '誤字の例として突然の悲鳴に背粒が凍ったと書いた。',
     '本番を前に肩を回して緊張をほぐした。',
     '急な知らせに言葉を選んで答えた。',
     '学校の発表で子供たちは息を合わせた。',

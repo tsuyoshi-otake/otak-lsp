@@ -27,10 +27,10 @@ const MONTH = `${YEAR}(?:${NUMBER}{1,3}|同)月`;
 const DATE = `${MONTH}${NUMBER}{1,3}日`;
 const TIME = `(?:午前|午後)?${NUMBER}{1,3}時(?:半|${NUMBER}{1,3}分(?:${NUMBER}{1,3}秒)?)?(?:頃|ごろ|現在)?`;
 const DATED_EXPRESSION = new RegExp(
-  `^(?:${DATE}${TIME}|${TIME}|(?:${YEAR}度?|${MONTH})分[\\p{Script=Han}\\p{Script=Katakana}]{1,8}(?:料|費|金|額|税)|` +
+  `^(?:${DATE}${TIME}|${TIME}|${YEAR}度予算|${MONTH}末日|(?:${YEAR}度?|${MONTH})分[\\p{Script=Han}\\p{Script=Katakana}]{1,8}(?:料|費|金|額|税)|` +
   `${DATE}(?:\\p{Script=Han}{1,5}議会?|委員会)(?:決定|決議|了解)|` +
   `(?:${YEAR}度?(?:末|初|中)?|${MONTH}(?:末|初|中|[上中下]旬)?|${DATE}|(?:${NUMBER}{1,3}|同)月${NUMBER}{1,3}日)` +
-  `(?:分?以(?:前|後|降)(?:適用|最初|最後)?|前後?|後|頃|ごろ|現在|分|号|付け?|発行|刊行|施行|公布|改正)?)$`, 'u'
+  `(?:分?以(?:前|後|降)(?:適用|最初|最後)?|前後?|後|頃|ごろ|現在|分|号|付け?|発行|刊行|施行|公布|改正|限り)?)$`, 'u'
 );
 const NUMBERED_REFERENCE = new RegExp(
   `^(?:第${NUMBER}+(?:号|条|項|款|編|章|節|目)(?:中|各項|各号|本文|[前後]段|[上下]欄[ァ-ヺ]?|[イロハニホヘト])?|` +
@@ -62,7 +62,8 @@ function isFormalReference(document: string, start: number, end: number): boolea
   const after = document.slice(end, end + 160);
   if (/(?:法|法律|令|条例|規則|基準|規程|要綱)$/u.test(text) && STATUTE_REFERENCE.test(after)) return true;
   if (/(?:法|法律|計画|基準|指針)等?$/u.test(text) &&
-      /^(?:の(?:規定|施行|改正|適用|附則|一部を改正)|に(?:基づ|定め|規定)|を(?:改正|公布|施行|策定))/u.test(after)) return true;
+      /^(?:の(?:相当規定|規定|施行|改正|適用|附則|一部を改正)|に(?:基づ|定め|規定)|を(?:改正|公布|施行|策定))/u.test(after)) return true;
+  if (/(?:法|法律|政令|条例|規則)(?:施行日(?:以?[前後]|以降)|施行細則|施行令附則)$/u.test(text)) return true;
   if (/(?:法|法律|政令|省令|府令|条例|規則|規程|条約|協定|号)附則$/u.test(text)) return true;
   if (/(?:政令|省令|府令|施行令|規則|条例|規程|勅令|年法律)(?:等|別表|(?:別紙|別記)?様式)?$/u.test(text)) return true;
   // 旧法令の片仮名の助詞・動詞まで名詞列として解析される場合がある。

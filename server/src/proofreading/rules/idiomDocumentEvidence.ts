@@ -2,6 +2,7 @@ import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 import { documentNounFrames, Noun, NounFrame } from './nounReadingEvidenceFrames';
 import { damagedPredicate, indexPredicateRepairs, predicateAfterCase } from './idiomFragments';
+import { checkRepeatedPhrases } from './idiomRepeatedPhrase';
 
 interface Occurrence {
   noun: Noun;
@@ -81,7 +82,10 @@ export function checkIdiomDocumentEvidence(
       message: `この原稿では同じ助詞・動詞とともに「${choice.preferred}」が複数回使われています。表記を確認してください。`,
     });
   }
-  if (frames.length >= 2) result.push(...recurringPredicates(ctx, tokens, frames));
+  if (frames.length >= 2) {
+    result.push(...recurringPredicates(ctx, tokens, frames));
+    result.push(...checkRepeatedPhrases(ctx, tokens, frames));
+  }
   return result;
 }
 

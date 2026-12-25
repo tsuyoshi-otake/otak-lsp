@@ -4,6 +4,8 @@ import { IDIOM_SAYINGS } from './idiomHeadwords';
 import { IDIOM_ALTERNATIVES, IDIOM_SCENES } from './idiomCollocations';
 import { predicateForms } from './idiomVerbForms';
 import { createIdiomSenseMatcher } from './idiomSenseMatcher';
+import { matchDoubtSense } from './idiomBodyExpressions';
+import { matchNounRelation } from './idiomNounRelation';
 
 // 正用の名詞・格・動詞のうち一つだけを入れ替える。失う情報の多い短い句には
 // 意味の手掛かりを求め、異なる成句にもなる組み合わせは索引を作る時点で除外する。
@@ -50,8 +52,6 @@ frame('肝を冷やす', '冷や', '濡ら 湿ら 温め 冷ま 凍ら 乾か �
 frame('肝を冷やす', '肝', '胃 腎 腹 心臓 肺', DANGER);
 frame('目を見張る', '見張', '引っ張 張 突っ張 引き張 見守 見開け', SURPRISE);
 frame('目を丸くする', '目', FACE, SURPRISE);
-frame('目を疑う', '目', '鼻 眉 舌 唇', /見て|見た|光景|目の前|目に|眺め/u);
-frame('耳を疑う', '耳', FACE, /聞|耳に|報|話|発言|言葉|声|音|告げ|知らせ|宣言|噂/u);
 frame('胸を躍らせる', '躍らせ', MOTION, WAIT);
 frame('胸をなで下ろす', '下ろ', '戻 返 落 流 直', /安心|ほっと|ホッ|無事|間に合|助か|安堵|大丈夫|終わ|心配|問題|聞い|確認/u);
 frame('眉をひそめる', 'ひそめ', 'すぼめ 縮め くぼめ しぼめ すくめ', /嫌|不快|不満|不審|批判|迷惑|常識|悪|失礼|乱暴|騒音|臭|におい|発言|行為|態度|様子|言葉|思わず|見て|聞い/u);
@@ -297,6 +297,12 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
 
   return (text: string, start: number, tokens: readonly Token[] = [], tokenIndex = 0): Match | undefined => {
     if (tokens[tokenIndex]?.start < start && tokens[tokenIndex].end > start && tokens[tokenIndex].posDetail1 === '固有名詞') return;
+    const doubt = matchDoubtSense(text, start);
+    if (doubt) return doubt;
+    const relation = matchNounRelation(text, start, tokens, tokenIndex);
+    // 名詞の別解が競合した箇所では、別の照合方法でも一方だけを選ばない。
+    if (relation === null) return;
+    if (relation) return relation;
     const prefix = text.slice(start, start + 2);
     const phrases = quoted.get(prefix);
     const saying = phrases && matchQuotedSaying(text, start, phrases, sayings);

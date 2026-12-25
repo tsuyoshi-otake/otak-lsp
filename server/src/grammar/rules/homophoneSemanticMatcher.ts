@@ -1,7 +1,7 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { HOMOPHONE_CONTEXT_LIMIT } from './homophoneContextPatterns';
 import { modifierWidth } from './homophoneCaseModifiers';
-import { compoundStem } from './homophoneNounCompounds';
+import { compoundStem, matchesCompoundUse } from './homophoneNounCompounds';
 import { matchesAttribute } from './homophoneNounAttributes';
 import { stemBeforeUnit } from './homophoneNounScene';
 import { acceptsNounUse, extendNounGroups, nounSenseEvidence } from './homophoneNounFrames';
@@ -24,6 +24,7 @@ interface CandidateOccurrence {
   ending?: string;
   joinedStem?: boolean;
   region?: boolean;
+  compoundOnly?: boolean;
 }
 
 interface ContextWindow {
@@ -333,7 +334,19 @@ function splitNounOccurrence(
     const word = text.slice(first.start, end);
     const joined = joinedNoun(word, reading, first.start);
     if (joined) return joined;
-    if (tokens[j + 1]?.pos === '名詞' && tokens[j + 1].start === end) continue;
+    if (tokens[j + 1]?.pos === '名詞' && tokens[j + 1].start === end) {
+      // 複合語の途中で切る場合は、前側の分野・後側の用途と名詞・述語が
+      // 一致した場合だけ候補にする。より長い読みの探索を不用意に打ち切らない。
+      const middle = READINGS.get(reading);
+      if (middle && !middle.inflection && !WORDS.has(word)) {
+        const right = text.slice(end, end + HOMOPHONE_CONTEXT_LIMIT);
+        const left = text.slice(Math.max(0, first.start - HOMOPHONE_CONTEXT_LIMIT), first.start);
+        if (middle.senses.some(s => matchesCompoundUse(s.word, left, right))) {
+          return { group: middle, start: first.start, word, compoundOnly: true };
+        }
+      }
+      continue;
+    }
     if (prefixed || first.pos === '接頭詞' || first.posDetail1 === '接尾') return;
     const group = READINGS.get(reading);
     if (!group || group.inflection) return;
@@ -429,7 +442,7 @@ export function detectSemanticHomophones(text: string, tokens: readonly Token[])
 
     if (acceptsNounUse(word, context)) continue;
     if (observed && (supportedSense(observed, context) > 0 || nounSenseEvidence(observed.word, context) > 0 ||
-        matchesAttribute(observed.word, context))) continue;
+        matchesAttribute(observed.word, context) || matchesCompoundUse(observed.word, leftClause, right))) continue;
 
     // 以前の反証語は同じ分野にあるだけでも一致する。単なる近接では判断せず、
     // 「耐震＋改修＋工事」のように別の手がかりが二つ以上そろう場合に限る。
@@ -441,8 +454,10 @@ export function detectSemanticHomophones(text: string, tokens: readonly Token[])
       if (sense === observed) continue;
       const attribute = matchesAttribute(sense.word, context, occurrence.region ? word : undefined);
       if (occurrence.region && !attribute) continue;
-      const regular = guarded || occurrence.region ? 0 : supportedSense(sense, context);
-      const strength = Math.max(regular, nounSenseEvidence(sense.word, context), attribute ? 3 : 0);
+      const compound = matchesCompoundUse(sense.word, leftClause, right);
+      if (occurrence.compoundOnly && !compound) continue;
+      const regular = guarded || occurrence.region || occurrence.compoundOnly ? 0 : supportedSense(sense, context);
+      const strength = Math.max(regular, nounSenseEvidence(sense.word, context), attribute || compound ? 3 : 0);
       if (strength > score) {
         suggestion = sense;
         inferred = regular === 0;

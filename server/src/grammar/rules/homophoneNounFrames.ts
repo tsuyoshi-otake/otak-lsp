@@ -9,6 +9,7 @@ import { NOUN_COLLOCATIONS } from './homophoneNounCollocations';
 import { COMPOUND_NOUNS } from './homophoneNounCompounds';
 import { NOUN_APPLICATIONS } from './homophoneNounApplications';
 import { NOUN_RELATIONS } from './homophoneNounRelations';
+import { NOUN_PARTS } from './homophoneNounParts';
 import { DOMAIN_NOUNS } from './homophoneNounDomains';
 import { TRADE_SENSES } from './homophoneTrade';
 import { LIFE_SENSES } from './homophoneLife';
@@ -33,6 +34,7 @@ const dining = /木製|竹製|木の|竹の|食器|食事|弁当|配膳/u;
 
 const ENTRIES: readonly NounEntry[] = [
   ...NOUN_RELATIONS,
+  ...NOUN_PARTS,
   ...NOUN_APPLICATIONS,
   ...COMPOUND_NOUNS,
   ...DOMAIN_NOUNS,

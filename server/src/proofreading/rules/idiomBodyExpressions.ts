@@ -38,10 +38,44 @@ const ADVICE = /忠告|助言|提案|意見|注意|訴え|警告|勧告|指摘|�
 const HELP = /手伝|応援|助[けか]|一緒|協力|共同|作業|仕事|忙し|人手|片付|引っ越|引越|荷物|運[ぶんび]|持ち上|動か|支援|準備|搬入|設営/;
 const VISION = /見[たてえ入とる]|眺め|美し|絵|景色|光景|夜景|華やか|鮮やか|色彩|花|夕[陽日焼]|姿|光|息を[の呑]|映像|造形|展示|魅力|絶景/;
 
+// 「目を疑う」「耳を疑う」の二つは、文の後で起きた出来事からは選べない。
+// 見聞きした動作を、その対象になった名詞より優先する。例として「映像の話を
+// 聞いて」と「話を字幕で見て」では、同じ名詞があっても使う部位が異なる。
+const DOUBT_PART = /^[指鼻口舌顎眉頬頰歯唇首肘膝肩顔足腰胸腹]/u;
+const DOUBT = /^([指鼻口舌顎眉頬頰歯唇首肘膝肩顔足腰胸腹])を(?:思わず|一瞬|本当に|つい|まさかと|ふと|またもや|何度も|おもわず)?(?:疑|うたが)(?:[わいうえお]|っ[たて])/u;
+const LOOKED = /(?:見(?:た|て|ると|れば|ながら|直|かけ|つけ|せられ|え)|目(?:にし|撃|の当たり|に飛び込|に入)|眺め|読ん|読み(?!上げ)|映し出|表示さ|映った|現れ|目を通し)/u;
+const HEARD = /(?:聞(?:い|き|く|こ|か)|聴[いきくこか]|耳に(?:し|入|飛び込|届)|告げられ|言われ|ささやかれ|話しかけられ|読み上げられ|告げる声|鳴り響|響い|放送さ)/u;
+const VISIBLE = /画面|表示|字幕|光景|情景|目の前|映像|映写|写真|画像|姿を|姿に|掲示|看板|値札|張り紙|紙面|記載|書面|手紙|メール|文章|数字|文字|景色|景観|視界|見た目|一覧表|電光板|レシート|請求書/u;
+const AUDIBLE = /(?:声|物音|音声|音色|音響|話し方|言葉|発言|せりふ|台詞|発音|宣言|演説|演奏|アナウンス|ラジオ|放送|返事|電話口|叫び|響き|言い方)/u;
+const LITERAL_DOUBT = /病気|病院|診断|検査|痛み|症状|医師|聴力|視力|指紋|鑑定|犯人|容疑|捜査|犯行|証拠|義手|手術|治療|けが|怪我|骨折|負傷|しびれ|指使い|故障|異常を疑/u;
+
+export function matchDoubtSense(text: string, start: number) {
+  if (!DOUBT_PART.test(text[start])) return;
+  const match = DOUBT.exec(text.slice(start, start + 18));
+  if (!match) return;
+  const before = text.slice(Math.max(0, start - 64), start).split(/[\s。！？!?「」『』（）()【】]/u).pop() ?? '';
+  const after = text.slice(start + match[0].length, start + match[0].length + 44).split(/[\s。！？!?「」『』（）()【】、，]/u)[0];
+  if (LITERAL_DOUBT.test(before + after) || /(?:左|右|自身の|自分の|利き|親|人さし|小|薬)$/u.test(before)) return;
+  // 後続語が「疑うほどの光景」など、疑う対象を表す場合だけ右文脈を読む。
+  const target = /^(?:ます|ました|った|って|う)?(?:ほど|ような|くらい|ぐらい|のは|のが|ばかりの)/u.test(after)
+    ? after : '';
+  const clauses = before.split(/[、，]|た(?:後|あと)(?:で|に)?|その後/u).reverse();
+  const evidence = target ? [target, ...clauses] : clauses;
+  for (const [visual, auditory] of [[LOOKED, HEARD], [VISIBLE, AUDIBLE]]) {
+    for (const clause of evidence) {
+      const sight = visual.test(clause);
+      const hearing = auditory.test(clause);
+      if (!sight && !hearing) continue;
+      if (sight && hearing) return;
+      const replacement = sight ? '目' : '耳';
+      return { end: start + match[1].length, replacement, phrase: replacement + 'を疑う' };
+    }
+  }
+  return;
+}
+
 export const BODY_EXPRESSIONS: readonly BodyExpression[] = [
   ['耳', /を(?:澄|す)ま[すしさせそ]/, '耳を澄ます', '注意して聞く', SOUND, /心を澄|顔を澄/],
-  ['耳', /を(?:疑|うたが)(?:[わいうえお]|っ[たて])/, '耳を疑う', '聞いた内容が信じられない',
-    /聞|聞こ|知らせ|報告|発言|言[っわ葉]|声|告げ|ニュース|発表|返事|回答/, /(?:眼|目|耳|腕|頭|手)を疑|病|診断/],
   ['目', /を(?:皿|さら)に(?:し|する|せ)/, '目を皿にする', '注意深く探す', undefined, /食卓|盛り付|料理|解剖/],
   ['首', /を(?:長|なが)く(?:し|する|せ)/, '首を長くする', '待ち遠しく思う', /待|到着|到来|心待ち|届く|楽しみ/, MOTION],
   ['耳', /に(?:たこ|タコ|胼胝)が(?:でき|出来)/, '耳にたこができる', '同じことを何度も聞かされる',

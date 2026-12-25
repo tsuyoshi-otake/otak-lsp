@@ -29,6 +29,86 @@ function compound(
   return noun(reading, alternatives, word, meaning, [joined, field, related], [joined, related], [joined, field]);
 }
 
+// 未登録の先行語は「○○湾」「○○線」「○○診療科」のように末尾で分野を
+// 判別する。後続語は用途（点検など）、名詞の型（記録など）、述語を照合する。
+// 単独の「記録」「管理」や「検査した」だけでは復元に使わない。
+interface CompoundUse {
+  field: RegExp;
+  tail: RegExp;
+}
+const uses = new Map<string, CompoundUse[]>();
+const boundary = '(?:を|が|は|も|に)(?:は|も)?(?:改めて|定期的に|詳しく|順次|新たに|毎日|初めて|再度|正確に|手動で|自動で)?';
+const record = /記録|結果|数値|値|表|報告書|データ|統計|履歴|一覧|日誌|資料|台帳|状況/u;
+const device = /器|機|計|器具|装置|設備|機器|システム|センサー|センサ|端末|ユニット/u;
+const maintain = /交換|点検|設置|導入|取り付け|取付|調整|修理|撤去|増設|清掃|更新|校正|整備|接続|改修|稼働|作動|故障|試運転|操作|修復/u;
+const document = /提出|記録|公表|公開|報告|確認|比べ|比較|作成|更新|集計|保管|保存|分析|転記|閲覧|印刷|調べ|読み取|添付|送信|整理|精査|照合|参照|発表|集約|表示/u;
+const measurement = /観測|測定|計測|測量|予測|監視|検出|検査|調査|推計|算出|検証|評価/u;
+
+function registerUse(words: string, domain: RegExp, purpose: RegExp, kind: RegExp, action: RegExp): void {
+  const field = new RegExp('(?:' + domain.source + ')(?:付近|周辺|構内|内部|沿い|向け|専用|用|ごと)?' +
+    '(?:の|での|における|に関する|に設けた|が使う|に使う|で用いる|に必要な|に備えた)?' +
+    '(?:新型の?|専用の?|自動|連続|遠隔|常時|最新の|年間|月間|日別|定期|長期|高精度の?)?$', 'u');
+  const tail = new RegExp('^(?:の)?(?:' + purpose.source + ')(?:用の?|の)?(?:' + kind.source + ')' +
+    boundary + '(?:' + action.source + ')', 'u');
+  for (const word of words.split(' ')) {
+    const entries = uses.get(word) ?? [];
+    entries.push({ field, tail });
+    uses.set(word, entries);
+  }
+}
+
+const aquatic = /河川|貯水|井戸|水路|水門|ダム|水道|海岸|海峡|水域|水系|河口|海面|上流|下流|[一-龯ァ-ヺー][川湖沼池槽港湾海浜堰橋岬]/u;
+const weather = /地表|地上|山頂|平野|高原|観測所|観測点|気象台|上空|低地|屋外|海岸|[一-龯ァ-ヺー][山岳峠島岬峰湾港原]/u;
+const workshop = /製造|機械|産業|電気|工業|工場|線路|建設|鉄道|鉄橋|路線|地下鉄|実験室|研究所|発電所|[一-龯ァ-ヺー](?:装置|設備|工場|機器|炉|船|車|機|器|橋|線|棟|槽)/u;
+const health = /病院|医療|患者|臨床|医師|診療所|検査室|看護|[一-龯ァ-ヺー](?:病棟|医院|外来|内科|外科|診療科|健診|検診|センター)/u;
+const readings: [string, RegExp][] = [
+  ['水位 水温 水深 水量 水質 流量 潮位 水圧 流速 潮流', aquatic],
+  ['気温 気圧 風速 降水 降雪 積雪 震度 地震 気象 風向 天候 気流 高度 湿度', weather],
+  ['温度 速度 振動 電流 電圧 圧力 硬度 強度 出力 電力 容量 抵抗 精度 重量', workshop],
+  ['血圧 血糖 体温 視力 聴力 体重 血液 抗体 心拍 脈拍', health],
+];
+for (const [words, field] of readings) {
+  registerUse(words, field, measurement, record, document);
+  registerUse(words, field, measurement, device, maintain);
+}
+
+const machinery = '機械 機器 照明 変圧器 配線 電源 回路 制御 信号 車両 機関 船舶 配管 電線 設備 装置 線路 施設 電池';
+registerUse(machinery, workshop, /検査|点検|補修|整備|交換|運転|稼働|故障|検証|保守|修理|施工|調整|試験|設置|調達/u, record, document);
+registerUse(machinery, workshop, /制御|監視|検査|検知|試験|診断|点検|保守|操作/u, device, maintain);
+registerUse('診療 診察 診断 検診 健診 投薬 治療 手術 感染 検査', health,
+  /経過|実施|実績|受付|予約|費用|受診|診断|予防|指導|検査/u, record, document);
+const education = /講座|教育|研修|講習|[一-龯ァ-ヺー](?:大学|学部|学科|学校|教室|塾|学院|研究科|学会|学園)/u;
+// 学校でも「抗議参加」「公演実施」はあり得る。講義には履修や出欠の根拠を要求する。
+registerUse('講義', education, /出席|受講|履修|出欠/u, /名簿|台帳|記録|結果|一覧|証明書/u, document);
+registerUse('講師 教授 受講 授業 研修 実習 受験 試験', education,
+  /派遣|採用|招へい|招聘|出席|実施|受講|履修|募集|登録|出欠|担当|評価|申込|参加|選考/u,
+  /名簿|台帳|記録|結果|一覧|要項|報告書|申請書|通知書|予定表|計画書/u, document);
+registerUse('経費 予算 給与 給付 代金 収支 所得 賃金 利息 保険 補助 金額 会費 支給 収入 売上',
+  /年度|会計|経理|金融|決算|雇用|税務|[一-龯ァ-ヺー](?:会社|法人|銀行|組合|基金|事業|団体|事務所|組織|事業所)/u,
+  /支払|支給|請求|振込|精算|決算|納付|執行|徴収|返還|給付|集計|算定|計算/u,
+  /明細|明細書|通知書|証明書|記録|結果|伝票|内訳|一覧|台帳|報告書|申請書/u, document);
+
+export function matchesCompoundUse(word: string, left: string, right: string): boolean {
+  return uses.get(word)?.some(use => use.tail.test(right) && use.field.test(left)) ?? false;
+}
+
+// 誤表記側は決め打ちしない。既存の語義にない用語を追加するときも、上記の
+// 三つの条件がそろった場合だけ同じ読みの候補にする。
+const measurements: [string, string][] = [
+  ['水温', 'スイオン'], ['水深', 'スイシン'], ['水質', 'スイシツ'], ['流量', 'リュウリョウ'],
+  ['水圧', 'スイアツ'], ['流速', 'リュウソク'], ['潮流', 'チョウリュウ'], ['風速', 'フウソク'],
+  ['積雪', 'セキセツ'], ['湿度', 'シツド'], ['電圧', 'デンアツ'], ['圧力', 'アツリョク'],
+  ['強度', 'キョウド'], ['出力', 'シュツリョク'], ['電力', 'デンリョク'], ['血圧', 'ケツアツ'],
+  ['体温', 'タイオン'], ['聴力', 'チョウリョク'], ['体重', 'タイジュウ'], ['血液', 'ケツエキ'],
+  ['心拍', 'シンパク'],
+];
+const operations: [string, string][] = [
+  ['変圧器', 'ヘンアツキ'], ['診断', 'シンダン'], ['投薬', 'トウヤク'], ['検査', 'ケンサ'],
+  ['研修', 'ケンシュウ'], ['実習', 'ジッシュウ'], ['予算', 'ヨサン'], ['代金', 'ダイキン'],
+  ['賃金', 'チンギン'], ['利息', 'リソク'], ['補助', 'ホジョ'], ['支給', 'シキュウ'],
+  ['収入', 'シュウニュウ'], ['売上', 'ウリアゲ'],
+];
+
 const train = /鉄道|鉄道用|列車|蒸気|電気|ディーゼル|貨物|貨物用|牽引|けん引|先頭|動力|運転|駅|鉄道模型/u;
 const railway = /車庫|車輪|運転台|汽笛|貨車|列車|機関士|連結|線路|レール|運転士|乗車|発車|走行|発進|停車|車両|乗り込|牽引|運行/u;
 const medical = /医療|医療用|医師|小児科|看護師|小児用|診察|診察用|健診|病院|外来|救急|患者|診療|診療所|内科|診察室|検診|検査用/u;
@@ -38,6 +118,8 @@ const school = /小学校|中学校|高校|高等学校|母校|分校|学校|学
 const location = /駅前|交差|道路|国道|通り|道|信号|角|通学路|大通り|手前|橋|役所前|学校前|バス停|街道|商店街|県道|交通量の多い/u;
 
 export const COMPOUND_NOUNS: readonly NounEntry[] = [
+  ...measurements.map(([word, reading]) => noun(reading, '', word, '観測や計測の対象')),
+  ...operations.map(([word, reading]) => noun(reading, '', word, '記録や書類の対象')),
   compound('チョウシン', '長身', '聴診', '音を聞いて体の状態を調べること', '器', 'キ',
     medical, /心音|呼吸音|心臓|心拍|鼓動|肺音|胸|背中|耳当て|首に|当て|聴[くきい]|聴診|診察|消毒/u),
   compound('ケットウ', '決闘 血統 結党', '血糖', '血液に含まれる糖', '値', 'チ',

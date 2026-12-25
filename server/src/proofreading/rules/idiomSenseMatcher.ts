@@ -11,6 +11,7 @@ interface Form {
 
 interface Entry extends Form {
   senses: IdiomSense[];
+  explicit: boolean;
   // 「目の色を変える」では「目の色を」までを残し、動詞は活用語尾より前を調べる。
   anchor: string;
   predicate: string;
@@ -169,7 +170,7 @@ function fitsNoun(
     if (/^(?:耳|目)を疑/u.test(stem)) return false;
     return true;
   }
-  if (fieldEnd <= 0 || (!hasCue && (!related || stem.length < 8 || BODY.test(from)))) return false;
+  if (fieldEnd <= 0 || !hasCue) return false;
   if (NUMBER.test(to) || NUMBER.test(from)) {
     if (!NUMBER.test(to) || !NUMBER.test(from) || !hasCue || stem.length < 5) return false;
     if (/[日週年月時分秒個回人度番点件章条項通冊つ本]/u.test(stem[at + 1])) return false;
@@ -245,6 +246,50 @@ function inferSenses(phrase: string): IdiomSense[] {
     .map(({ cues, literal }) => ({ expressions: phrase, cues, literal }));
 }
 
+// 語彙の分野を付与していない長い見出しも、前後が十分に残っていれば照合する。
+// 変化は一続きの名詞に限る。数字や地名、修飾節、活用だけの違いは復元しない。
+const CONCRETE = /実物|実際に|手順|図面|地図|位置|部品|装置|道具|工事|室内|屋外|水面|荷物|車両|足元|服装|病院|医師|症状|痛み|骨折|出血|義手|たこ|タコ|道路|看板|標識|左右|方向|左右対称|文字通り|撮影|飼育|観察|記号|日付|住所|数値|価格|数量|請求額|法令|条例|規定|条文/u;
+const ORDINAL = /[〇零一二三四五六七八九十百千万億年月日週時分秒条項号]/u;
+const WORD_ONLY = /^[一-龠]{1,3}$/u;
+
+function retainedNoun(
+  expected: string, observed: string, tokens: readonly Token[], tokenIndex: number, start: number, hasCue: boolean,
+): boolean {
+  if (VALID_PAIRS.test(observed) || expected === observed || !CHARS.test(observed)) return false;
+  const limit = Math.min(expected.length, observed.length);
+  let left = 0;
+  while (left < limit && expected[left] === observed[left]) left++;
+  let right = 0;
+  while (left + right < limit && expected[expected.length - 1 - right] === observed[observed.length - 1 - right]) right++;
+  if (left < 1 || right < 2 || left + right < (hasCue ? 5 : 6) || left + right >= limit) return false;
+  const removed = expected.slice(left, -right), inserted = observed.slice(left, -right);
+  if (!WORD_ONLY.test(removed) || !WORD_ONLY.test(inserted) || ORDINAL.test(removed + inserted)) return false;
+  const before = expected.slice(0, left), after = expected.slice(-right);
+  // 後続の助詞・用言のまとまりを残す。単なる「名詞＋する」の類似字は対象外。
+  if (!/^[一-龠々]{0,2}(?:から|まで|より|[をのへにとはもがで])/u.test(after)) return false;
+  const stable = before + after;
+  if ((stable.match(/[一-龠]/gu)?.length ?? 0) < 2 || !CASE.test(stable)) return false;
+  const repeated = before.includes(removed) || after.includes(removed);
+  const related = RELATED.get(removed[0])?.has(inserted[0]) === true;
+  const a = left - (/[一-龠々]+$/u.exec(before)?.[0].length ?? 0);
+  const b = observed.length - right + (/^[一-龠々]+/u.exec(after)?.[0].length ?? 0);
+  const noun = observed.slice(a, b);
+  if (noun.length > 5 || (noun.length > 1 && SIMPLE_NOUN.test(noun))) return false;
+  const evidence = nounEvidence(tokens, tokenIndex, start + a, start + b);
+  if (evidence === 'name') return false;
+  if (repeated && removed.length === 1 && related && left >= 2) {
+    // 道と路、舟と船のような異表記も成り立つ名詞は正用の反復に寄せない。
+    return !/^(?:道路|路道|舟船|船舟|首頭|頭首|足脚|脚足|目眼|眼目|時刻|刻時)$/u.test(removed + inserted);
+  }
+  // 一字の名称は自由に置き換えられることが多いので、明示された手掛かりを要求する。
+  if (noun.length === 1) {
+    if (!related || BODY.test(removed) || NUMBER.test(noun)) return false;
+    return hasCue && left + right >= 7;
+  }
+  if (evidence === 'word' || (!related && !hasCue)) return false;
+  return evidence === 'split' || (related && left + right >= 7 && left >= 2);
+}
+
 // 成句を一つずつ全件走査せず、最初の二字と、最初の二字が変わったときの次の二字で候補を絞る。
 export function createIdiomSenseMatcher(forms: ReadonlyMap<string, Form>, modifier: RegExp, literal: RegExp) {
   const sensesByPhrase = new Map<string, IdiomSense[]>();
@@ -271,11 +316,11 @@ export function createIdiomSenseMatcher(forms: ReadonlyMap<string, Form>, modifi
     if (stem.length < 3 || !HAN.test(stem)) continue;
     const explicit = sensesByPhrase.get(phrase);
     // 既に語ごとの字義用法を判定するルールには、分野を推測した弱い候補を重ねない。
-    if (!explicit && (specific.has(phrase) || stem.length < 5 || !/[をにが]/u.test(stem))) continue;
+    if (!explicit && (specific.has(phrase) || stem.length < 5 || !/[をにがのへではも]/u.test(stem))) continue;
     const senses = explicit ?? inferSenses(phrase);
-    if (!senses.length && stem.length < 8) continue;
+    if (!senses.length && stem.length < 7) continue;
     const anchor = /^(.{1,10}[をがにでもは])(?=.)/u.exec(stem)?.[0] ?? '';
-    const entry = { ...form, senses, anchor, predicate: stem.slice(anchor.length) };
+    const entry = { ...form, senses, explicit: !!explicit, anchor, predicate: stem.slice(anchor.length) };
     index(byFirst, stem.slice(0, 2), entry);
     if (stem.length >= 4 && HAN.test(stem.slice(0, 2))) index(byNext, stem.slice(2, 4), entry);
   }
@@ -305,6 +350,22 @@ export function createIdiomSenseMatcher(forms: ReadonlyMap<string, Form>, modifi
         const head = text.startsWith(anchor, start);
         const verb = head && anchor && !fromNext && entry.senses.length > 0;
         const gap = start + anchor.length;
+        // 長さが異なる名詞の混交にも、先頭の二字と末尾の格・動詞を索引として使う。
+        if (!fromNext && (!anchor || !head) && stem.length >= 6 && !text.startsWith(stem, start)) {
+          for (let size = stem.length - 2; size <= stem.length + 2; size++) {
+            const end = start + size;
+            if (end > text.length || !text.startsWith(stem.slice(-2), end - 2)
+                || !ending.test(text.slice(end, end + 6))) continue;
+            const observed = text.slice(start, end);
+            if (familiar.has(observed) || fixed.has(observed)) continue;
+            nearby ??= contextAround(text, start, start, 80);
+            if (literal.test(nearby) || NEGATIVE.test(nearby) || CONCRETE.test(nearby)) continue;
+            const domain = candidateDomain(entry, nearby.replace(observed, ' '));
+            if (domain === 'reject' || (entry.explicit && domain !== 'allow')) continue;
+            if (!retainedNoun(stem, observed, tokens, tokenIndex, start, domain === 'allow')) continue;
+            if (!use(entry, end, stem)) return;
+          }
+        }
         if (verb) {
           const adverb = modifier.exec(text.slice(gap, gap + 18))?.[0] ?? '';
           const begins = gap + adverb.length;

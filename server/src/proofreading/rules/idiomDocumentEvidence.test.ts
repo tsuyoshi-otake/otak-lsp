@@ -76,6 +76,53 @@ describe('同じ原稿の格助詞・述語・修飾語から照合する表現'
     expect(await diagnose(first + second + rare + alternative.repeat(2))).toEqual([]);
   });
 
+  it('格や名詞の分割が壊れても、二つの用例の原形と照合して一か所だけ復元する', async () => {
+    const examples = '宵のツバメガネを掲げる。宵のツバメガネを高く掲げた。';
+    for (const [error, expected] of [
+      ['ツバメガネお掲げた', 'ツバメガネを掲げた'],
+      ['ツバメガネをを掲げた', 'ツバメガネを掲げた'],
+      ['ツバメガネ掲げます', 'ツバメガネを掲げます'],
+      ['ツバメガをネ掲げた', 'ツバメガネを掲げた'],
+      ['ツバメガネ掲をげた', 'ツバメガネを掲げた'],
+      ['ツバコガネを掲げた', 'ツバメガネを掲げた'],
+      ['ツバコガネを静かに掲げた', 'ツバメガネを静かに掲げた'],
+      ['ツバをガネを掲げた', 'ツバメガネを掲げた'],
+    ]) {
+      const line = '🌟宵の' + error + '。';
+      const hits = await diagnose(examples + '\r\n' + line);
+      expect(hits.map(({ range, suggestions }) => [
+        range.start.line, range.end.line, line.slice(0, range.start.character) + suggestions?.[0] + line.slice(range.end.character),
+      ])).toEqual([[1, 1, '🌟宵の' + expected + '。']]);
+      expect(await diagnose(examples + line + line)).toEqual([]);
+    }
+  });
+
+  it('異なる格・別義の辞書語・受身・引用・口語を保護し、原稿をまたいで根拠を持ち越さない', async () => {
+    const examples = '宵のツバメガネを掲げる。'.repeat(2);
+    for (const line of [
+      '宵のツバメガネも掲げる。', '宵のツバメガネが掲げられる。', '宵のツバメガネ掲げた。',
+      '宵のツバメガネお掲げられた。', '宵のツバメガネをを飾る。', '「宵のツバメガネをを掲げる。」',
+      '宵のツバメガネを  を掲げる。', '宵のツバメガネを\nを掲げる。',
+    ]) expect(await diagnose(examples + line)).toEqual([]);
+    expect(await diagnose('印刷の作業工程を調べる。'.repeat(2) + '印刷の作業行程を調べる。')).toEqual([]);
+    expect(await diagnose('宵のツバメガネをを掲げる。')).toEqual([]);
+  });
+
+  it.each([
+    ['山間のフシマワリに託した。', '山間のフシマワリニ託す。', 'フシマワリに'],
+    ['砂丘の風向時計を回す。', '砂丘の風向時計をを回そう。', '風向時計を'],
+    ['銀のハシゴバナが伸びた。', '銀のハシゴバナがが伸びる。', 'ハシゴバナが'],
+  ])('漢字の複合語とカナに格が取り込まれる場合も活用を保つ「%s」', async (source, damaged, replacement) => {
+    expect(await diagnose(source + damaged + source)).toMatchObject([{ suggestions: [replacement] }]);
+    expect(await diagnose(source + damaged)).toEqual([]);
+    expect(await diagnose(source + source + source)).toEqual([]);
+  });
+
+  it('一字違いの別候補にも二例の根拠があれば、どちらも選ばない', async () => {
+    const sources = '宵のツバメガネを掲げる。宵のツバコガネを掲げた。'.repeat(2);
+    expect(await diagnose(sources + '宵のツバキガネを掲げた。')).toEqual([]);
+  });
+
   it('引用内やマスクされた根拠、他の原稿は数えない', async () => {
     const quoted = first + '「' + second + '」' + rare;
     expect(await diagnose(quoted)).toEqual([]);
