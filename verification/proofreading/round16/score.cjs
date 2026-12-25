@@ -61,4 +61,4 @@ if (require.main === module) {
     .catch(error => { console.error(error); process.exitCode = 1; });
 }
 
-module.exports = { reviewSummary };
+module.exports = { reviewSummary, score };

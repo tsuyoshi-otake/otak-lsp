@@ -15,7 +15,8 @@ function profile(key) {
 }
 
 async function main() {
-  const [input, output] = process.argv.slice(2);
+  // 比較用のビルドを測るときだけ第3引数でサーバーのパスを渡す。
+  const [input, output, bundle = path.resolve(__dirname, '../../server/out/main.js')] = process.argv.slice(2);
   if (!input || !output) throw new Error('入力JSONと保存先JSONLを指定してください。');
   const contents = fs.readFileSync(input, 'utf8').replace(/^\uFEFF/, '').trim();
   const rows = input.endsWith('.jsonl')
@@ -26,7 +27,7 @@ async function main() {
     : [{key: r.id ?? r.key, text: r.text}]);
   assert.equal(queue.length, new Set(queue.map(q => q.key)).size);
   const fd = fs.openSync(output, 'wx');
-  const server = spawn(process.execPath, [path.resolve(__dirname, '../../server/out/main.js'), '--stdio'],
+  const server = spawn(process.execPath, [path.resolve(bundle), '--stdio'],
     { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true });
   const exited = once(server, 'exit');
   const rpc = createMessageConnection(new StreamMessageReader(server.stdout), new StreamMessageWriter(server.stdin));

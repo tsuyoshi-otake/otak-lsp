@@ -1,4 +1,4 @@
-// node verification/proofreading/score.cjs [--round11|--round12|--round13] [人工例のJSONL] [公文書のJSONL] [第11回のみ補助試験のJSONL]
+// node verification/proofreading/score.cjs [--round11|--round12|--round13|--round17] [人工例のJSONL] [公文書のJSONL] [第11回のみ補助試験のJSONL]
 // 引数なしでは記録済みの初回値を集計する。比較用の文や判断は言語サーバーには渡さない。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -98,7 +98,7 @@ function validateResult(row, { otak, jr }, isPublic) {
   }
 }
 
-// 第13回では比較対象を第12回に固定し、otak-lsp の結果だけを差し替える。
+// 第13回と第17回では比較対象を第12回に固定し、otak-lsp の結果だけを差し替える。
 // 測定値が欠けているときに他の回の診断や判定を補わない。
 function attachResults(original, results, isPublic, fixedComparator = false) {
   assert.equal(results.length, original.length);
@@ -166,16 +166,17 @@ function scoreProbes(fresh) {
 function run() {
   const args = process.argv.slice(2);
   const round = args[0]?.startsWith('--') ? args.shift().slice(2) : 'round10';
-  assert(['round10', 'round11', 'round12', 'round13'].includes(round), '指定した比較回はありません');
+  assert(['round10', 'round11', 'round12', 'round13', 'round17'].includes(round), '指定した比較回はありません');
   const repeat = round === 'round11';
-  const parent = round === 'round13' ? 'round12' : repeat ? 'round10' : round;
+  const fixedComparator = round === 'round13' || round === 'round17';
+  const parent = fixedComparator ? 'round12' : repeat ? 'round10' : round;
   const read = (name, isPublic) => parent === round ? data(name, round) :
-    attachResults(data(name, parent), data(name, round), isPublic, round === 'round13');
+    attachResults(data(name, parent), data(name, round), isPublic, fixedComparator);
   const rows = read('pairs', false);
   const publicRows = read('public', true);
   const sources = require('./' + parent + '/sources.json');
   if (parent === 'round12') validateRound12(rows, publicRows, sources);
-  if (round === 'round13') {
+  if (fixedComparator) {
     assert.equal(digest(JSON.stringify([...rows, ...publicRows].map(r => r.jr))),
       'ab2c26437337c5dceb88cb5b3b80f16c037fc3803da5bbd905bcf267a0ca60f1', '比較対象の実測値が変わっています');
     console.log('Just Right!7 は同じ入力での第12回の実測値を使用。');
