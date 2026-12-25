@@ -399,6 +399,9 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
     if (tokens[i + 1]?.pos === '名詞' && tokens[i + 1].start === token.end) {
       const split = splitNounOccurrence(text, tokens, i, reading);
       if (split && split.word.length > (existing?.word.length ?? 0)) {
+        // 読みを結合した長い候補にも同じ接尾辞が付く場合、語幹の規則には
+        // 後続の単位や料金を判定する根拠がある。未知の一語で上書きしない。
+        if (existing && compoundStem(split.word, split.group.reading)?.word === existing.word) continue;
         found.set(token.start, split);
         continue;
       }

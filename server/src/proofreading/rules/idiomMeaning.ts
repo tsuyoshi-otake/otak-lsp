@@ -276,7 +276,8 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
   const selected = new Set(FRAMES.map(frame => frame.head));
   for (const form of forms.values()) {
     const { phrase, stem } = form;
-    if (selected.has(phrase) || sayings.has(phrase) || stem.length >= 5 || /^(?:一線|糠に|水の泡|鬼に金棒|猫に小判|渡りに船|高嶺の花|背水の陣)/u.test(phrase)) {
+    // 視覚と聴覚の選択を別に扱っても、「芽」など同音の字の取り違えは照合する。
+    if (selected.has(phrase) || sayings.has(phrase) || stem.length >= 5 || /^(?:[目耳]を疑う|一線|糠に|水の泡|鬼に金棒|猫に小判|渡りに船|高嶺の花|背水の陣)/u.test(phrase)) {
       for (const words of SOUND_GROUPS) {
         const [word, ...others] = words.split(' ');
         if (!stem.includes(word)) continue;
