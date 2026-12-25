@@ -1424,7 +1424,7 @@
   },
   "dependencies": {
     "dictionary-en": "4.0.0",
-    "kuromoji-optimized": "github:tsuyoshi-otake/kuromoji-optimized#v1.1.0",
+    "kuromoji-optimized": "github:tsuyoshi-otake/kuromoji-optimized#v1.2.0",
     "nspell": "2.1.5",
     "vscode-languageclient": "^9.0.0",
     "vscode-languageserver": "^9.0.0",
