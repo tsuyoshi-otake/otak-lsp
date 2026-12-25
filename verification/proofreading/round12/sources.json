@@ -1,0 +1,452 @@
+[
+  {
+    "source": 1,
+    "agency": "文部科学省",
+    "title": "学校教育法施行令第8条に基づく就学に関する事務の適正化等について（通知）：文部科学省",
+    "url": "https://www.mext.go.jp/a_menu/shotou/gakko-sentaku/08032405.htm",
+    "charset": "utf-8",
+    "sha256": "6b4bc48be639a8df3720143e3905e0dd38fb1ede0621a71b6a2326af204a8952",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 2,
+    "agency": "文部科学省",
+    "title": "学校における校外活動の安全確保の徹底等について（通知）：文部科学省",
+    "url": "https://www.mext.go.jp/a_menu/kenko/anzen/1417343_00052.htm",
+    "charset": "utf-8",
+    "sha256": "9e284e4fee4c64216658c4653d55939a9319c95fe6cecde097857033fcbfd863",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 3,
+    "agency": "文部科学省",
+    "title": "「学校事故対応に関する指針」の改訂について（通知）（令和6年3月26日 5文科教第1980号）：文部科学省",
+    "url": "https://www.mext.go.jp/a_menu/kenko/anzen/1417343_00034.htm",
+    "charset": "utf-8",
+    "sha256": "761ba0731a8cdccfbb730d51c2ec498bed800b2a20fa59505836d9a6096b9e5e",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 4,
+    "agency": "文部科学省",
+    "title": "学校における校外活動の安全確保の徹底等に関するフォローアップ結果及びこれを踏まえた対応について（通知）：文部科学省",
+    "url": "https://www.mext.go.jp/a_menu/kenko/anzen/1417343_00067.htm",
+    "charset": "utf-8",
+    "sha256": "27f6b24f67b973bac6b0968104f073db459f84c8c039cc8b5b4ae4e417c1ee16",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 5,
+    "agency": "文部科学省",
+    "title": "学校教育法施行規則等の一部を改正する省令等の公布について（通知）：文部科学省",
+    "url": "https://www.mext.go.jp/b_menu/hakusho/nc/mext_00017.html",
+    "charset": "utf-8",
+    "sha256": "8519edd1f09279e1cb1295b2d4cdd40079bb1c7bc6754a97b8da8d3058105980",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 6,
+    "agency": "文部科学省",
+    "title": "学校教育法施行規則の一部を改正する省令等の施行について(通知)(令和元年文科初第637号)：文部科学省",
+    "url": "https://www.mext.go.jp/a_menu/shotou/zyouhou/detail/1420760.htm",
+    "charset": "utf-8",
+    "sha256": "fefabf22f2b0d1ee4c7de966bf14ba6b45c1e06562b8e98c21dabfeb7ef03cca",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 7,
+    "agency": "文部科学省",
+    "title": "学校教育法等の一部を改正する法律の施行に伴う関係政令等の整備について（通知）：文部科学省",
+    "url": "https://www.mext.go.jp/a_menu/koutou/shoumei/08020613/001.htm",
+    "charset": "utf-8",
+    "sha256": "519602dd09d5b88816158a2e23cb5c1e33ff488912f4dcfbe24fec515aaddecb",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 8,
+    "agency": "環境省",
+    "title": "水質汚濁防止法の施行について | 法令・告示・通達 | 環境省",
+    "url": "https://www.env.go.jp/hourei/05/000136.html",
+    "charset": "utf-8",
+    "sha256": "e62075fc9991116e12424a9576ecf08ce947e9f909cc1731286bb59b429888bb",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 9,
+    "agency": "環境省",
+    "title": "自然環境保全法等の一部を改正する法律等の施行について | 法令・告示・通達 | 環境省",
+    "url": "https://www.env.go.jp/hourei/18/000137.html",
+    "charset": "utf-8",
+    "sha256": "f8d9020c1418268058681662873fa41a26106ed8aa3091f33ff6ba50d4e8368b",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 10,
+    "agency": "環境省",
+    "title": "騒音規制法の施行について | 法令・告示・通達 | 環境省",
+    "url": "https://www.env.go.jp/hourei/07/000037.html",
+    "charset": "utf-8",
+    "sha256": "a270253ccde81bac6358627981c1d2abc7ca4223771935a47979e92d839e1dd1",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 11,
+    "agency": "環境省",
+    "title": "騒音に係る環境基準について | 法令・告示・通達 | 環境省",
+    "url": "https://www.env.go.jp/hourei/07/000038.html",
+    "charset": "utf-8",
+    "sha256": "e13f21c7db4f874a1f24c54131f5cd2fc9d5676807f37dd9c061c2aec2b6cd3e",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 12,
+    "agency": "環境省",
+    "title": "騒音規制法の一部を改正する法律の施行について | 法令・告示・通達 | 環境省",
+    "url": "https://www.env.go.jp/hourei/07/000035.html",
+    "charset": "utf-8",
+    "sha256": "4af1fbb0fb6c76eabeca5c3cb7ee52b2211828ab62ad292801d27616fe598f80",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 13,
+    "agency": "環境省",
+    "title": "振動規制法の施行について | 法令・告示・通達 | 環境省",
+    "url": "https://www.env.go.jp/hourei/08/000006.html",
+    "charset": "utf-8",
+    "sha256": "d36d5f10855a9c003bd6e82c041f5b33aba3b413230f8b80bdc69e5f73c583b1",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 14,
+    "agency": "環境省",
+    "title": "廃棄物の処理及び清掃に関する法律の施行について | 法令・告示・通達 | 環境省",
+    "url": "https://www.env.go.jp/hourei/11/000516.html",
+    "charset": "utf-8",
+    "sha256": "5a98e0521ad773369a6ef02a1cae8286d983b92e583a8296bcb5c9fc7eb6d037",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 15,
+    "agency": "厚生労働省",
+    "title": "地域共生社会の実現に向けた地域福祉の推進について(◆平成29年12月12日子発第1212001号社援発第1212002号老発第1212001号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc3069&dataType=1&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "a665d4a531faab7f588221c53b36c9651e33b178c6c8b55e472fbd9e8ec26b13",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 16,
+    "agency": "厚生労働省",
+    "title": "「障害者の日常生活及び社会生活を総合的に支援するための法律等の一部を改正する法律」等の施行について（通知）(◆令和05年04月01日こ支障発第401005号障発第401001号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc7603&dataType=1&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "1a6f8f1b5499287b34fc541732b27c1204a4207c0980bc0086225ac350664733",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 17,
+    "agency": "厚生労働省",
+    "title": "「規制改革実施計画」等を踏まえた行政手続のオンライン化の実現に向けた対応について(◆令和07年12月26日保国発第1226001号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc9662&dataType=1&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "071ea89c37d1c063e731ec43f6dc33ba86f8d418b05cc2eb5e320610dd9ab415",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 18,
+    "agency": "厚生労働省",
+    "title": "都道府県による医療扶助及び被保護者健康管理支援事業に関する市町村支援の推進について（通知）(◆令和07年03月31日社援発第331011号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc9140&dataType=1&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "ea5423611b621247c87b013bfdef96ea450e95101d8666aa5c0c0ea0613f291b",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 19,
+    "agency": "厚生労働省",
+    "title": "働き方改革を推進するための関係法律の整備に関する法律による改正後の労働基準法及び労働安全衛生法の施行について（新労基法第４１条の２及び新安衛法第６６条の８の４関係）〔労働安全衛生法〕(◆平成31年03月25日基発第325001号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4084&dataType=1&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "cbd6ecada4bb7906b377eb88a7066ee42e2ad776e717d82e375ffaa31d8abd55",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 20,
+    "agency": "厚生労働省",
+    "title": "「労働契約法の施行について」の一部改正について(◆平成30年12月28日基発第1228017号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc3845&dataType=1&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "076cd0dfd04ce94eda36c830a165326ab76266da1be3761c687b25884ceb574a",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 21,
+    "agency": "厚生労働省",
+    "title": "児童福祉法に基づく保育所等の利用調整の取扱いについて（通知）(◆平成27年02月03日雇児発第203003号府政共生第98号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc0937&dataType=1&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "a979a14657de9074a4c4b42efbabb62c953db447d8cd912da0268e8f19305e93",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 22,
+    "agency": "厚生労働省",
+    "title": "保育所の設置認可等について(◆平成12年03月30日児発第295号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00ta9197&dataType=1&mode=0&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "ce09e795bbe7c575af94a3b5e6d337495b0d780e2e2bed3a537939879a5e1aed",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 23,
+    "agency": "厚生労働省",
+    "title": "就学前の子どもに関する教育、保育等の総合的な提供の推進に関する法律等の施行について（通知）〔児童福祉法〕(◆平成18年09月08日雇児発第908002号文科初第592号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tb3221&dataType=1&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "d7f7d2c27558c5f970fa637e98b6c12c069e847ba054be5979adaf3ac8711ef9",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 24,
+    "agency": "厚生労働省",
+    "title": "児童福祉法等の一部改正について(◆平成09年06月11日児発第411号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc_keyword?dataId=00ta8906&dataType=1&keyword=%E5%85%90%E7%AB%A5%E7%A6%8F%E7%A5%89%E6%B3%95%E7%AD%89%E3%81%AE%E4%B8%80%E9%83%A8%E6%94%B9%E6%AD%A3%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6&mode=0&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "7a083d7c50eddf43a69e9dbfac99bf4fdbee276ee73a85085064c4f967b7d49e",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 25,
+    "agency": "厚生労働省",
+    "title": "子ども・子育て支援新制度に係る児童福祉施設の設備及び運営に関する基準の一部改正について（通知）(◆平成26年09月05日雇児発第905004号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc0410&dataType=1&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "cf1e3e2db9ece068cd2c70bdecc45dc5640233afbb4c9b35fe8fae1fe512a4b5",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 26,
+    "agency": "蕨市",
+    "title": "粗大ごみの出し方｜蕨市公式ウェブサイト",
+    "url": "https://www.city.warabi.saitama.jp/kurashi/gomi/dashikata/1003925.html",
+    "charset": "utf-8",
+    "sha256": "bfaf7ced97db13541e43008ee178721e7eaef37a29722e39aaf05d9bc1a19767",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 27,
+    "agency": "横浜市",
+    "title": "お申込みに係る注意事項 横浜市",
+    "url": "https://www.city.yokohama.lg.jp/kurashi/sumai-kurashi/gomi-recycle/gomi/shushu/sodaigomi/chuui/chuuijikou.html",
+    "charset": "utf-8",
+    "sha256": "da35626e7c3c63008e4972af7a4ce09b309b06657c9f5241a7c01d6eafb77317",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 28,
+    "agency": "春日部市",
+    "title": "粗大ごみについて／春日部市公式ホームページ",
+    "url": "https://www.city.kasukabe.lg.jp/kurashi/gomi_recycle/kateigomi/23888.html",
+    "charset": "utf-8",
+    "sha256": "277377adb887355dd2d55f10990831272ef32df7af7a5c01b6079932b3347543",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 29,
+    "agency": "宇治市",
+    "title": "住民票の写し及び印鑑登録証明書のコンビニ交付サービス - 宇治市公式ホームページ",
+    "url": "https://www.city.uji.kyoto.jp/soshiki/43/73363.html",
+    "charset": "utf-8",
+    "sha256": "9facbd2506eecf55cf988f967998f045c7f08a73cd828b34d5410b56e07c7a3c",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 30,
+    "agency": "立川市",
+    "title": "コンビニ交付サービスのご案内｜立川市",
+    "url": "https://www.city.tachikawa.lg.jp/kurashi/koseki/1026333/1026467.html",
+    "charset": "utf-8",
+    "sha256": "fd740d0922a315e199d0f8e9c44e9e1d9b2f2b1247651c970de15a2cebda8527",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 31,
+    "agency": "坂出市",
+    "title": "コンビニ交付（住民票などの証明書取得） - 坂出市ホームページ",
+    "url": "https://www.city.sakaide.lg.jp/soshiki/simin/konbinikoufu.html",
+    "charset": "utf-8",
+    "sha256": "6a3ca3545508b41f5dd2c5797be26c7d1e21d4d94ad9d2feb01fae6984c3c07c",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 32,
+    "agency": "木更津市",
+    "title": "図書館利用案内／木更津市",
+    "url": "https://www.city.kisarazu.lg.jp/soshiki/kyoikuiinkai/toshokan/1/4159.html",
+    "charset": "utf-8",
+    "sha256": "a36c6315fcd56a55744df8974a1aa173bec6256de74e6846449b531240b0b932",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 33,
+    "agency": "広島市立図書館",
+    "title": "貸出・返却・延長｜利用案内｜広島市立図書館",
+    "url": "https://www.library.city.hiroshima.jp/information/guide/guide3.html",
+    "charset": "utf-8",
+    "sha256": "6b66cce754f1239268a432269ce7f8e65bb547a6ca3f642501f3a327d4147337",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 34,
+    "agency": "花巻市",
+    "title": "花巻市立図書館利用案内｜花巻市",
+    "url": "https://www.city.hanamaki.iwate.jp/bunkasports/bunka/1019887/tosyokan/1002045.html",
+    "charset": "utf-8",
+    "sha256": "fd751c5b5cdb22d26ed55f1b9d25400b5ae2e7cbb8ac89e165cb3fd29021f535",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 35,
+    "agency": "さいたま市",
+    "title": "さいたま市／非常用物資の備蓄",
+    "url": "https://www.city.saitama.lg.jp/001/011/015/009/001/p000037.html",
+    "charset": "utf-8",
+    "sha256": "dee6a88f521155df34015019d5d021706e98bcded6954c121f90d03a6241590c",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 36,
+    "agency": "高崎市",
+    "title": "水道メーターの見方 - 上下水道 - 高崎市公式ホームページ（料金課）",
+    "url": "https://www.city.takasaki.gunma.jp/site/jougesuidou/4757.html",
+    "charset": "utf-8",
+    "sha256": "50478491c5e45ca9a97d5e5b6336fe95eb49675afabe13eece114f7d097d87b3",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 37,
+    "agency": "船橋市",
+    "title": "放置自転車等対策｜船橋市公式ホームページ",
+    "url": "https://www.city.funabashi.lg.jp/kurashi/koutsu/002/p093533.html",
+    "charset": "utf-8",
+    "sha256": "33290af9928b641a9934c3de811154944532d7cec89d1fb5d1dffd07f370f8f4",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 38,
+    "agency": "防府市",
+    "title": "保育所を利用したい - 防府市公式ホームページ",
+    "url": "https://www.city.hofu.yamaguchi.jp/site/kosodate-portal/hoikusyo-riyou.html",
+    "charset": "utf-8",
+    "sha256": "61668f738f3e1b10289cb5b96c357095a53c3564fc10097fea5799cbe57d17d1",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 39,
+    "agency": "名古屋市",
+    "title": "公園・緑地の利用｜名古屋市公式ウェブサイト",
+    "url": "https://www.city.nagoya.jp/kurashi/douro/1015622/1015702/1015714.html",
+    "charset": "utf-8",
+    "sha256": "d2b5d8d46b3ec40c97da3976712587101f4b64ac1db0ba0a6a95448064df66f3",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 40,
+    "agency": "袖ケ浦市",
+    "title": "公園を利用されるみなさまへのお願い - 袖ケ浦市公式ホームページ（都市整備課）",
+    "url": "https://www.city.sodegaura.lg.jp/soshiki/toshi/kouennworiyousareruminasamahenoonegai.html",
+    "charset": "utf-8",
+    "sha256": "678fb36d0ea8e0cf6d54c563d9546213fbb039059757ed61826157f449179605",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 41,
+    "agency": "習志野市",
+    "title": "公園の利用方法について／習志野市ホームページ",
+    "url": "https://www.city.narashino.lg.jp/kurashi/seikatukankyo/kouen/27807.html",
+    "charset": "utf-8",
+    "sha256": "050eece82a928b66db590c8faaa82755292d8104e9ed5fe496e6b06da9fc92b3",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 42,
+    "agency": "多治見市",
+    "title": "公園利用のルールとマナー｜多治見市公式ホームページ",
+    "url": "https://www.city.tajimi.lg.jp/kurashi_tetsuduzuki/machizukuri/1005701/1010853.html",
+    "charset": "utf-8",
+    "sha256": "73ed75ab6327840c49bb204a08db7d35b6929d07ecdeb83ad2249bfb0eb65d55",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 43,
+    "agency": "札幌市",
+    "title": "ペットの飼い方と飼育マナーについて／札幌市",
+    "url": "https://www.city.sapporo.jp/s049/2057.html",
+    "charset": "utf-8",
+    "sha256": "a475309aed7839a5e51a6bd69ffceba66a325a10fe0007c5f678b0c7618cf586",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 44,
+    "agency": "三鷹市",
+    "title": "三鷹市 ｜ペット（犬・猫等）の飼い主のマナー",
+    "url": "https://www.city.mitaka.lg.jp/c_service/000/000752.html",
+    "charset": "utf-8",
+    "sha256": "ed42776f92626d92ce2f1aa60467df26ad16091514a7c4ced53a834d3085684b",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 45,
+    "agency": "尼崎市",
+    "title": "市職員や公的機関職員などをかたる電話にご注意ください！｜尼崎市公式ホームページ",
+    "url": "https://www.city.amagasaki.hyogo.jp/kurashi/ansin/1026009/1017717.html",
+    "charset": "utf-8",
+    "sha256": "bfb1c9ac65e78dbc9f8c3fdd643b49f0cc2199d890d1ee1498632994b7fba7cc",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 46,
+    "agency": "吹田市",
+    "title": "特殊詐欺に注意！｜吹田市公式ウェブサイト",
+    "url": "https://www.city.suita.osaka.jp/kurashi/1018593/1017975/1029115.html",
+    "charset": "utf-8",
+    "sha256": "726b0fad2c68dd93a6394b1f43d61dc1cdfdda49d88837a1891024560c2f72a2",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 47,
+    "agency": "熊本市",
+    "title": "市役所職員を名乗る不審者にご注意ください！！ / 熊本市公式サイト",
+    "url": "https://www.city.kumamoto.jp/kiji00334853/index.html",
+    "charset": "utf-8",
+    "sha256": "548fe4923d6146bbe70baad34741bdb9cb8967976f3fb5709441d918b4a9bdbc",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 48,
+    "agency": "福島市",
+    "title": "【認可保育施設を利用したいかた】保育施設の利用案内／福島市公式ホームページ",
+    "url": "https://www.city.fukushima.fukushima.jp/kosodate-portal/nenrei/zerosai/hoikushisetsu/13362.html",
+    "charset": "utf-8",
+    "sha256": "fe3744e455e80a4f08258129e888b2dfeb8dbb0a6e3403a7d6f60eb462b3e47c",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 49,
+    "agency": "八王子市",
+    "title": "放置自転車対策｜八王子市公式ホームページ",
+    "url": "https://www.city.hachioji.tokyo.jp/kurashi/life/001/004/p006836.html",
+    "charset": "utf-8",
+    "sha256": "69b5b1dab37b0ae0591510df95e4939f325bada54382fb9482aec2720f108ab6",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 50,
+    "agency": "静岡市",
+    "title": "放置自転車等の撤去：静岡市公式ホームページ",
+    "url": "https://www.city.shizuoka.lg.jp/s3792/s001420.html",
+    "charset": "utf-8",
+    "sha256": "c30bcb9e91fd9676c62fff8ce41f8302ff4a65de5c1e3dc517a245c0b4a76ef1",
+    "kind": "解説・広報"
+  }
+]

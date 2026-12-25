@@ -1,4 +1,4 @@
-// node verification/proofreading/score.cjs [--round11] [人工例のJSONL] [公文書のJSONL] [補助試験のJSONL]
+// node verification/proofreading/score.cjs [--round11|--round12] [人工例のJSONL] [公文書のJSONL] [第11回のみ補助試験のJSONL]
 // 引数なしでは記録済みの初回値を集計する。比較用の文や判断は言語サーバーには渡さない。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -6,7 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const load = file => fs.readFileSync(file, 'utf8').trimEnd().split('\n').map(line => JSON.parse(line));
-const data = name => load(path.join(__dirname, 'round10', name + '.jsonl'));
+const data = (name, round) => load(path.join(__dirname, round, name + '.jsonl'));
 const modes = ['general', 'technical', 'official-notice', 'public-relations'];
 const categories = ['誤字脱字', '同音異義語', '慣用句', '文法・敬語', '技術文書', '告示・通知', '解説・広報'];
 const digest = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -63,6 +63,41 @@ function quantiles(ms) {
   return [0.5, 0.95].map(q => ms[Math.ceil(ms.length * q) - 1].toFixed(2)).join(' / ');
 }
 
+function validateResult(row, { otak, jr }, isPublic) {
+  const preset = isPublic ? (row.source <= 25 ? modes[2] : modes[3]) : row.otak.preset;
+  assert.equal(otak.preset, preset, row.id);
+  assert.equal(jr.mode, preset === modes[2] ? 4 : preset === modes[3] ? 5 : 0, row.id);
+  for (const n of [jr.n, jr.v, jr.b]) assert(Number.isInteger(n) && n >= 0, row.id);
+  if (isPublic) {
+    for (const result of [otak, jr]) {
+      assert(['なし', '参考', '保留', '誤'].includes(result.status), row.id);
+      assert(Number.isFinite(result.ms) && result.ms >= 0, row.id);
+    }
+  } else {
+    for (const result of [otak, jr]) {
+      assert(Number.isInteger(result.control) && result.control >= 0, row.id);
+      for (const h of result.hits) {
+        assert(Number.isInteger(h.a) && Number.isInteger(h.b) && h.a >= 0 &&
+          h.a < h.b && h.b <= row.bad.length, row.id);
+      }
+    }
+    // 選択範囲に複数の指摘が重なる場合、画面で確認した追加の見出しは末尾に記録する。
+    assert(jr.ranges.length <= jr.hits.length && jr.hits.length <= jr.n, row.id);
+    assert.equal(jr.ranges.length === 0, jr.n === 0, row.id);
+    for (const h of jr.hits.slice(jr.ranges.length)) {
+      assert.equal(h.additional, true, row.id);
+      assert(jr.hits.slice(0, jr.ranges.length).some(p => overlaps([p.a, p.b], h)), row.id);
+    }
+    jr.ranges.forEach(([a, b], i) => {
+      const hit = jr.hits[i];
+      assert.equal(hit.additional, undefined, row.id);
+      // 文頭で選択が空なら、指摘欄から確認した語の右端だけを補完する。
+      assert.equal(a, hit.a, row.id);
+      if (a || b) assert.equal(b, hit.b, row.id);
+    });
+  }
+}
+
 // 問題文、対照文、出典は初回のものを共有する。製品ごとの結果は丸ごと入れ替え、
 // 今回の記録が欠けているときに初回の診断や判定を混ぜない。
 function attachResults(original, results, isPublic) {
@@ -71,36 +106,29 @@ function attachResults(original, results, isPublic) {
   return original.map(row => {
     const result = map.get(row.id);
     assert(result, row.id);
-    const { otak, jr } = result;
     const hash = isPublic ? row.sha256 : digest(JSON.stringify([row.bad, row.good]));
     assert.equal(result.sha256, hash, row.id);
-    const preset = isPublic ? (row.source <= 25 ? modes[2] : modes[3]) : row.otak.preset;
-    assert.equal(otak.preset, preset, row.id);
-    assert.equal(jr.mode, preset === modes[2] ? 4 : preset === modes[3] ? 5 : 0, row.id);
-    for (const n of [jr.n, jr.v, jr.b]) assert(Number.isInteger(n) && n >= 0, row.id);
-    if (isPublic) {
-      for (const result of [otak, jr]) {
-        assert(['なし', '参考', '保留', '誤'].includes(result.status), row.id);
-        assert(Number.isFinite(result.ms) && result.ms >= 0, row.id);
-      }
-    } else {
-      for (const result of [otak, jr]) {
-        assert(Number.isInteger(result.control) && result.control >= 0, row.id);
-        for (const h of result.hits) {
-          assert(Number.isInteger(h.a) && Number.isInteger(h.b) && h.a >= 0 &&
-            h.a < h.b && h.b <= row.bad.length, row.id);
-        }
-      }
-      assert.equal(jr.ranges.length, jr.hits.length, row.id);
-      jr.ranges.forEach(([a, b], i) => {
-        const hit = jr.hits[i];
-        // 文頭で選択が空なら、指摘欄から確認した語の右端だけを補完する。
-        assert.equal(a, hit.a, row.id);
-        if (a || b) assert.equal(b, hit.b, row.id);
-      });
-    }
-    return { ...row, otak, jr };
+    validateResult(row, result, isPublic);
+    return { ...row, otak: result.otak, jr: result.jr };
   });
+}
+
+// 改善後に固定した入力の順序・文面・出典を照合する。改行コードの差は無視する。
+function validateRound12(rows, publicRows, sources) {
+  const hashLines = list => digest(list.map(r => JSON.stringify(r)).join('\n') + '\n');
+  assert.equal(hashLines(rows.map(({ id, category, kind, bad, good }) => ({ id, category, kind, bad, good }))),
+    '94334c8e5a2d12363ecb78cea1ba63f3c9a0e660743438b33964b02d26cb998f', '人工例の入力が変わっています');
+  assert.equal(hashLines(publicRows.map(({ id, source, location, length, sha256 }) =>
+    ({ id, source, location, length, sha256 }))),
+    '221630781ccf698bbdb66502a16d52c287c986467723d2419bf8db8de6813e5a', '原文の参照情報が変わっています');
+  assert.equal(digest(JSON.stringify(sources)),
+    '28d49921f2959c81a18a095d5adb3fc7e72a9b2f33bf1483175fac339ed5cc4d', '出典が変わっています');
+  const expected = { 技術文書: modes[1], '告示・通知': modes[2], '解説・広報': modes[3] };
+  for (const row of rows) {
+    assert.equal(row.otak.preset, expected[row.category] ?? modes[0], row.id);
+    validateResult(row, row, false);
+  }
+  for (const row of publicRows) validateResult(row, row, true);
 }
 
 function scoreProbes(fresh) {
@@ -135,13 +163,15 @@ function scoreProbes(fresh) {
 
 function run() {
   const args = process.argv.slice(2);
-  const repeat = args[0] === '--round11';
-  if (repeat) args.shift();
-  const read = (name, isPublic) => repeat ? attachResults(data(name),
-    load(path.join(__dirname, 'round11', name + '.jsonl')), isPublic) : data(name);
+  const round = args[0]?.startsWith('--') ? args.shift().slice(2) : 'round10';
+  assert(['round10', 'round11', 'round12'].includes(round), '指定した比較回はありません');
+  const repeat = round === 'round11';
+  const read = (name, isPublic) => repeat ? attachResults(data(name, 'round10'),
+    data(name, round), isPublic) : data(name, round);
   const rows = read('pairs', false);
   const publicRows = read('public', true);
-  const sources = require('./round10/sources.json');
+  const sources = require('./' + (repeat ? 'round10' : round) + '/sources.json');
+  if (round === 'round12') validateRound12(rows, publicRows, sources);
   assert.equal(rows.length, 3000);
   assert.equal(new Set(rows.map(r => r.id)).size, rows.length);
   assert.equal(new Set(rows.flatMap(r => [r.bad, r.good])).size, rows.length * 2);
@@ -188,9 +218,9 @@ function run() {
       assert.equal(digest(hit.text), r.sha256);
       assert.equal(hit.preset, r.source <= 25 ? 'official-notice' : 'public-relations');
       assert.deepEqual(hit.hits.map(h => h.code), r.otak.codes, r.id + ' は要再判定');
-      if (repeat) assert.equal(digest(JSON.stringify(hit.hits)), r.otak.diagnosticHash, r.id + ' は要再判定');
+      if (round !== 'round10') assert.equal(digest(JSON.stringify(hit.hits)), r.otak.diagnosticHash, r.id + ' は要再判定');
     }
-    console.log('公文書の原文ハッシュと診断を照合。目視判定は' + (repeat ? '再比較分。' : '初回分。'));
+    console.log('公文書の原文ハッシュと診断を照合。目視判定は ' + round + ' の記録を使用。');
   }
   if (repeat) scoreProbes(probes);
   console.log('otak-lsp 単独修正で一致', rows.filter(r => r.otak.hits.some(h =>

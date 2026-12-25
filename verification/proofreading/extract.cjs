@@ -4,11 +4,13 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const sources = require('./round10/sources.json');
-const [folder, output] = process.argv.slice(2);
-if (!folder || !output) throw new Error('原本フォルダーと出力先のJSONファイルを指定してください。');
+const args = process.argv.slice(2);
+const round = args[0] === '--round12' ? args.shift().slice(2) : 'round10';
+const sources = require('./' + round + '/sources.json');
+const [folder, output] = args;
+if (args.length !== 2 || folder.startsWith('--')) throw new Error('[--round12] 原本フォルダー 出力先JSONを指定してください。');
 const hash = x => crypto.createHash('sha256').update(x).digest('hex');
-const records = fs.readFileSync(path.join(__dirname, 'round10/public.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+const records = fs.readFileSync(path.join(__dirname, round, 'public.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
 const rows = [];
 for (const s of sources) {
   const html = fs.readFileSync(path.join(folder, s.source + '.html'));
