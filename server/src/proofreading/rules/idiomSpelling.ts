@@ -170,6 +170,14 @@ function doubledVerb(tokens: readonly Token[], index: number, text: string, star
   return verb;
 }
 
+// 「五分の一を超える」の一は独立した数詞。「一線」などに補うと数量が変わる。
+// 「責を負う」も名詞が一字で成立し、責任の脱字とは限らない。
+function expandsValidNoun(surface: string, stem: string): boolean {
+  if (stem.length !== surface.length + 1 || stem[0] !== surface[0] || stem.slice(2) !== surface.slice(1)) return false;
+  return (/^[〇零一二三四五六七八九十百千万億兆]/u.test(surface) && PARTICLE.test(surface[1]) && HAN.test(stem[1])) ||
+    (surface === '責を負' && stem === '責任を負');
+}
+
 // 既存の個別ルールを優先する。語の部分訂正と句全体の訂正を同時に出さない。
 export function createIdiomSpellingChecker(expressions: readonly string[]) {
   const { index, readings, matchMeaning } = indexSpellings([...IDIOM_HEADWORDS, ...expressions, ...IDIOM_SLOT_HEADWORDS]);
@@ -221,6 +229,7 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
       if (!target && !reading) end = meaning?.end ?? doubled?.end ?? i;
       const suggestion = reading?.replacement ?? target?.stem ?? meaning?.replacement ?? doubled?.surface;
       if (!suggestion || ambiguous || (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(i, ctx.bracketRanges))) continue;
+      if (target && !reading && expandsValidNoun(text.slice(i, end), target.stem)) continue;
       const start = ctx.offsetToPosition(i);
       const taken = occupied.get(start.line);
       if (taken) {

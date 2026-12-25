@@ -24,6 +24,19 @@ function corrected(text: string) {
 
 describe('正用形を索引にした慣用句の照合', () => {
   it.each([
+    '利用者の七分の一を超えた。', '二つの割合の合計が一を超えない。',
+    '指定地域にその一を置く。', '受託者は預かった物の保管の責を負う。',
+    '委員会の一の長が指揮する。',
+  ])('独立した数詞や一字の名詞を脱字と判定しない「%s」', async text => {
+    expect(checkIdiomUsage(context(text))).toEqual([]);
+    expect(checkIdiomUsage(context(text), await new MeCabAnalyzer().analyze(text))).toEqual([]);
+  });
+
+  it('数詞を含む慣用句の重複は引き続き直す', () => {
+    expect(corrected('彼の技術に一目目を置いている。')).toBe('彼の技術に一目を置いている。');
+  });
+
+  it.each([
     ['新人は実務で経験をしっかり踏みました。', '新人は実務で経験をしっかり積みました。'],
     ['舞台で場数を磨いた。', '舞台で場数を踏んだ。'],
     ['昨年の決勝でも敗北を返した。', '昨年の決勝でも敗北を喫した。'],
