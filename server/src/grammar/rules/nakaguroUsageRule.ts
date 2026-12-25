@@ -71,6 +71,8 @@ export class NakaguroUsageRule implements AdvancedGrammarRule {
     const consecutiveNakaguro = this.findConsecutiveNakaguro(context.documentText);
 
     for (const issue of consecutiveNakaguro) {
+      // 引用末尾の三点以上は、列挙の区切りでなく発話の省略として使われる。
+      if (issue.match.length >= 3 && /^[」』”]/u.test(context.documentText[issue.index + issue.match.length] ?? '')) continue;
       diagnostics.push(new AdvancedDiagnostic({
         range: {
           start: { line: 0, character: issue.index },

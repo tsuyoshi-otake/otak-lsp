@@ -76,6 +76,7 @@ export const HOMOPHONE_CATEGORIES = {
   testRun: /実験|試験|テスト|試運転|試験運用|試験導入|試験開放|試験公開|手続|運用|手順|サービス|アルゴリズム/u,
   testingEvidence: /試験的|限定的|仮運用|一時的|短期間|評価用|評価試験|検証用|負荷試験|実験的|パイロット/u,
   government: /県|市|町|区|政権|政府|自治体|省|省庁|国会|行政|役所/u,
+  statutoryWork: /規定により|規定に基づ|[法令条項]第[一二三四五六七八九十百千0-9０-９]+|準用する/u,
   food: /煮物|焼き魚|焼き肉|魚|肉|麺|米|食事|弁当|餃子|豆|おかず|寿司|刺身|サラダ|皿|ご飯|茶碗|食卓|食堂/u,
   eating: /食べ|つま|摘ま|はさ|挟|持ち上げ|取り分け|ほぐ|口に運/u,
   crossing: /渡[っらりるれ]|通行|横断|渡航/u,
@@ -453,7 +454,8 @@ export const HOMOPHONE_SEMANTIC_GROUPS: readonly HomophoneGroup[] = [
   ] },
   { reading: 'シコウ', senses: [
     sense('施行', '法令を実施する意味', 'action', [['object', 'regulation'], ['near', 'government']]),
-    sense('施工', '建設工事を行う意味', 'action', [['object', 'work'], ['near', 'fabrication']]),
+    sense('施工', '建設工事を行う意味', 'action', [['object', 'work'], ['near', 'fabrication']],
+      { counterevidence: [['near', 'statutoryWork']] }),
     sense('試行', '試しに実施する意味', 'action', [['object', 'testRun'], ['near', 'testingEvidence']]),
     { word: '思考', meaning: '考える意味' },
     { word: '嗜好', meaning: '好みを指す意味' },

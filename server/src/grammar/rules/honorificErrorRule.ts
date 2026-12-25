@@ -29,7 +29,7 @@ const NARU_HONORIFIC_STEMS = [
 const NARU_HONORIFIC_STEM_ALTERNATIVES = NARU_HONORIFIC_STEMS.join('|');
 const NARU_HONORIFIC_STEM_AT_END = new RegExp(`(?:${NARU_HONORIFIC_STEM_ALTERNATIVES})$`, 'u');
 const MAX_NARU_HONORIFIC_STEM_LENGTH = Math.max(...NARU_HONORIFIC_STEMS.map(stem => stem.length));
-const DOUBLE_HONORIFIC = new RegExp(`(おっしゃ|いらっしゃ|なさ|くださ|お目にかか|(?:${NARU_HONORIFIC_STEM_ALTERNATIVES})にな)られ`, 'gu');
+const DOUBLE_HONORIFIC = new RegExp(`(おっしゃ|いらっしゃ|なさ|くださ|召し上が|召しあが|お目にかか|(?:${NARU_HONORIFIC_STEM_ALTERNATIVES})にな)られ`, 'gu');
 
 /** 「研究室にお戻りになる」の後ろの「に」のように、尊敬語の一部かどうかを判定する。 */
 export function isHonorificNaruParticle(particle: Token, next: Token | undefined, text: string): boolean {

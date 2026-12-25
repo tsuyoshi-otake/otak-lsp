@@ -239,11 +239,14 @@ export class HomophoneRule implements AdvancedGrammarRule {
       });
     }
 
+    // 活用語尾まで扱った候補と、辞書で語尾を分割した同じ動詞の候補を重ねない。
+    const earlierStarts = new Set(results.map(finding => finding.range.start.character));
     for (const { token, preferred, argument } of verbArgumentHomophones(tokens, text)) {
-      if (earlierRanges.has(`${token.start}:${token.end}`)) continue;
+      if (earlierStarts.has(token.start)) continue;
+      earlierStarts.add(token.start);
       results.push({
         ...homophoneError(token.surface, token.start, [preferred],
-          `「${argument}」に続く動作であれば「${preferred}」を検討してください。`),
+          `「${argument}」に関わる動作であれば「${preferred}」を検討してください。`),
         reading: token.reading,
         severity: DiagnosticSeverity.Information
       });

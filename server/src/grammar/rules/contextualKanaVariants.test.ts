@@ -62,6 +62,18 @@ const cases: Array<{ text: string; before: string; after: string; forms: Form[] 
   ] }
 ];
 
+it('賛否を表す名詞と依頼を強調する副詞の「是非」を区別する', () => {
+  for (const text of ['再配置の是非を問う。', '是非について議論する。', '制度の是非が争点だ。']) {
+    expect(check(text, [['是非', '名詞', '一般']])).toEqual([]);
+  }
+  expect(check('是非お越しください。', [['是非', '副詞']]).some(d => d.code === 'kanji-opening')).toBe(true);
+});
+
+it('期限の起算点と取扱いの対象である具体物を保つ', () => {
+  expect(check('受理の時から数える。', [['時', '名詞', '非自立', '時', 'トキ']])).toEqual([]);
+  expect(check('有害な物を貯蔵する。', [['物', '名詞', '非自立', '物', 'モノ']])).toEqual([]);
+});
+
 it.each(cases)('「$before」は形態素と活用に合わせ「$after」を1件提案する', ({ text, before, after, forms }) => {
   const rendered = `📄${text}`;
   const start = rendered.indexOf(before);

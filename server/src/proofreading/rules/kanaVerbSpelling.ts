@@ -1,5 +1,6 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { checkLocalKanaSpelling } from './localKanaSpelling';
+import { checkRepeatedTerms } from './repeatedTerm';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
 // 正しい語幹だけを登録し、同じ活用をする語の入力候補をまとめて作る。
@@ -168,6 +169,8 @@ export function checkKanaVerbSpelling(ctx: ProofreadingRuleContext, tokens: read
           !(before.isVerb() && before.conjugationForm === '連用形')) continue;
       const observed = ctx.text.slice(start, end.start);
       if (!/^[ぁ-ゖ]+$/u.test(observed)) continue;
+      // 促音を大書した「あつた・あつて」は「集める」の語幹脱落と区別できない。
+      if (observed === 'あつ' && /^[てた]/u.test(end.surface)) continue;
       let preferred = variants.get(observed);
       const doubled = j === i - 2 && first.isVerb() && first.conjugation.startsWith('一段') &&
         /^(?:連用形|未然形)$/u.test(first.conjugationForm) && first.surface.length >= 2 &&
@@ -188,6 +191,8 @@ export function checkKanaVerbSpelling(ctx: ProofreadingRuleContext, tokens: read
       break;
     }
   }
+  // 同じ表記に文書内の根拠と一般辞書の候補がある場合は、前者を優先する。
+  for (const issue of checkRepeatedTerms(ctx, diagnosed)) result.push(issue);
   for (const issue of checkLocalKanaSpelling(ctx, tokens, diagnosed)) result.push(issue);
   return result;
 }

@@ -19,6 +19,7 @@ import { containsJapanese } from '../../utils/regexPatterns';
 import { BracketRangeDetector } from '../../proofreading/bracketRangeDetector';
 import { computeLineStarts, offsetToLineAndCharacter } from '../../utils/lineStarts';
 import { splitLines } from '../../utils/stringUtils';
+import { writtenForms } from './writtenStyle';
 
 const GODAN_CONTINUATIVE = new Map([
   ['う', 'い'], ['く', 'き'], ['ぐ', 'ぎ'], ['す', 'し'], ['つ', 'ち'],
@@ -324,6 +325,18 @@ export class StyleConsistencyRule implements AdvancedGrammarRule {
     const lines = context.shared?.lines ?? splitLines(context.documentText);
     const structuralLines = lines.map(line => /^[ \t]*(?:#{1,6}[ \t]|[-*+][ \t]|\d+[.)][ \t]|・)/u.test(line));
     const quoteLines = lines.map(line => /^[ \t]*>/u.test(line));
+    for (const sentence of context.sentences) {
+      for (const { start, end, replacement } of writtenForms(sentence)) {
+        const { line } = offsetToLineAndCharacter(lineStarts, start);
+        if (quoteLines[line] || structuralLines[line] || detector.isInsideBracket(start, brackets)) continue;
+        diagnostics.push(new AdvancedDiagnostic({
+          range: this.createRange(sentence, start - sentence.start, end - sentence.start),
+          message: '書き言葉にそろえる場合は、口語の短縮形を改めることができます。',
+          code: 'style-inconsistency', ruleName: this.name,
+          severity: DiagnosticSeverity.Information, suggestions: [replacement]
+        }));
+      }
+    }
     const inconsistencies = this.findInconsistencies(context.sentences, sentence => {
       // 文分割により閉じ括弧が次の文に移っても、引用中の文末を集計から除く。
       const ending = sentence.start + sentence.text.trimEnd().length - 1;

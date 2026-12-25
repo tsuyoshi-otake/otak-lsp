@@ -73,7 +73,7 @@ const ADVERB_AGREEMENT_RULES: AdverbAgreementPattern[] = [
 const RARELY = new Set(['めったに', '滅多に']);
 const DEGREE = new Set(['どんなに', 'どれほど', 'いくら', 'たとえ', '例え', 'よしんば']);
 const CONDITIONAL = new Set(['万一', '万が一', '仮に']);
-const NEGATIVE_ADVERBS = new Set([...RARELY, '一向に', '少しも', 'ろくに', '碌に', '到底', 'なかなか', 'ほとんど',
+const NEGATIVE_ADVERBS = new Set([...RARELY, 'しか', '一向に', '少しも', 'ろくに', '碌に', '到底', 'なかなか', 'ほとんど',
   'まったく', 'さっぱり', 'まるで', 'よほどのことがない限り', 'びくとも', '毛頭', '断じて',
   'みじんも', '微塵も', 'たりとも', 'とても', '露ほども', 'つゆほども', 'ついぞ', 'さらさら', '一切']);
 const MODAL_CUES = new Set(['ぜひとも', 'まさか', 'いったい', '今にも', 'あいにく', 'もしかすると', 'もしかしたら']);
@@ -236,6 +236,9 @@ function honorificRequest(sentence: Sentence, verb: Token, previous: Token | und
 
 function scopedCue(sentence: Sentence, tokens: Token[], index: number): string | undefined {
   const token = tokens[index];
+  // 限定の係助詞だけを対象にする。名詞の「しか」や「もしかすると」は除く。
+  if (token.surface === 'しか' && token.posDetail1 === '係助詞' && tokens[index - 1]?.pos === '名詞' &&
+      tokens[index - 1].end === token.start && tokens[index + 1]?.isVerb()) return 'しか';
   const end = token.end - sentence.start;
   const tail = sentence.text.slice(Math.max(0, end - 11), end);
   const suffix = tail.match(/(?:びくとも|[み微]じんも|微塵も|(?:露|つゆ)ほども|もしかすると|もしかしたら|万が一)$/u)?.[0];
@@ -357,6 +360,8 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
           (adverb && (CONDITIONAL.has(adverb) || MODAL_CUES.has(adverb) || NEGATIVE_ADVERBS.has(adverb)) &&
             previous.end === adverbStart + adverb.length));
       if ((token.pos === '記号' && !openingComma) || (previous && previous.end !== token.start)) adverb = undefined;
+      // 「しか～し得ない」「しか～できず」のような後続の別の節へ持ち越さない。
+      if (adverb === 'しか' && !token.isVerb() && token.pos !== '助動詞') adverb = undefined;
 
       const surface = previous?.end === token.start && token.pos === '助詞'
         ? previous.surface + token.surface : token.surface;
@@ -424,6 +429,11 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
       }
 
       if (MODAL_CUES.has(adverb)) {
+        if (adverb === '今にも' && token.surface === 'そう' && previous?.isVerb() && previous.end === token.start) {
+          // 「今にも消えそうな光を見た」の「見た」にまで「今にも」を掛けない。
+          adverb = undefined;
+          continue;
+        }
         const error = modalEnding(adverb, sentence, index, adverbStart);
         if (error) {
           errors.push(error);
@@ -515,7 +525,7 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
         const contextual = CONTEXTUAL_NEGATION.has(error.adverb) || CONTEXTUAL_CUES.has(error.adverb) || error.adverb === '必ず' || error.adverb === 'いくら';
         diagnostics.push(new AdvancedDiagnostic({
           range: error.range,
-          message: `副詞「${error.adverb}」は「${error.expectedEnding}」などと呼応します。${location}「${error.actualEnding}」との呼応を確認してください。`,
+          message: `${error.adverb === 'しか' ? '係助詞' : '副詞'}「${error.adverb}」は「${error.expectedEnding}」などと呼応します。${location}「${error.actualEnding}」との呼応を確認してください。`,
           code: 'adverb-agreement',
           ruleName: this.name,
           severity: contextual ? DiagnosticSeverity.Information : undefined,

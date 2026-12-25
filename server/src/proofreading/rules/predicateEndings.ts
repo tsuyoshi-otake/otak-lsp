@@ -1,4 +1,5 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { verbContinuative } from '../../grammar/rules/honorificInflection';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
 // 活用の誤りで辞書の区切りが変わる場合にも、形容詞の原形と短い接続部を照合する。
@@ -15,6 +16,9 @@ const CONNECTIVE = '前後の語のつながりと活用を確認してくださ
 const POLITE = '丁寧な表現の語尾に脱字や余分な文字がないか確認してください。';
 
 function adjective(token: Token, next: Token, text: string): Correction | undefined {
+  if (token.baseForm === '強いる' && token.surface === '強い' && text.startsWith('かった', next.start)) {
+    return { original: '強いかった', replacement: '強かった', reason: ADJECTIVE_STEM };
+  }
   if (token.pos === '形容詞' && token.baseForm.endsWith('い')) {
     const stem = token.baseForm.slice(0, -1);
     const tail = text.slice(token.start + stem.length, token.start + stem.length + 7);
@@ -22,9 +26,13 @@ function adjective(token: Token, next: Token, text: string): Correction | undefi
       const fix = (before: string, after: string): Correction => ({
         original: stem + before, replacement: stem + after, reason: ADJECTIVE_STEM
       });
-      if (/^[いく]かった/u.test(tail)) return fix(tail.slice(0, 4), 'かった');
-      if (/^いく(?=な[いくかっ]|[一-龯]|な[るっり]|[しす]ま)/u.test(tail)) return fix('いく', 'く');
-      if (tail.startsWith('いければ')) return fix('いければ', 'ければ');
+      if (/^[いく]かった/u.test(tail)) return token.baseForm === 'いい'
+        ? { original: 'いいかった', replacement: 'よかった', reason: ADJECTIVE_STEM } : fix(tail.slice(0, 4), 'かった');
+      if (/^いく(?=な[いくかっ]|[一-龯、，]|な[るっり]|[しす]ま)/u.test(tail)) return fix('いく', 'く');
+      if (/^いけ?れば/u.test(tail)) return fix(tail.startsWith('いれ') ? 'いれば' : 'いければ', 'ければ');
+      if (token.surface === stem + 'く' && next.surface === 'そう' && next.posDetail1 === '接尾') {
+        return fix('くそう', (token.baseForm === 'ない' || token.baseForm === 'よい' ? 'さ' : '') + 'そう');
+      }
       if (tail.startsWith('かったくて')) return fix('かったくて', 'くて');
       if (/^くい[一-龯]/u.test(tail)) return fix('くい', 'い');
       if (/^い?だ(?:[。！？!?]|$)/u.test(tail)) return fix(tail.startsWith('だ') ? 'だ' : 'いだ', 'い');
@@ -40,6 +48,8 @@ function adjective(token: Token, next: Token, text: string): Correction | undefi
   });
   if (next.surface === 'い' && /[一-龯]/u.test(text.charAt(next.end))) return fix('い', 'な');
   if (next.surface === 'かっ' && text.startsWith('た', next.end)) return fix('かった', 'だった');
+  if (next.surface === 'けれ' && text.startsWith('ば', next.end)) return fix('ければ', 'ならば');
+  if (next.surface === 'く' && /^[一-龯、，]|^な[るっり]|^し[てま]/u.test(text.slice(next.end, next.end + 2))) return fix('く', 'に');
   return undefined;
 }
 
@@ -77,6 +87,11 @@ function auxiliary(token: Token, next: Token, text: string): Correction | undefi
     return { original: surface + next.surface, replacement: surface + 'に関する', reason: CONNECTIVE };
   }
   if (token.isVerb() && surface === token.baseForm) {
+    // 「来るそうなので」など、伝聞の「そうだ」に続く説明とは区別する。
+    if (next.surface === 'そう' && /^な[一-龯]/u.test(text.slice(next.end, next.end + 2))) {
+      const stem = verbContinuative(token);
+      if (stem) return { original: surface + 'そう', replacement: stem + 'そう', reason: '様子を表す「そうな」は動詞の連用形に続けます。' };
+    }
     if (next.surface === 'する' && token.conjugation.startsWith('一段') && !text.startsWith('すると', next.start)) {
       return { original: surface + 'する', replacement: surface, reason: CONNECTIVE };
     }
@@ -103,6 +118,7 @@ const ENDINGS: readonly [RegExp, string, string][] = [
   [/ますです(?=[。！？!?]|$)/gu, 'ます', POLITE],
   [/まし(?:また|ますた)(?=[。！？!?]|$)/gu, 'ました', POLITE],
   [/いますた(?=[。！？!?]|$)/gu, 'います', POLITE],
+  [/(?<!い)ますた(?=[。！？!?]|$)/gu, 'ました', POLITE],
   [/([いた])ですた(?=[。！？!?]|$)/gu, '$1です', POLITE],
   [/(?<![いた])ですた(?=[。！？!?]|$)/gu, 'でした', POLITE],
   [/(楽しみ|残念|安心|予定)でず(?=[。！？!?]|$)/gu, '$1です', POLITE],

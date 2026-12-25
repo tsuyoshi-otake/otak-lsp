@@ -90,6 +90,10 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
       // 一文字は数詞として独立したトークンだけを対象にする。
       // 慣用表記、複合語の接頭辞、住所の丁目と「第」に続く序数は除外する。
       const next = match.index + match[0].length;
+      if (preceding === '第' && /^[条項号編章節款目]/u.test(text[next] ?? '')) continue;
+      // 異なる階層を示す漢数字と枝番号は、それぞれの表記を維持する。
+      if (/^の[0-9０-９]+(?:の|[をがはにでと、。）」]|$)/u.test(text.slice(next, next + 12)) &&
+          (!preceding || /[第、。\s（「]/u.test(preceding))) continue;
       const fixedExpression = (match[0] === '一' && ['人', 'つ', '度'].includes(text[next])) ||
         (match[0] === '二' && (text.startsWith('重', next) || text.startsWith('点リーダ', next))) ||
         text.startsWith('丁目', next) || isRateUnit(text, match.index, next);
@@ -104,6 +108,13 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
     // アラビア数字の検出
     const arabicPattern = new RegExp(ARABIC_NUMERAL_PATTERN.source, 'g');
     while ((match = arabicPattern.exec(text)) !== null) {
+      const before = text.slice(Math.max(0, match.index - 5), match.index);
+      const after = text.slice(match.index + match[0].length, match.index + match[0].length + 2);
+      // 項の先頭の番号と、イ（１）のような細目の参照は本文の数量とは独立している。
+      if ((!before || /[\r\n]$/u.test(before)) && after.startsWith('　')) continue;
+      if (/[（(]$/u.test(before) && /^[）)]/u.test(after) &&
+          (before.length === 1 || /(?:[イロハニホヘトチリヌルヲの]|当該|前記|下記|及び|若しくは|又は|[）)](?:、|から|と))[（(]$/u.test(before))) continue;
+      if (/(?:別表|備考|様式|注|条の|項の|号の)$/u.test(before) && /^[のにをはが、。]/u.test(after)) continue;
       arabic.push({ value: match[0], index: match.index });
     }
 

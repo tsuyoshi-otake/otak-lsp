@@ -25,12 +25,25 @@ export function preserveKanji(
   if (config.enableOyobiNarabini && (word === '及び' || word === '並びに')) return true;
   if (config.enableMatawaWakushikuwa &&
       (word === '若しくは' || word === '又は' || (word === '又' && documentText.startsWith('又は', start)))) return true;
+  // 賛否・可否を表す名詞と、依頼などを強調する副詞を区別する。
+  if (word === '是非') {
+    return documentText[start - 1] === 'の' ||
+      /^(?:を|が|は|も|の|について|に関|次第|如何|[」』】])/u.test(documentText.slice(start + 2, start + 8));
+  }
   // 「あの時の写真」のように、指示語が挙げた時点で名詞を修飾する用法は漢字を残す。
-  if (word === '時') return /^[あこそど]の時の$/u.test(documentText.slice(Math.max(0, start - 2), start + 2));
+  if (word === '時') {
+    const around = documentText.slice(Math.max(0, start - 2), start + 4);
+    return /[あこそど]の時の|の時(?:から|まで|以[前後降]|をもって)/u.test(around);
+  }
   if (word === '様') {
     return token !== undefined && (token?.surface !== '様' || token.posDetail1 !== '非自立' || token.reading !== 'ヨウ');
   }
   if (word !== '物') return false;
+  // 法令の列挙・定義や保管等の対象となる具体物。「物とする」等の形式名詞とは区別する。
+  const before = documentText.slice(Math.max(0, start - 10), start);
+  const after = documentText.slice(start + 1, start + 13);
+  if (/^(?:を(?:交付|引き?渡|保管|貯蔵|集積|収去|押収|廃棄|設置|譲渡|製造|含む)|のいずれか)/u.test(after) ||
+      (/(?:掲げる|定める|該当する|その他の)$/u.test(before) && /^(?:をいう|に限る|[。、）])/u.test(after))) return true;
   // 「揚げ物」「食べ物」や、別トークンの接尾語になった「物」は形式名詞として開かない。
   if (token !== undefined && (token?.surface !== '物' || token.pos !== '名詞' || token.posDetail1 !== '非自立')) return true;
   // 「物を棚に置く」など、目的地を挟んで物理的な操作を表す用法も対象にする。

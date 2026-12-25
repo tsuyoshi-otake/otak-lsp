@@ -1,6 +1,6 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { HOMOPHONE_CONTEXT_LIMIT } from './homophoneContextPatterns';
-import { extendNounGroups, nounSenseEvidence } from './homophoneNounFrames';
+import { acceptsNounUse, extendNounGroups, nounSenseEvidence } from './homophoneNounFrames';
 import {
   HOMOPHONE_CATEGORIES,
   HOMOPHONE_SEMANTIC_GROUPS,
@@ -25,6 +25,7 @@ interface ContextWindow {
   leftClause: string;
   right: string;
   afterCase: string;
+  afterAdjunct: string;
   afterCaseObject: string;
   afterCasePredicate: string;
   afterCaseGoal: string;
@@ -49,7 +50,20 @@ for (const group of GROUPS) {
       const stem = observed.word.slice(0, -1);
       for (const ending of GODAN_RA_ENDINGS) WORDS.set(stem + ending, { group, observed, ending });
     } else {
-      WORDS.set(observed.word, { group, observed });
+      // 同音の候補と近音の候補の両方を持つ語は、元の読み・反証を保持したまま統合する。
+      // 読み索引には混ぜず、「決裁」の別候補が「決済」にも波及するのを避ける。
+      const prior = WORDS.get(observed.word);
+      if (prior && prior.group.reading !== group.reading) {
+        const canonical = observed.reading && observed.reading !== group.reading ? prior : { group, observed };
+        const extra = canonical === prior ? group : prior.group;
+        const senses = canonical.group.senses;
+        WORDS.set(observed.word, {
+          ...canonical,
+          group: { ...canonical.group, senses: [...senses, ...extra.senses.filter(s => !senses.some(old => old.word === s.word))] }
+        });
+      } else {
+        WORDS.set(observed.word, { group, observed });
+      }
     }
   }
 }
@@ -145,12 +159,27 @@ function skipModifiers(text: string, offset: number, start: number, tokensAt: Re
 }
 
 function afterCaseArgument(right: string, start: number, tokensAt: ReadonlyMap<number, Token>) {
-  const context = { afterCase: '', afterCaseObject: '', afterCasePredicate: '', afterCaseGoal: '', afterCaseGoalPredicate: '' };
+  const context = { afterCase: '', afterAdjunct: '', afterCaseObject: '', afterCasePredicate: '', afterCaseGoal: '', afterCaseGoalPredicate: '' };
   const marker = CASE_PREFIX.exec(right);
   if (!marker) return context;
 
   const head = skipModifiers(right, marker[0].length, start, tokensAt);
   context.afterCase = right.slice(head);
+  // 「資金を地元の銀行から調達」のような出所・場所・手段を一つだけ読み飛ばす。
+  // 新しい主語・目的語や助動詞の「で」は節の切れ目になり得るので越えない。
+  let cursor = head;
+  for (let count = 0; count < 8; count++) {
+    const token = tokensAt.get(start + cursor);
+    if (!token || !token.surface || !right.startsWith(token.surface, cursor)) break;
+    cursor += token.surface.length;
+    if (token.pos === '名詞' || token.pos === '接頭詞') continue;
+    if (count === 0 || token.pos !== '助詞') break;
+    if (token.surface === 'の') continue;
+    if (token.posDetail1 === '格助詞' && /^(?:で|から|に|へ)$/u.test(token.surface)) {
+      context.afterAdjunct = right.slice(skipModifiers(right, cursor, start, tokensAt));
+    }
+    break;
+  }
   if (marker[0].startsWith('を')) {
     const goal = CASE_GOAL.exec(context.afterCase);
     if (goal) {
@@ -242,17 +271,21 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
       const expectedReading = existing.observed?.reading ?? existing.group.reading;
       if (token.posDetail1 === '固有名詞' || (reading !== '' && reading !== '*' && reading !== expectedReading)) {
         found.delete(token.start);
+        continue;
       }
-      continue;
     }
 
-    // 「消化機」のような未登録の複合語も、辞書の読みと強い文脈がそろうときに確かめる。
-    if (existing !== undefined || token.pos !== '名詞' || !/^(?:一般|サ変接続|副詞可能|形容動詞語幹)$/u.test(token.posDetail1)) continue;
+    // 「消化」が登録済みでも「消化機」全体の読みを先に確かめる。
+    // 長い表層形の一部を短い候補で上書きせず、未登録語には別途二つの根拠を求める。
+    if (token.pos !== '名詞' || !/^(?:一般|サ変接続|副詞可能|形容動詞語幹)$/u.test(token.posDetail1)) continue;
     if (tokens[i + 1]?.pos === '名詞' && tokens[i + 1].start === token.end) {
       const split = splitNounOccurrence(text, tokens, i, reading);
-      if (split) found.set(token.start, split);
+      if (split && split.word.length > (existing?.word.length ?? 0)) {
+        found.set(token.start, split);
+        continue;
+      }
     }
-    if (found.has(token.start)) continue;
+    if (existing && existing.word.length >= token.surface.length) continue;
     if (!/^[\p{Script=Han}]{2,3}$/u.test(token.surface)) continue;
     const group = READINGS.get(reading);
     if (group !== undefined && group.inflection === undefined) found.set(token.start, { word: token.surface, start: token.start, group });
@@ -275,6 +308,7 @@ export function detectSemanticHomophones(text: string, tokens: readonly Token[])
       ...afterCaseArgument(right, end, tokensAt),
     };
 
+    if (acceptsNounUse(word, context)) continue;
     if (observed && (supportedSense(observed, context) > 0 || nounSenseEvidence(observed.word, context) > 0)) continue;
 
     // 以前の反証語は同じ分野にあるだけでも一致する。単なる近接では判断せず、

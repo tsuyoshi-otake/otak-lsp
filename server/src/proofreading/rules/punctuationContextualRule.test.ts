@@ -76,5 +76,7 @@ describe('文脈に基づく約物の診断', () => {
     const result = checkPunctuationEvenCount(context('風が吹く………空が暗まる―――灯がともる。'), settings);
     expect(result.map(diagnostic => diagnostic.suggestions)).toEqual([['…………', '……'], ['――――', '――']]);
     expect(checkPunctuationEvenCount(context('「…」と記し、工事車両K―2を示す。'), settings)).toEqual([]);
+    expect(checkPunctuationEvenCount(context('ロゴの i―Link、標示板２７―Ｃと規則九―三を参照。'), settings)).toEqual([]);
+    expect(checkPunctuationEvenCount(context('計画―継続の判断。'), settings)).toHaveLength(1);
   });
 });

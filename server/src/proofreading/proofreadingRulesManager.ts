@@ -18,7 +18,6 @@ import {
 import { checkEraFirstYear } from './rules/eraFirstYearRule';
 import { checkWordUsage } from './rules/wordUsageRule';
 import { checkCompoundSpelling } from './rules/compoundSpelling';
-import { checkRepeatedTerms } from './rules/repeatedTerm';
 import { checkKanaVerbSpelling } from './rules/kanaVerbSpelling';
 import { checkIdiomUsage } from './rules/idiomUsage';
 import { checkVerbConjugation } from './rules/verbConjugationRule';
@@ -84,7 +83,6 @@ export class ProofreadingRulesManager {
     if (categories.typo.enable && categories.typo.wordUsage) {
       for (const diagnostic of checkWordUsage(ctx, tokens)) diagnostics.push(diagnostic);
       for (const diagnostic of checkCompoundSpelling(ctx, tokens)) diagnostics.push(diagnostic);
-      for (const diagnostic of checkRepeatedTerms(ctx)) diagnostics.push(diagnostic);
       for (const diagnostic of checkKanaVerbSpelling(ctx, tokens)) diagnostics.push(diagnostic);
       for (const diagnostic of checkIdiomUsage(ctx, tokens)) diagnostics.push(diagnostic);
       for (const diagnostic of checkVerbConjugation(ctx, tokens)) diagnostics.push(diagnostic);

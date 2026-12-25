@@ -54,6 +54,11 @@ describe('NakaguroUsageRule', () => {
   });
 
   describe('Proper nakaguro usage non-detection', () => {
+    it('発話末の省略記号を残し、引用中の列挙の誤りは検出する', () => {
+      const text = '「それでは・・・」と『連絡は･･･』と「受付・・会計」を比較する。';
+      const result = rule.check([], createContext(text));
+      expect(result.map(d => d.range.start.character)).toEqual([text.indexOf('・・会計')]);
+    });
     // **Property 65: Proper nakaguro usage non-detection**
     // Test: Task 24.3
 

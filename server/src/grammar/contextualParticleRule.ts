@@ -1,5 +1,5 @@
 import { DiagnosticSeverity, Token } from '../../../shared/src/types';
-import { expectedCase } from './caseParticleFrames';
+import { expectedCase, requiresDative } from './caseParticleFrames';
 
 export interface ParticleTokenContext {
   tokens: readonly Token[];
@@ -152,7 +152,8 @@ function checkNounObject(context: ParticleTokenContext, token: Token, head: stri
       return fix(token, 'に', '行為を終える期限を示す場合は「に」を使います。', true);
     }
   }
-  if (predicate && USE_PURPOSE.test(head) && /^(?:使う|用いる|利用)$/u.test(predicate)) {
+  // 「加熱を利用する」など方式そのものを対象に取る場合もある。用途の直後の「利用する」は含めない。
+  if (predicate && USE_PURPOSE.test(head) && /^(?:使う|用いる)$/u.test(predicate)) {
     return fix(token, 'に', '材料や道具の用途を示す場合は「に」を使います。', true);
   }
   if (predicate && ATTACHMENT_SITE.test(head) && /^(?:取り付ける|取りつける|取付ける|固定|装着|取り付け)$/u.test(predicate)) {
@@ -178,6 +179,17 @@ function checkCompoundParticle(context: ParticleTokenContext, token: Token, head
   const suffix = tokens[next];
   if (!suffix || token.end !== suffix.start) {
     return undefined;
+  }
+  if (token.surface === 'にとって' && suffix.surface === 'の' && particleAt(context, step(context, next), 'は')) {
+    return fix(token, 'にとって', '立場を表す「にとって」に「は」を直接続けます。', false, suffix.end);
+  }
+  if (/^(?:に関する|についての|に対する)$/u.test(token.surface) &&
+      /^(?:について|に関して|に対して)$/u.test(suffix.surface) && tokens[step(context, next)]?.isNoun()) {
+    return fix(token, token.surface, '後ろの名詞に係る連語の重なりを確認してください。', false, suffix.end);
+  }
+  if (token.surface === 'が' && suffix.surface === '頼り' && particleAt(context, step(context, next), 'に') &&
+      tokens[step(context, step(context, next))]?.baseForm === 'する' && !PERSON.test(head)) {
+    return fix(token, 'を', '頼りにする対象を示す場合は「を」を使います。', true);
   }
   if (token.surface === 'の' && MEASUREMENT.test(head) && /^(?:未満|以上|以下|以内|超)$/u.test(suffix.surface)) {
     return fix(token, suffix.surface, '数量の上限や下限を示す語は、数量に直接続けます。', false, suffix.end);
@@ -240,6 +252,20 @@ function predicateAfterDuration(context: ParticleTokenContext, index: number): s
 }
 
 function checkObjectMarker(context: ParticleTokenContext, token: Token, head: string, next: number, predicate?: string): ParticleFinding | undefined {
+  const { tokens } = context;
+  const following = step(context, next);
+  if (predicate === '悩ます' && tokens[following]?.baseForm === 'れる' &&
+      !/(?:頭|心|胸|身|神経|人|者|員|家族|たち|達)$/u.test(head) && !PERSON.test(head)) {
+    return fix(token, 'に', '悩まされる原因を示す場合は「に」を使います。', true);
+  }
+  const direct = predicate ?? (tokens[next]?.posDetail1 === 'サ変接続' && tokens[following]?.baseForm === 'できる'
+    ? tokens[next].surface : undefined);
+  if (direct && requiresDative(head, direct)) {
+    const suffix = tokens[next].isVerb() ? following : step(context, following);
+    if (!/^(?:れる|られる|せる|させる)$/u.test(tokens[suffix]?.baseForm ?? '')) {
+      return fix(token, 'に', 'この述語の対象や行き先を示す場合は「に」を使います。', true);
+    }
+  }
   if (particleAt(context, next, 'まで') && particleAt(context, step(context, next), 'に') && token.end === context.tokens[next].start) {
     return { ...fix(token, 'まで', '期限を「までに」で示す場合は、直前の「を」を省きます。', false, context.tokens[next].end), code: 'particle-sequence' };
   }
@@ -373,15 +399,27 @@ function argumentPredicate(context: ParticleTokenContext, first: number): string
   if (/^(?:れる|られる|せる|させる)$/u.test(tokens[after]?.baseForm ?? '')) return undefined;
   // 「後輩を資料を配る係にする」の最初の「を」は、係に続く主節の目的語。
   for (let n = 0; n < 3 && tokens[after]?.pos === '助動詞'; n++) after = step(context, after);
-  if (tokens[after]?.pos === '名詞' && !/^(?:こと|の|予定|必要|つもり|はず|べき|ため|よう|場合|時|とき)$/u.test(tokens[after].surface)) {
+  if (tokens[after]?.pos === '名詞' && !/^(?:こと|の|予定|必要|つもり|はず|べき|ため|よう|場合|時|とき|直後|直前|手順|方法|手段|対策|仕組み|工事)$/u.test(tokens[after].surface)) {
     return undefined;
   }
   return word;
 }
 
 function checkArgumentFrame(context: ParticleTokenContext, token: Token, head: string, next: number): ParticleFinding | undefined {
-  if (!/^[にをへでと]$/u.test(token.surface)) return undefined;
+  if (!/^[にをへでとが]$/u.test(token.surface)) return undefined;
   const { tokens } = context;
+  if (token.surface === 'が') {
+    // 動作主も示される場合に限る。受け身の「報告書が提出された」は argumentPredicate で除く。
+    let subject = nominal(context, context.index, -1, true).edge;
+    for (let i = 0; i < 6 && subject >= 0 && !particleAt(context, subject, 'が', 'は'); i++) {
+      const modifier = tokens[step(context, subject, -1)];
+      const timeComma = tokens[subject].posDetail1 === '読点' && (modifier?.posDetail1 === '副詞可能' ||
+        /^(?:度|回|時|日|月|年|週)$/u.test(modifier?.surface ?? ''));
+      if (tokens[subject].pos === '記号' && !timeComma || tokens[subject].isVerb()) return undefined;
+      subject = step(context, subject, -1);
+    }
+    if (!particleAt(context, subject, 'が', 'は')) return undefined;
+  }
   const second = tokens[next];
   const extra = second?.isParticle() ? second.surface : undefined;
   if (extra && (token.end !== second.start || !/^(?:をに|にが|でに|とに|をで|にを|をが)$/u.test(token.surface + extra))) return undefined;
@@ -456,7 +494,7 @@ export function checkContextualParticle(context: ParticleTokenContext): Particle
   const token = tokens[index];
   const repeated = repeatedConnector(context);
   if (repeated) return repeated;
-  if (!token.isParticle() || !/^(?:を|が|に|へ|で|と|から|の|に対して|に当たり|にあたり)$/u.test(token.surface)) {
+  if (!token.isParticle() || !/^(?:を|が|に|へ|で|と|から|の|に対して|に当たり|にあたり|にとって|に関する|についての|に対する)$/u.test(token.surface)) {
     return undefined;
   }
   const head = nominal(context, index, -1).surface;

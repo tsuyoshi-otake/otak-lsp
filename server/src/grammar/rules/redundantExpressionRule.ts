@@ -154,6 +154,9 @@ const PROCEDURE = /(?:許可|承認|認定|指定|選任|委嘱|委任|委託|�
 function expressesPermission(text: string, verb: Token): boolean {
   const clause = text.slice(Math.max(0, verb.start - 120), verb.end).split(/[。！？!?「」『』\r\n\t　 ]/u).pop() ?? '';
   if (/(?:権|権限|権利)を行使する$/u.test(clause)) return true;
+  // 主体を省いた法令の条項もある。条文の参照や裁量の条件が同じ節にあれば可能形に直さない。
+  if (/(?:第[〇一二三四五六七八九十百千0-9０-９]+[条項号]|前[条項号]|この法律|当該|の規定により|の定めるところにより|必要があると認めるとき|に限り、)/u.test(clause)) return true;
+  if (AUTHORITY.test(clause) && /(?:を置く|をおく|を許す|を拒否する|を提起する|を制限する|を取り消す|を命ずる|を設ける|を委ねる)$/u.test(clause)) return true;
   return PROCEDURE.test(clause) && (AUTHORITY.test(clause) ||
     /(?:規定により|に基づき|の定めるところにより|必要があると認めるときは|許可を受けて|承認を得て)/u.test(clause));
 }

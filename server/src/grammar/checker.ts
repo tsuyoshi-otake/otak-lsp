@@ -34,7 +34,7 @@ const INTRANSITIVE_VERBS = new Set([
 
 // 移動の経路・起点を表す「を」は目的語を取らない動詞でも使える。
 // 「路地裏」のように複数の形態素に分かれる経路名は、連続する名詞句の末尾で判定する。
-const PATH_NAMES = /(?:路地裏?|小径|小みち|石畳|路肩|坂|並木道|高架下|アーケード|遊歩道|歩道橋|山すそ|山裾|土手|堤防|トンネル|横断歩道|参道|遊歩廊)$/u;
+const PATH_NAMES = /(?:路地裏?|小径|小みち|石畳|路肩|坂|並木道|高架下|アーケード|遊歩道|歩道橋|山すそ|山裾|土手|堤防|トンネル|横断歩道|参道|遊歩廊|砂地|砂利道|草地|湿地|雪原|河岸|砂浜)$/u;
 const PATH_VERBS = new Set(['行く', '帰る', '通う', '歩く', '走る']);
 const LAND_ROUTES = /(?:道|通り|路|公園|広場|街|町|中|沿い|周り|辺り|周辺|前|横|廊下|階段|橋|線|区間|周|山|森|浜|庭|庭園|敷地|[市区町村県都府道域園場構境館校]内|市街地|住宅街|郊外|河川敷|野原|草原|砂漠|コース|ルート|トラック|マラソン|距離|キロ|メートル|歩|ここ|そこ|あそこ)$/u;
 const MOTION_ROUTES = new Map<string, RegExp>([
@@ -45,7 +45,7 @@ const MOTION_ROUTES = new Map<string, RegExp>([
   ['歩く', LAND_ROUTES],
   ['走る', LAND_ROUTES],
   ['飛ぶ', /(?:空|空中|上|上空|中|間|距離|キロ|メートル)$/],
-  ['泳ぐ', /(?:海|川|沖|湖|水中|中|コース|距離|キロ|メートル)$/]
+  ['泳ぐ', /(?:海|川|沖|湖|水中|中|海峡|湾|入江|入り江|池|沼|水路|運河|コース|距離|キロ|メートル)$/]
 ]);
 
 const MOTION_DESTINATION = /(?:駅|空港|港|会場|目的地|終点|ホテル|病院|学校|美術館|博物館|図書館|映画館|劇場|動物園|保育園|幼稚園|研究室|会議室)$/u;
@@ -373,6 +373,9 @@ class VerbParticleMismatchRule implements GrammarRule {
 
     // 「を」+ 動詞のパターンをチェック
     if (current.surface === 'を' && next.isVerb()) {
+      // 「をできる限り～」の「できる」は副詞句の一部で、「を」の係り先は後の動詞。
+      if (next.baseForm === 'できる' && next.surface === 'できる' && following?.start === next.end &&
+          /^(?:限り|かぎり|だけ)$/u.test(following.surface)) return null;
       // 「いつと聞く」などが「い（いる）／つ（文語の助動詞）／と」に分割されることがある。
       if (next.surface === 'い' && next.baseForm === 'いる' && following?.surface === 'つ' &&
           following.pos === '助動詞' && next.end === following.start) return null;

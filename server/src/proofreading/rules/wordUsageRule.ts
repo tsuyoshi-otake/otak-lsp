@@ -1,6 +1,7 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 import { checkWordUsageContext } from './wordUsageContext';
+import { checkCivicUsage } from './civicUsage';
 import { WORD_USAGE_SPELLING_ENTRIES } from './wordUsageSpellingEntries';
 import type { WordUsagePreceding } from './wordUsageVariants';
 
@@ -42,11 +43,11 @@ const WORD_USAGE_ENTRIES: readonly WordUsageEntry[] = [
     message: '仮名遣いをそろえる場合は、数量の後の「づつ」を「ずつ」にすることを検討してください。',
   },
   {
-    pattern: /(?<![A-Za-z0-9_])こんにちわ(?=$|[\s、。，．,.！？!?」』）)】\]])/g,
+    pattern: /(?<![A-Za-z0-9_])こん(?:にち|ばん)わ(?=$|[\s、。，．,.！？!?」』）)】\]]|と(?:[言書挨声]|あいさつ|い[いうっ]))/g,
     code: 'kana-usage',
     severity: DiagnosticSeverity.Warning,
-    suggestion: 'こんにちは',
-    message: '挨拶の標準的な表記は「こんにちは」です。',
+    suggestion: word => word.slice(0, -1) + 'は',
+    message: '挨拶の「こんにちは」「こんばんは」の末尾は「は」と書きます。',
   },
   {
     pattern: /やむおえず/g,
@@ -133,7 +134,7 @@ const WORD_USAGE_ENTRIES: readonly WordUsageEntry[] = [
   },
   {
     // 「粉をくだいて」の「くだい」は後ろに動詞の語尾が続くので対象外。
-    pattern: /(?:(?<=[てでを]|ご確認|ご連絡|ご説明|ご回答|ご覧|お受け|お待ち|お送り|お話し|お知らせ|お読み|お持ち)くだいさ?|^くだいさ)(?=$|[。．！？!?」』]|[ねよ](?=$|[。．！？!?」』]))/g,
+    pattern: /(?:(?<=[てでを]|[ご御お]\p{Script=Han}{1,5}[いきぎしちみりえけげせねべめれ]{0,2}|お知らせ)くだいさ?|^くだいさ)(?=$|[。．！？!?」』]|[ねよ](?=$|[。．！？!?」』]))/gu,
     code: 'kana-usage',
     severity: DiagnosticSeverity.Warning,
     suggestion: 'ください',
@@ -302,6 +303,7 @@ const WORD_USAGE_ENTRIES: readonly WordUsageEntry[] = [
 
 export function checkWordUsage(ctx: ProofreadingRuleContext, tokens: readonly Token[] = []): ProofreadingDiagnostic[] {
   const diagnostics = checkWordUsageContext(ctx, tokens);
+  for (const diagnostic of checkCivicUsage(ctx, tokens)) diagnostics.push(diagnostic);
   let tokenStarts: Set<number> | undefined;
   let tokensByEnd: Map<number, Token> | undefined;
   for (const entry of WORD_USAGE_ENTRIES) {

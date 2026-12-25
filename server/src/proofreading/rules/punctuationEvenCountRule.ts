@@ -30,9 +30,10 @@ function checkSingleChar(ctx: ProofreadingRuleContext, spec: EvenSpec): Proofrea
     const start = match.index;
     const end = match.index + match[0].length;
     // 型番や略称の英数字をつなぐ横線は、文中のダッシュとは区別する。
-    if (spec.code === 'even-dash' && count === 1 &&
-        /[A-ZＡ-Ｚ0-9０-９]/u.test(ctx.text[start - 1] ?? '') &&
-        /[0-9０-９]/u.test(ctx.text[end] ?? '')) continue;
+    if (spec.code === 'even-dash' && count === 1) {
+      const fragment = ctx.text.slice(start - 1, end + 1);
+      if (/^[A-Za-zＡ-Ｚａ-ｚ0-9０-９〇一二三四五六七八九十][―—][A-Za-zＡ-Ｚａ-ｚ0-9０-９〇一二三四五六七八九十]$/u.test(fragment)) continue;
+    }
     // 記号名の説明などで「…」のように単体を引用した箇所は維持する。
     if (spec.code === 'even-leader' && count === 1 &&
         ['「」', '『』', '“”', '""'].includes(ctx.text.slice(start - 1, start) + ctx.text.slice(end, end + 1))) continue;

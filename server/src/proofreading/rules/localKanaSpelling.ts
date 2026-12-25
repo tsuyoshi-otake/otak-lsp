@@ -1,5 +1,6 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
-import { kanaSpellingAt } from './kanaSpellingIndex';
+import { kanaSpellingAt, typingVariants } from './kanaSpellingIndex';
+import { katakanaSpellings } from './katakanaSpelling';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
 // 「を…た」「の…を」など、前後の助詞や活用語尾が同じ箇所どうしを照合する。
@@ -15,17 +16,6 @@ interface Spelling {
   inDictionary: boolean;
 }
 
-// 余分な一字、抜けた一字、隣接二字の転置のいずれか一つだけを許す。
-function* variants(word: string): Iterable<string> {
-  for (let i = 0; i < word.length; i++) {
-    const left = word.slice(0, i);
-    const right = word.slice(i + 1);
-    if (word.length < MAX_LENGTH) yield left + word[i] + word[i] + right;
-    if (i > 0 && (right || /[っんい]$/u.test(word))) yield left + right;
-    if (right && word[i] !== right[0]) yield left + right[0] + word[i] + right.slice(1);
-  }
-}
-
 // 副詞は動作や状態を修飾する位置に限る。辞書で別の語として成立する形には適用しない。
 const adverbs = [
   'あっさり', 'あらかじめ', 'いきなり', 'いつのまにか', 'うっかり', 'うっとり', 'おそらく',
@@ -39,7 +29,7 @@ const adverbs = [
 function adverbSpellings(): ReadonlyMap<string, string | null> {
   const forms = new Map<string, string | null>(adverbs.map(word => [word, null]));
   for (const word of adverbs) {
-    for (const variant of variants(word)) {
+    for (const variant of typingVariants(word)) {
       if (variant.length < 3) continue;
       const previous = forms.get(variant);
       forms.set(variant, previous === undefined || previous === word ? word : null);
@@ -136,7 +126,7 @@ export function checkLocalKanaSpelling(
     for (const [preferred, source] of entries) {
       // 短い断片や、一度しか現れない未登録語を正解と見なさない。
       if (preferred.length < 4 || (!source.inDictionary && (source.count < 2 || preferred.length < 5))) continue;
-      for (const variant of variants(preferred)) {
+      for (const variant of typingVariants(preferred)) {
         const target = entries.get(variant);
         if (!target || target.count !== 1 || target.inDictionary) continue;
         propose(target.start, variant, preferred, '同じ文書で前後の語の使い方が似ています。仮名の順序や過不足を確認してください。');
@@ -147,6 +137,9 @@ export function checkLocalKanaSpelling(
   // 辞書で誤字の箇所が別の語尾と結合する場合もある。既存の活用・文書内照合を優先する。
   const starts = new Map(tokens.map(token => [token.start, token]));
   if (tokens.length) {
+    for (const { start, word, preferred } of katakanaSpellings(ctx, starts)) {
+      propose(start, word, preferred, 'カタカナ語の文字の過不足や順序、大小を確認してください。');
+    }
     for (let start = 0; start < ctx.text.length; start++) {
       if (diagnosed.has(start) || proposals.has(start)) continue;
       const suggestion = kanaSpellingAt(ctx.text, start, starts);

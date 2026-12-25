@@ -1,4 +1,5 @@
 import { TERM_NOTATION_DICTIONARIES } from './termNotationDictionary';
+import type { AdvancedRulesConfig } from '../../../shared/src/advancedTypes';
 
 // 一般語や識別子との衝突を避けるため、大小文字を保ち、短い名称には分野の手掛かりを要求する。
 const terms = [
@@ -23,7 +24,12 @@ const terms = [
   'SharePoint', 'PowerPoint', 'OneDrive', 'OneNote', 'YouTube', 'LinkedIn', 'TikTok',
   'JavaFX', 'WebDriver', 'Selenium', 'Puppeteer', 'Jest', 'Vitest',
   'PyPI', 'CPython', 'SciPy', 'Fastify', 'DataFrame', 'JupyterHub', 'Miniconda',
-  'OpenType', 'TrueType', 'WebP', 'WebM', 'Markdown', 'CommonMark', 'AsciiDoc'
+  'OpenType', 'TrueType', 'WebP', 'WebM', 'Markdown', 'CommonMark', 'AsciiDoc',
+  'SwiftUI', 'Laravel', 'Ubuntu', 'Debian', 'Fedora', 'Linux', 'Podman', 'Helm',
+  'CircleCI', 'Datadog', 'Firebase', 'BigQuery', 'Snowflake', 'WebKit',
+  'WireGuard', 'CoreDNS', 'Wireshark', 'Arduino', 'Figma', 'Slack', 'Safari', 'Microsoft',
+  'Vercel', 'Netlify', 'Logstash', 'Kibana', 'Hadoop', 'Splunk', 'Fastly',
+  'CentOS', 'Alpine', 'Solidity', 'TensorBoard', 'Confluence', 'Conda'
 ];
 const domainHints = new Map([
   ['Rust', /メモリ|実装|言語|コード|開発|コンパイラ|ビルド|移植|プログラム|パッケージ/],
@@ -41,6 +47,11 @@ const domainHints = new Map([
   ['Apache', /サーバ|HTTP|設定|モジュール/],
   ['Jest', /テスト|実行|検証|モック/],
   ['DataFrame', /データ|列|結合|集計|pandas|Python/],
+  ['Helm', /インストール|チャート|Kubernetes|クラスタ|デプロイ|パッケージ/],
+  ['Linux', /環境|端末|サーバ|カーネル|起動|開発|ドライバ|OS/],
+  ['Safari', /ブラウザ|ウェブ|拡張機能|ページ|再生|ブックマーク|iOS|macOS/],
+  ['Slack', /連携|メッセージ|チャンネル|チャット|通知|ワークスペース/],
+  ['Alpine', /Linux|イメージ|コンテナ|Docker/],
 ]);
 
 const knownTerms = new Set(terms);
@@ -53,6 +64,8 @@ const compoundNames = [
   'Microsoft Teams', 'Microsoft Edge', 'Microsoft Store', 'Windows Server', 'Power BI',
   'Apache Kafka', 'Apache Spark', 'Apache Tomcat', 'Open Source Initiative',
   'Amazon Web Services', 'Amazon Linux', 'Tailwind CSS', 'React Native',
+  'Argo CD', 'New Relic', 'Raspberry Pi', 'Google Maps', 'Apache Hadoop', 'Travis CI', 'OpenID Connect',
+  'Microsoft Excel', 'Microsoft Outlook', 'Microsoft Word', 'Google Workspace',
 ];
 // ほかの技術分野で正式な名称は、酷似した語があっても誤記としない。
 // 受理するだけで、無効な辞書から修正候補を追加することはしない。
@@ -66,33 +79,68 @@ const normalizedNames = new Map([...terms, ...compoundNames]
 const titleCaseNames = new Map(terms.filter(term => /^[A-Z][a-z]{5,}$/.test(term))
   .map(term => [term.toLowerCase(), term]));
 
-export function technicalName(words: string): string | undefined {
+// 名称の一部だけでは一般語にもなるため、複合名は全体を照合する。
+const cloudNames = new Map<string, keyof Pick<AdvancedRulesConfig, 'enableAzureDictionary' | 'enableAWSDictionary'>>([
+  ['Microsoft Entra ID', 'enableAzureDictionary'], ['Azure', 'enableAzureDictionary'],
+  ['AWS Lambda', 'enableAWSDictionary'], ['Amazon EC2', 'enableAWSDictionary'],
+  ['Amazon S3', 'enableAWSDictionary'], ['Amazon RDS', 'enableAWSDictionary'],
+]);
+// 名称全体で一度だけ起こる、隣接転置・連打・文字の脱落を索引化する。
+// 区切り記号そのものの欠落は technicalName が正規化して扱う。
+function* mistypedNames(name: string): Iterable<string> {
+  for (let i = 0; i < name.length; i++) {
+    const current = name[i];
+    if (!/[A-Za-z0-9]/.test(current)) continue;
+    const head = name.slice(0, i);
+    const tail = name.slice(i + 1);
+    yield head + current + current + tail;
+    if (tail && tail[0] !== '.' && current !== tail[0]) {
+      yield head + tail[0] + current + tail.slice(1);
+    }
+    if (name.length >= 5) yield head + tail;
+  }
+}
+
+const phraseVariants = new Map<string, string | null>();
+for (const name of [...compoundNames, ...cloudNames.keys()]) {
+  if (cloudNames.has(name)) normalizedNames.set(name.replace(/ /g, '').toLowerCase(), name);
+  for (const spelling of mistypedNames(name)) {
+    const previous = phraseVariants.get(spelling);
+    phraseVariants.set(spelling, previous === undefined || previous === name ? name : null);
+  }
+}
+
+export function technicalName(words: string, config?: AdvancedRulesConfig): string | undefined {
   if (words.length > 40 || !/^[a-zA-Z0-9]+(?:[. -][a-zA-Z0-9]+)*$/.test(words)) return;
   const key = words.replace(/[ .-]/g, '').toLowerCase();
-  const name = normalizedNames.get(key) ??
+  const name = phraseVariants.get(words) ?? normalizedNames.get(key) ??
     (/^[A-Z][a-z]+[A-Z][a-z]+$/.test(words) ? titleCaseNames.get(key) : undefined);
+  const provider = name && cloudNames.get(name);
+  if (provider && !config?.[provider]) return;
   if (!name || name === words || (words.includes('-') && !name.includes('-')) ||
       (words.includes('.') && !name.includes('.'))) return;
   return name;
 }
 
-// 登録時に隣接転置、キーの二度打ち、長い語の一文字脱落を索引化する。
+// 別の意味でよく使われる英単語・略称を短い製品名に補完しない。
+const commonWords = new Set(['Auth', 'Window', 'Reds', 'Ring', 'Print', 'Make', 'Just', 'lack', 'lock',
+  'Lock', 'Shell', 'Store', 'Open', 'Share', 'Clang', 'Spark', 'Mark', 'Late', 'Press', 'Point']);
 const variants = new Map<string, string | null>();
 function add(spelling: string, term: string): void {
+  if (commonWords.has(spelling)) return;
   const previous = variants.get(spelling);
   variants.set(spelling, previous === undefined || previous === term ? term : null);
 }
 for (const term of terms) {
   variants.set(term, null);
+  for (const spelling of mistypedNames(term)) add(spelling, term);
   for (let i = 0; i < term.length; i++) {
     const head = term.slice(0, i);
     const tail = term.slice(i + 1);
     const char = term[i];
-    if (char === '.') continue;
-    if (tail && tail[0] !== '.' && tail[0] !== char) add(head + tail[0] + char + tail.slice(1), term);
-    add(head + char + char + tail, term);
-    if ((term.length >= 7 || (term.length >= 5 && tail[0] === char)) && i > 0 && tail) {
-      add(head + tail, term);
+    // 母音の打ち違いは長い語か分野を確認できる固有名詞に限定する。
+    if ((term.length >= 7 || domainHints.has(term)) && /[aeiou]/.test(char) && tail) {
+      for (const vowel of 'aeiou') if (vowel !== char) add(head + vowel + tail, term);
     }
   }
 }
@@ -105,7 +153,7 @@ add('CMeak', 'CMake');
 // 長い名称では、余計な1文字を除けば辞書語になる場合も調べる。
 // 複数の名称に戻せる入力、英語の複数形、製品名に続く版番号は除外する。
 function removeExtraLetter(word: string): string | undefined {
-  if (word.length < 8 || word.length > 32 || !/^[a-zA-Z]+$/.test(word)) return;
+  if (word.length < 7 || word.length > 32 || !/^[a-zA-Z]+$/.test(word)) return;
   let result: string | undefined;
   for (let i = 1; i < word.length; i++) {
     if (i === word.length - 1 && /[sA-Z]/.test(word[i])) continue;
@@ -117,20 +165,45 @@ function removeExtraLetter(word: string): string | undefined {
   return result;
 }
 
-export function technicalSpelling(text: string, start: number, word: string): string | undefined {
+export function technicalSpelling(text: string, start: number, word: string, config?: AdvancedRulesConfig): string | undefined {
   if (word.length > 40 || isKnownTechnicalTerm(word) || /[\w./@-]/.test(text[start - 1] ?? '') || /[\w/@-]/.test(text[start + word.length] ?? '')) return;
   const term = variants.has(word) ? variants.get(word) :
-    technicalName(word) ?? removeExtraLetter(word);
+    technicalName(word, config) ?? removeExtraLetter(word);
   if (!term) return;
   const hint = domainHints.get(term);
   if (hint) {
     const before = text.slice(Math.max(0, start - 36), start).split(/[。！？\r\n]/u).pop() ?? '';
     const after = text.slice(start + word.length, start + word.length + 36).split(/[。！？\r\n]/u)[0];
-    if (!hint.test(before) && !hint.test(after)) return;
+    const usage = /導入|インストール|開発者|利用環境|リリース|移行|セットアップ|設定|仕様|使い方|(?:を|で)(?:利用|使用|活用|試す|試し|選択|開発|実装|更新|起動|ビルド)/u;
+    if (!hint.test(before) && !hint.test(after) && !usage.test(before) && !usage.test(after)) return;
   }
   return term;
 }
 
 export function isKnownTechnicalTerm(word: string): boolean {
   return knownTerms.has(word) || acceptedNames.has(word);
+}
+
+/**
+ * 製品固有の混合英字名は文書内に同じ表記が二度以上現れたときだけ基準にする。
+ * 単発の隣接転置・二度打ち・脱字に絞り、別の正式名や複数候補は除く。文書間では共有しない。
+ */
+export function localTechnicalNames(words: Iterable<string>): ReadonlyMap<string, string | null> {
+  const counts = new Map<string, number>();
+  for (const word of words) {
+    if (word.length < 7 || word.length > 32 || !/^[A-Z][A-Za-z]+$/.test(word) ||
+        !/[a-z][A-Z]/.test(word) || isKnownTechnicalTerm(word)) continue;
+    counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  const corrections = new Map<string, string | null>();
+  const record = (variant: string, standard: string): void => {
+    if (counts.get(variant) !== 1) return;
+    const prior = corrections.get(variant);
+    corrections.set(variant, prior === undefined || prior === standard ? standard : null);
+  };
+  for (const [name, count] of counts) {
+    if (count < 2) continue;
+    for (const spelling of mistypedNames(name)) record(spelling, name);
+  }
+  return corrections;
 }

@@ -7,8 +7,10 @@
 
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { findHtmlTagRanges } from '../technicalTextRanges';
-import { technicalName, technicalSpelling } from '../../dictionaries/technicalSpelling';
+import { localTechnicalNames, technicalName, technicalSpelling } from '../../dictionaries/technicalSpelling';
 import { technicalKanaSpelling } from '../../dictionaries/technicalKanaSpelling';
+import { technicalKanjiSpelling } from '../../dictionaries/technicalKanjiSpelling';
+import { technicalContrasts } from '../../dictionaries/technicalConcepts';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -257,7 +259,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
   /**
    * テキスト内の誤った表記を検出
    */
-  detectIncorrectNotation(text: string, config: AdvancedRulesConfig): Array<{ incorrect: string; correct: string; index: number }> {
+  detectIncorrectNotation(text: string, config: AdvancedRulesConfig, excludedRanges: readonly Range[] = []): Array<{ incorrect: string; correct: string; index: number }> {
     const { singleWord, phraseTrieRoot, maxPhraseWords } = this.getCompiledDictionaries(config);
 
     const termTokenRegex = new RegExp(TERM_TOKEN_PATTERN.source, TERM_TOKEN_PATTERN.flags);
@@ -272,6 +274,11 @@ export class TermNotationRule implements AdvancedGrammarRule {
     const isWhitespaceOnly = (between: string): boolean => /^\s+$/.test(between);
 
     const results: Array<{ incorrect: string; correct: string; index: number }> = [];
+    const localNames = config.enableWebTechDictionary && tokens.length >= 3
+      ? localTechnicalNames(tokens.filter(t => t.value.length >= 7 &&
+        text[t.start - 1] !== '@' && text[t.end] !== '@' &&
+        !this.isInExcludedRegion(t.start, t.value.length, excludedRanges)).map(t => t.value))
+      : undefined;
 
     for (let i = 0; i < tokens.length; ) {
       let node: PhraseTrieNode | null = phraseTrieRoot;
@@ -302,7 +309,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
         for (let j = i + 1; j < tokens.length && j < i + 3; j++) {
           if (tokens[j].start !== tokens[j - 1].end + 1 || text[tokens[j].start - 1] !== ' ') break;
           if (tokens[j].end - tokens[i].start > 40) break;
-          const name = technicalName(text.slice(tokens[i].start, tokens[j].end));
+          const name = technicalName(text.slice(tokens[i].start, tokens[j].end), config);
           if (name) best = { endIndex: j, correct: name };
         }
       }
@@ -310,6 +317,11 @@ export class TermNotationRule implements AdvancedGrammarRule {
       if (best) {
         const start = tokens[i].start;
         const end = tokens[best.endIndex].end;
+        // 正式名の末尾が別名としても登録されている場合、すでにある接頭語を重ねない。
+        if (text.slice(Math.max(0, end - best.correct.length), end) === best.correct) {
+          i = best.endIndex + 1;
+          continue;
+        }
         results.push({
           incorrect: text.slice(start, end),
           correct: best.correct,
@@ -321,7 +333,8 @@ export class TermNotationRule implements AdvancedGrammarRule {
 
       const token = tokens[i];
       const correct = singleWord.get(token.value) ??
-        (config.enableWebTechDictionary ? technicalSpelling(text, token.start, token.value) : undefined);
+        (config.enableWebTechDictionary ? technicalSpelling(text, token.start, token.value, config) : undefined) ??
+        (text[token.start - 1] !== '@' && text[token.end] !== '@' ? localNames?.get(token.value) : undefined);
       if (correct) {
         results.push({
           incorrect: token.value,
@@ -354,10 +367,13 @@ export class TermNotationRule implements AdvancedGrammarRule {
     }
 
     if (config.enableWebTechDictionary) {
-      for (const match of text.matchAll(/[ァ-ヺー]+/gu)) {
+      // 片仮名に似た漢字を語中に一つ含む OCR 誤記も、辞書の候補がある場合だけ扱う。
+      for (const match of text.matchAll(/[ァ-ヺー]+(?:[夕卜力口工二](?!\p{Script=Han})[ァ-ヺー]*)?|\p{Script=Han}{2,}/gu)) {
         const incorrect = match[0];
         const index = match.index!;
-        const correct = singleWord.get(incorrect) ?? technicalKanaSpelling(text, index, incorrect);
+        const correct = singleWord.get(incorrect) ?? (/[ァ-ヺー]/u.test(incorrect[0])
+          ? technicalKanaSpelling(text, index, incorrect)
+          : technicalKanjiSpelling(text, index, incorrect));
         if (correct) results.push({ incorrect, correct, index });
       }
     }
@@ -458,7 +474,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
       ...this.getTableExampleColumnRanges(text, context.shared?.lines)
     ]);
 
-    const errors = this.detectIncorrectNotation(text, context.config);
+    const errors = this.detectIncorrectNotation(text, context.config, excludedRanges);
 
     for (const error of errors) {
       // ファイル拡張子は識別子の一部であり、本文の技術用語ではない。
@@ -484,6 +500,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
 
     // 表記自体は正しいので、用途を特定できる短い文脈に限って確認を促す。
     if (context.config.enableWebTechDictionary) {
+      const reported = new Set<number>();
       for (const { pattern, replacement, purpose } of TECHNICAL_CONTEXT) {
         for (const match of text.matchAll(pattern)) {
           const end = match.index! + match[0].length;
@@ -491,6 +508,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
           if (/^(?:ではな|でなく|とは異な|と区別|じゃな|とは呼ば|を使わ)/u.test(text.slice(end, end + 6))) continue;
           if (/[ \t]{2,}/u.test(match[0])) continue;
           if (this.isInExcludedRegion(match.index!, match[0].length, excludedRanges)) continue;
+          reported.add(end - match[1].length);
           diagnostics.push(new AdvancedDiagnostic({
             range: {
               start: { line: 0, character: end - match[1].length },
@@ -503,6 +521,17 @@ export class TermNotationRule implements AdvancedGrammarRule {
             suggestions: [replacement]
           }));
         }
+      }
+      for (const { start, end, replacement, scopeStart, scopeEnd } of technicalContrasts(text)) {
+        if (reported.has(start) || this.isInExcludedRegion(scopeStart, scopeEnd - scopeStart, excludedRanges)) continue;
+        diagnostics.push(new AdvancedDiagnostic({
+          range: { start: { line: 0, character: start }, end: { line: 0, character: end } },
+          message: `説明に照らして「${text.slice(start, end)}」と「${replacement}」のどちらが適切か確認してください。`,
+          severity: DiagnosticSeverity.Information,
+          code: 'term-notation',
+          ruleName: this.name,
+          suggestions: [replacement]
+        }));
       }
     }
     return diagnostics;

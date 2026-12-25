@@ -80,6 +80,12 @@ describe('NumeralStyleMixRule', () => {
   describe('算用数字に付く位取り', () => {
     const analyzer = new MeCabAnalyzer();
 
+    it.each(['別記、五の３に従い12件を調べる。', '２　法第十七条第三項を準用する。',
+      '当該（２）から（５）までに定める額の三分の一を交付する。',
+      '第四十二条第二号イ（３）で定める。'])('本文の数量と項や枝番号を区別する %s', async text => {
+      expect(rule.check(await analyzer.analyze(text), createContext(text))).toHaveLength(0);
+    });
+
     it.each(['平均一日供給量', '推定一日蒸散量', '基準一回投与量', '設備一台稼働率'])(
       '基準を示す複合名詞の内部を数字の揺れに含めない %s', async name => {
         const text = name + 'は月に12回調査します。';

@@ -53,8 +53,37 @@ function conjugatedPair(expression: RegExp, forms: Readonly<Record<string, strin
 const PATTERNS: DirectionPattern[] = [
   // ラ行特殊活用の敬語は「ます」の前がイ音便、「た・て」の前が促音便になる。
   {
-    expression: /(おっしゃ|仰|いらっしゃ|なさ|くださ|下さ)(り|る)(?=ま(?:す|し|せ))/gu,
+    expression: /(おっしゃ|仰|いらっしゃ|なさ|くださ|下さ|ござ|御座)(り|る)(?=ま(?:す|し|せ))/gu,
     suggest: ([, stem]) => ({ replacement: stem + 'い' })
+  },
+  {
+    // 「拝見になる」など、謙譲語の語幹に尊敬の「になる」を接続した形。
+    expression: /(拝見|拝読|拝聴)(?=にな(?:っ[たて]|る|りま|らな|れば))/gu,
+    suggest: ([word], before) => otherSide(before)
+      ? { replacement: word === '拝見' ? 'ご覧' : word === '拝読' ? 'お読み' : 'お聞き', contextual: true } : undefined
+  },
+  {
+    expression: /申し上げなさ(?=いま|っ[たて]|る|らな|れば)/gu,
+    suggest: (_match, before) => otherSide(before) ? { replacement: 'おっしゃ', contextual: true } : undefined
+  },
+  {
+    // 先方からの許可や機会を明示した場合、「させていただく」はそのまま残す。
+    expression: /(拝見|拝読|拝聴|拝借|拝受)させて(?:いただ|頂)き(?=ま[すしせ])/gu,
+    suggest: ([, stem], before) => /許可|許し|承諾|厚意|機会|お招き|特別に|ご配慮/u.test(before)
+      ? undefined : { replacement: stem + 'し', contextual: true }
+  },
+  {
+    expression: /申し上げし(?=ま[すしせ])/gu,
+    suggest: () => ({ replacement: '申し上げ' })
+  },
+  {
+    expression: /いたさせて(?:いただ|頂)き(?=ま[すしせ])/gu,
+    suggest: () => ({ replacement: 'いたし', contextual: true })
+  },
+  {
+    expression: new RegExp(`(${DIRECTED_STEMS})になさい(?=ま[すしせ])`, 'gu'),
+    suggest: ([, stem], before, after) => otherSide(before) || /^ま(?:す|した)か/u.test(after)
+      ? undefined : { replacement: stem + 'いたし', contextual: true }
   },
   {
     expression: /(おっしゃ|仰|いらっしゃ|なさ|くださ|下さ)(?:り|らっ)(?=た(?![いくさがかけ])|て)/gu,

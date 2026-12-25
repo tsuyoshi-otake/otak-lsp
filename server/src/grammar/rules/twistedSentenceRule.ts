@@ -5,13 +5,13 @@
  * 要件: 3.1, 3.2, 3.3
  */
 
-import { Token } from '../../../../shared/src/types';
+import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
   RuleContext,
   AdvancedDiagnostic,
-  TwistedSentence
+  TwistedSentence, Sentence
 } from '../../../../shared/src/advancedTypes';
 
 /**
@@ -49,10 +49,60 @@ const TWISTED_PATTERNS_REGEX: Array<{ pattern: RegExp; explanation: string }> = 
     explanation: '「〜は」と「〜たいです」が対応していません。「〜は〜ことです」の形式を検討してください'
   },
   {
-    pattern: /[^の]の(特技|得意|長所)は[^を]*を[^。]*です/,
+    pattern: /[^の]の(特技|得意|長所)は[^を。！？\s]*を[^。！？\s]*(?<!こと|点|もの)です/,
     explanation: '「〜は」と述語が対応していません。文の構造を見直してください'
   }
 ];
+
+const NOMINAL_TOPICS = new Set(['目的', '目標', '趣味', '特技', '夢', '希望', '願い', '役割', '使命', '抱負', '特徴', '特色', '長所', '短所', '利点', '欠点', '理由', '原因']);
+const PROPERTY = /^(?:特徴|特色|長所|短所|利点|欠点)$/u;
+
+/** 連続した一節で、名詞を主題にしながら別の動作・性質をそのまま述べた場合。 */
+function nominalPredicate(sentence: Sentence): { start: number; end: number; replacement: string; topic: string } | undefined {
+  let topic: string | undefined;
+  let subject = false;
+  let object = false;
+  const { tokens } = sentence;
+  const last = tokens[tokens.length - 1];
+  if (!last || !/^[。！!]$/u.test(last.surface)) return undefined;
+  for (let i = 0; i < tokens.length - 1; i++) {
+    const token = tokens[i];
+    const previous = tokens[i - 1];
+    if (previous && previous.end !== token.start) topic = undefined;
+    if (token.surface === 'は' && previous?.end === token.start && NOMINAL_TOPICS.has(previous.surface) &&
+        tokens[i - 2]?.surface !== 'という') {
+      topic = previous.surface;
+      subject = object = false;
+      continue;
+    }
+    if (!topic) continue;
+    if (token.pos === '記号' && !(token.posDetail1 === '読点' && previous?.surface === 'は') ||
+        /^(?:は|ので|けれど|なら|ば|ても|から|とき|場合|わけ|こと|ため|について|として)$/u.test(token.surface) ||
+        (token.surface === 'も' && previous?.surface !== 'で')) topic = undefined;
+    if (token.posDetail1 === '格助詞') {
+      if (token.surface === 'が') subject = true;
+      if (token.surface === 'を') object = true;
+    }
+  }
+  const end = tokens[tokens.length - 2];
+  if (!topic || end.end !== last.start) return undefined;
+  const predicate = tokens[tokens.length - 3];
+  const polite = end.surface === 'です' && end.pos === '助動詞' && predicate?.isVerb() && predicate.conjugationForm === '基本形';
+  if (polite) return { topic, start: end.start, end: end.end, replacement: 'ことです' };
+  if (/^(?:理由|原因)$/u.test(topic)) {
+    const action = predicate?.baseForm === 'する' ? tokens[tokens.length - 4]?.surface : predicate?.baseForm;
+    if (!subject || end.conjugation !== '特殊・タ' || !predicate?.isVerb() && predicate?.baseForm !== 'ない' ||
+        /^(?:述べる|説明|解明|調査|究明|確認|分析|報告|特定|公表|発表|指摘|記載|語る|明かす|書く|伝える|示す|話す|言う|答える|調べる|突き止める)$/u.test(action ?? '')) return undefined;
+    return { topic, start: end.start, end: end.end, replacement: end.surface + 'からだ' };
+  }
+  if (PROPERTY.test(topic)) {
+    if ((!subject && !object && !tokens.some(t => t.surface === 'に')) || end.conjugationForm !== '基本形' ||
+        !(end.pos === '形容詞' || end.baseForm === 'ない')) return undefined;
+    return { topic, start: end.start, end: end.end, replacement: end.surface + '点だ' };
+  }
+  if (subject || !object || !end.isVerb() || end.conjugationForm !== '基本形' || end.posDetail1 === '非自立') return undefined;
+  return { topic, start: end.start, end: end.end, replacement: end.surface + 'ことだ' };
+}
 
 /**
  * ねじれ文検出ルール
@@ -124,6 +174,18 @@ export class TwistedSentenceRule implements AdvancedGrammarRule {
   check(tokens: Token[], context: RuleContext): AdvancedDiagnostic[] {
     const diagnostics: AdvancedDiagnostic[] = [];
     const errors = this.detectTwistedSentences(context.documentText);
+
+    for (const sentence of context.sentences) {
+      const correction = nominalPredicate(sentence);
+      if (!correction) continue;
+      const { topic, start, end, replacement } = correction;
+      diagnostics.push(new AdvancedDiagnostic({
+        range: { start: { line: 0, character: start }, end: { line: 0, character: end } },
+        message: `「${topic}は」に対応する文末の形を確認してください。`,
+        code: 'twisted-sentence', ruleName: this.name, severity: DiagnosticSeverity.Information,
+        suggestions: [replacement]
+      }));
+    }
 
     for (const error of errors) {
       diagnostics.push(new AdvancedDiagnostic({

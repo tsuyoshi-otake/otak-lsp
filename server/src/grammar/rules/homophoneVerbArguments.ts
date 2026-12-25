@@ -1,5 +1,6 @@
 import { Token } from '../../../../shared/src/types';
 import { previousCase } from './homophoneCaseModifiers';
+import { VERB_FRAGMENTS, VERB_FRAMES, matchVerbFrame } from './homophoneVerbArgumentsFrames';
 
 // 活用の種類と送り仮名が同じ動詞を、直前の格助詞と名詞句の末尾で区別する。
 // 名詞句全体を登録しないため「地域史研究部の集合写真」のような修飾や複合にも対応する。
@@ -38,7 +39,7 @@ const FAMILIES: readonly VerbFamily[] = [
     alternatives: ['乗る', '載る'],
     senses: [
       ['載る', /(?:新聞|広報誌|雑誌|週刊誌|会報|名簿|辞書|教科書|ウェブサイト|ホームページ|地図|パンフレット|カタログ|時刻表|チラシ)に$/u],
-      ['乗る', /(?:新幹線|列車|電車|客船|飛行機|自転車|バス|フェリー|タクシー|路面電車|バイク|ボート|相談|誘い|調子)に$/u],
+      ['乗る', /(?:新幹線|列車|電車|客船|船|飛行機|自転車|バス|フェリー|タクシー|路面電車|バイク|ボート|エレベーター|観覧車|ロープウェイ|モノレール|馬|相談|誘い|調子)に$/u],
     ],
   },
   {
@@ -52,7 +53,7 @@ const FAMILIES: readonly VerbFamily[] = [
     alternatives: ['会う', '合う', '遭う', '逢う'],
     senses: [
       ['遭う', /(?:事故|被害|災害|水害|災難|盗難|詐欺|ひったくり|大雨|豪雨|夕立|雷雨|吹雪|トラブル|渋滞|困難)に$/u],
-      ['合う', /(?:好み|趣味|目的|条件|要件|規格|用途|季節|予算|体質|口|性格|日程|サイズ|雰囲気|料理|味付け|風味|食材|献立|服装|肌色|髪色|体形|体型|寸法)に$/u],
+      ['合う', /(?:(?:好み|趣味|目的|条件|要件|規格|用途|季節|予算|体質|口|性格|日程|サイズ|雰囲気|料理|味付け|風味|食材|献立|服装|肌色|髪色|体形|体型|寸法|形状|形)に|(?:ピント|焦点|目盛り|波長|辻褄|息|呼吸|歩調|利害|勘定|計算|帳尻)が)$/u],
     ],
   },
   {
@@ -99,7 +100,7 @@ const FAMILIES: readonly VerbFamily[] = [
     senses: [
       ['効く', /(?:薬|薬剤|痛み止め|風邪薬|解熱剤|鎮痛剤|注射|治療)が$/u],
       ['利く', /(?:^気|機転|融通|見通し|小回り|鼻)が$/u],
-      ['聞く', /(?:噂|うわさ|道順|場所|理由|都合|名前)を$/u],
+      ['聞く', /(?:噂|うわさ|道順|行き方|行き先|道案内|場所|理由|都合|名前)を$/u],
     ],
   },
   {
@@ -133,8 +134,8 @@ const FAMILIES: readonly VerbFamily[] = [
   {
     alternatives: ['書く', '描く', '欠く', '掻く'],
     senses: [
-      ['書く', /(?:氏名|住所|名前|電話番号|郵便番号|手紙|日記|作文|履歴書|申請書|宛名|漢字|文字|答案|報告書)を$/u],
-      ['描く', /(?:絵画|絵|肖像画|風景画|自画像|イラスト|曲線|直線|円弧|放物線|軌跡|理想像|将来像)を$/u],
+      ['書く', /(?:氏名|住所|名前|電話番号|郵便番号|手紙|便り|書簡|日記|作文|履歴書|申請書|宛名|漢字|文字|答案|報告書)を$/u],
+      ['描く', /(?:絵画|絵|肖像画|風景画|自画像|水彩画|油彩画|水墨画|油絵|挿絵|似顔絵|デッサン|イラスト|曲線|直線|円弧|放物線|軌跡|理想像|将来像)を$/u],
       ['欠く', /(?:配慮|礼儀|常識|公平性|正確性|信頼性|一貫性|整合性|具体性)を$/u],
     ],
   },
@@ -193,7 +194,7 @@ const FAMILIES: readonly VerbFamily[] = [
     alternatives: ['解く', '溶く', '説く'],
     senses: [
       ['溶く', /(?:卵|玉子|卵黄|卵白|みそ|味噌|絵の具|絵具|片栗粉|小麦粉|粉末)を$/u],
-      ['解く', /(?:問題|難問|謎|暗号|方程式|数式|誤解|緊張|結び目|封印|警戒|制限)を$/u],
+      ['解く', /(?:問題|難問|全問|設問|謎|暗号|方程式|数式|誤解|緊張|結び目|封印|警戒|制限)を$/u],
       ['説く', /(?:重要性|必要性|教え|心得|利点|意義|道理)を$/u],
     ],
   },
@@ -208,7 +209,7 @@ const FAMILIES: readonly VerbFamily[] = [
     alternatives: ['乾く', '渇く'],
     senses: [
       ['渇く', /(?:喉|のど|ノド)が$/u],
-      ['乾く', /(?:洗濯物|洗濯もの|洗い物|洗い髪|塗料|塗装|塗膜|ペンキ|インク|絵の具|絵具|接着剤|粘土|布|シャツ|タオル|靴|髪|皮膚|肌|路面|地面|土|空気|目)が$/u],
+      ['乾く', /(?:洗濯物|洗濯もの|洗い物|洗い髪|塗料|塗装|塗膜|ペンキ|インク|墨|墨汁|絵の具|絵具|接着剤|粘土|布|シャツ|タオル|靴|髪|皮膚|肌|路面|地面|土|空気|目)[がは]$/u],
     ],
   },
   {
@@ -240,6 +241,20 @@ const FAMILIES: readonly VerbFamily[] = [
       ['吐く', /(?:息|ため息|溜息|吐息|呼気|血|血液|弱音|暴言|本音|毒|嘘|食べ物|胃液)を$/u],
     ],
   },
+  {
+    alternatives: ['閉める', '締める'],
+    senses: [
+      ['閉める', /(?:門|窓|扉|ドア|雨戸|障子|引き戸|玄関|勝手口|カーテン|シャッター|図書館|美術館|博物館|商店|売店|店舗|店)を$/u],
+      ['締める', /(?:ネクタイ|帯|ベルト|ひも|紐|靴ひも|ねじ|ネジ|ボルト|ナット|手綱|鉢巻き|はちまき|気|身|口元)を$/u],
+    ],
+  },
+  {
+    alternatives: ['建てる', '立てる'],
+    senses: [
+      ['立てる', /(?:予定|計画|目標|方針|仮説|見通し|予算|戦略|対策|作戦|段取り|声|音|波風|腹|誓い|手柄|功績|爪|襟|旗|看板)を$/u],
+      ['建てる', /(?:住宅|一軒家|校舎|新居|家屋|別荘|社屋|庁舎|倉庫|工場|病院|建物|マンション|アパート|ビル|旅館|ホテル|図書館|神社|寺院|体育館|公民館|小屋|納屋|新館|^家)を$/u],
+    ],
+  },
 ];
 
 const SENSES_BY_LEMMA = new Map(FAMILIES.flatMap(({ alternatives, senses }) =>
@@ -252,28 +267,80 @@ interface Argument {
   marker: string;
 }
 
+// 数量詞や頻度の副詞は格を取らずに動詞を修飾する。「二冊」「一時間ほど」など。
+function caseBeforeQuantity(tokens: readonly Token[], index: number): number {
+  let i = previousCase(tokens, index);
+  if (tokens[i]?.surface === 'と' && tokens[i - 1]?.pos === '副詞') i -= 2;
+  // 「荷重に」のように格助詞が副詞化と判定される名詞を読み飛ばさない。
+  if (tokens[index - 1]?.surface === 'に' && tokens[index - 2]?.surface === '荷重') return index - 1;
+  if (tokens[i]?.surface === '一方' && tokens[i + 1]?.surface === '的') i--;
+  if (/^(?:ずつ|ほど|くらい|ぐらい|ばかり|も)$/u.test(tokens[i]?.surface)) i = previousCase(tokens, i);
+  if (tokens[i]?.posDetail1 === '接尾' && tokens[i - 1]?.posDetail1 === '数') {
+    i--;
+    while (i > 0 && index - i <= 8 && tokens[i].posDetail1 === '数') i--;
+  } else if (/^(?:[一二三四五六七八九]つ|毎年|毎月|毎週|毎日|毎朝|毎晩|全部|手際)$/u.test(tokens[i]?.surface)) {
+    i--;
+  }
+  return i;
+}
+
+// 動作の様態を表す連用句。「靴下を二枚重ねて履く」のように直前の述語と
+// 目的語を共有する組み合わせだけを許し、任意の接続助詞は越えない。
+function sharedObjectCase(tokens: readonly Token[], index: number, cursor: number): number {
+  if (tokens[cursor]?.surface !== 'て') return cursor;
+  const predicate = tokens[cursor - 1];
+  const base = tokens[index].baseForm;
+  if (base === '吐く' && predicate?.baseForm === '重ねる') {
+    return caseBeforeQuantity(tokens, cursor - 1);
+  }
+  return cursor;
+}
+
 // 格の直後の副詞・形容詞連用形・副詞化の「に」は修飾として読み飛ばす。
 // 候補になる述語ごとに見直す距離は一定にし、改行・句読点や別の述語を越えない。
 function argumentBefore(tokens: readonly Token[], index: number, text: string): Argument | undefined {
   const end = tokens[index].start;
-  const cursor = previousCase(tokens, index);
+  let cursor = sharedObjectCase(tokens, index, caseBeforeQuantity(tokens, index));
   const marker = tokens[cursor];
-  if (marker?.pos !== '助詞' || !/^(?:を|に|が|は|で|として)$/u.test(marker.surface)) return;
+  if (marker?.pos !== '助詞' || !/^(?:を|に|が|は|で|として|と|から|へ|まで)$/u.test(marker.surface)) return;
+  if (tokens[cursor - 1]?.surface === 'だけ') cursor--;
   const head = tokens[cursor - 1];
+  // 仮名の気象語が「みぞ／れ」「あら／れ」と解析された場合も連続した名詞として扱う。
+  if (tokens[index].baseForm === '振る' && marker.surface === 'が' && head?.surface === 'れ' && cursor >= 2) {
+    const weather = tokens[cursor - 2];
+    const surface = tokens.slice(cursor - 2, index).map(t => t.surface).join('');
+    if (/^(?:みぞ|あら)$/u.test(weather.surface) && surface === text.slice(weather.start, end)) {
+      return { first: cursor - 2, phrase: weather.surface + 'れが', marker: 'が' };
+    }
+  }
   if (head?.pos !== '名詞' || head.posDetail1 === '固有名詞' || end - head.start > 32) return;
   let start = cursor - 1;
+  if ((head.surface === 'さ' && tokens[start - 1]?.pos === '形容詞') ||
+      (head.surface === '方' && tokens[start - 1]?.pos === '動詞')) {
+    start--;
+  }
   while (start > 0 && cursor - start < 4 && /^(?:名詞|接頭詞)$/u.test(tokens[start - 1].pos) &&
     tokens[start - 1].end === tokens[start].start && end - tokens[start - 1].start <= 32) start--;
   const phrase = tokens.slice(start, index).map(token => token.surface).join('');
   if (phrase !== text.slice(tokens[start].start, end) || /[\r\n]/u.test(phrase)) return;
-  return { first: start, phrase: text.slice(tokens[start].start, marker.end), marker: marker.surface };
+  let noun = text.slice(tokens[start].start, head.end);
+  // 「膝の外側が」の部位を格の意味に含める。単なる「外側が」では絞り込まない。
+  if (/^(?:内側|外側|後ろ|付け根|あたり|周辺|辺り|上|下|ふもと)$/u.test(noun) &&
+      (/^(?:傷む|済む)$/u.test(tokens[index].baseForm) || tokens[index].surface === '懲')) {
+    const location = text.slice(Math.max(0, tokens[start].start - 10), tokens[start].start);
+    const parent = /(?:胸|腰|膝|ひざ|足|肩|首|腕|背中|指|腹|山|丘|高台|坂)の(?:どの)?$/u.exec(location);
+    if (parent) noun = parent[0].split('の')[0];
+  }
+  return { first: start, phrase: noun + marker.surface, marker: marker.surface };
 }
 
 // 「塩を水で溶く」のように、目的語だけでなく手段や移動先も必要な場合。
 // 名詞単体では意味の広い語を、格がそろった場合に限って候補にする。
 function coupledSense(base: string, near: Argument, far: Argument | undefined): string | undefined {
   const object = far?.phrase ?? '';
-  if (base === '移す' && /(?:字|語句|文|記号|式|番号|板書|図形|模様|柄|地図|図面|印刷物|数値|数字|書体)を$/u.test(object) &&
+  if (base === '移す' && /(?:カメラ|一眼レフ|望遠レンズ)で$/u.test(near.phrase) && object.endsWith('を') &&
+      !/(?:データ|ファイル|画像|写真|視点|動画)を$/u.test(object)) return '写す';
+  if (base === '移す' && /(?:字|語句|文|古文書|記号|式|番号|板書|図|図形|模様|柄|地図|図面|印刷物|数値|数字|書体)を$/u.test(object) &&
       /(?:帳|ノート|紙|用紙|便箋|黒板|ボード|葉書|はがき|画用紙|キャンバス)に$/u.test(near.phrase)) return '写す';
   if (base === '移す' && /(?:写真|動画|映像|景色|画像|姿|光景)を$/u.test(object) &&
       /(?:画面|モニター|テレビ|スクリーン)に$/u.test(near.phrase)) return '映す';
@@ -290,14 +357,17 @@ function contextualSense(base: string, near: Argument, following: string): strin
       /^(?:た(?:時(?!期|間|代|刻)|とき|日(?!程)|翌日|頃|ころ|ので|ところ|ことがあ|ばかり)|て(?:話|挨拶)|たい)/u.test(following)) return '会う';
   if (base === '会う' && /^せ/u.test(following) &&
       /(?:(?:時報|拍子|合図|歩調|テンポ|リズム|音楽|基準|寸法|規格)に|(?:端|縁|目盛り|針|高さ|歩調|声|呼吸|焦点|寸法|長さ)を)$/u.test(near.phrase)) return '合う';
-  if (base === '効く' && /(?:話|歌|曲|民謡|演奏|音|声|放送|ラジオ|音楽|説明|講演|意見|感想|知らせ|ニュース|返事|証言)を$/u.test(near.phrase)) return '聞く';
+  if (base === '効く' && /(?:話|歌|曲|民謡|演奏|音|声|雷鳴|悲鳴|歓声|放送|ラジオ|音楽|説明|講演|意見|感想|知らせ|ニュース|返事|証言)を$/u.test(near.phrase)) return '聞く';
+  // 「測る」「計る」のどちらも許容される測定には相互の置換を提案しない。
+  if (base === '図る' && /(?:距離|水深|深さ|長さ|高さ|標高|身長|座高|幅|面積|角度|気温|気圧|湿度|温度|体温|血圧|風速|速度|寸法|直径|半径|厚さ|水位)を$/u.test(near.phrase)) return '測る';
+  if (base === '図る' && /(?:時間|秒数|分数|日数|タイム|時刻|持ち時間)を$/u.test(near.phrase)) return '計る';
   if (base === '聞く' && /(?:痛|痛み|風邪|かぜ|頭痛|炎症|病気|便秘|不眠|咳|せき|症状|花粉症|肩こり|冷え性|発熱|アレルギー)に$/u.test(near.phrase)) return '効く';
   return;
 }
 
 // 否定と組み合わせた「～ずに済む」は名詞の格ではない。近くに居住の文脈があれば保留。
 function nonNominalSense(token: Token, text: string) {
-  const before = text.slice(Math.max(0, token.start - 32), token.start).split(/[。！？、\n「」]/u).pop() ?? '';
+  const before = text.slice(Math.max(0, token.start - 32), token.start).split(/[。！？、\s「」]/u).pop() ?? '';
   if (token.baseForm === '住む' && /(?:ずに|なくて|ないで)$/u.test(before) &&
       !/(?:家|賃|宅|寮|町|市|村|部屋|物件|マンション|アパート|引っ越|暮ら|地元)/u.test(before)) {
     return { preferred: '済' + token.surface.slice(1), argument: before.slice(-6) };
@@ -306,12 +376,22 @@ function nonNominalSense(token: Token, text: string) {
       !/(?:靴|足|履物|サンダル|ズボン|服|ソックス|を)/u.test(before)) {
     return { preferred: '吐' + token.surface.slice(1), argument: before.slice(-8) };
   }
+  // 動作主が人でも、動物のまねや楽器の音の描写なら「鳴く」が成立する。
+  if (token.baseForm === '鳴く' && !/(?:鳥|猫|犬|動物|虫|獣|まね|真似|ように|ものまね|声色|楽器|音色|声真似|物まね)/u.test(before) &&
+      /(?:(?:赤ちゃん|赤ん坊|乳児|幼児|子供|子ども|少年|少女|先生|両親|父|母|息子|娘|弟|妹|祖父|祖母|選手|友人|観客|私)(?:たち)?[がは](?:声を上げて|声をあげて|大声で|大きな声で|静かに|しくしく|わんわん|泣きながら|思わず|つい)?|(?:感動|感激|安心|号泣|嗚咽)して|(?:悔しく|悲しく|嬉しく|寂しく|うれしく|つらく)て|涙を流して|抱き合って)$/u.test(before)) {
+    return { preferred: '泣' + token.surface.slice(1), argument: before.slice(-8) };
+  }
+  // 判断や手順の誤りではなく、相手への謝罪を示す動作・発話に限る。
+  if (token.baseForm === '誤る' &&
+      /(?:(?:頭を下げて|手を合わせて|両手を合わせて|ごめんなさいと|すみませんと|申し訳ないと|申し訳ありませんと|非を認めて|謝罪の言葉を述べて)(?:何度も|何回も|何度となく|深く|丁寧に)?|(?:遅刻|失礼|失言|約束を破った|傷つけた|取り違えた|間違えた)(?:した)?ことを)$/u.test(before)) {
+    return { preferred: '謝' + token.surface.slice(1), argument: before.slice(-8) };
+  }
   return;
 }
 
 /** 同じ活用の語に限り、辞書形の共通の送り仮名を除いた部分だけを差し替える。 */
 export function* verbArgumentHomophones(tokens: readonly Token[], text: string) {
-  for (let i = 2; i < tokens.length; i++) {
+  for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     const next = tokens[i + 1];
     // 連用形が同音の名詞に変換された場合。後続動詞と目的語をともに要求する。
@@ -324,12 +404,23 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
         yield { token, preferred: '書き', argument: object.phrase };
       }
     }
+    const fragment = VERB_FRAGMENTS.get(token.surface);
+    if (fragment && next?.start === token.end && fragment.continuation.test(text.slice(token.end, token.end + 6)) &&
+        text.slice(token.start, next.end) === token.surface + next.surface) {
+      const argument = argumentBefore(tokens, i, text);
+      if (argument && fragment.argument.test(argument.phrase)) {
+        yield { token, preferred: fragment.preferred, argument: argument.phrase };
+        continue;
+      }
+    }
     if (token.pos !== '動詞' || token.posDetail1 === '非自立') continue;
     const senses = SENSES_BY_LEMMA.get(token.baseForm);
-    if ((!senses && !['帰る', '住む'].includes(token.baseForm)) || text.slice(token.start, token.end) !== token.surface) continue;
+    const frame = VERB_FRAMES.get(token.baseForm);
+    const specialSense = /^(?:住む|履く|鳴く|誤る)$/u.test(token.baseForm);
+    if ((!senses && !frame && token.baseForm !== '帰る' && !specialSense) || text.slice(token.start, token.end) !== token.surface) continue;
     // 「取り寄せる」など、直後の別動詞と結び付く複合動詞は対象外。
     if (next?.pos === '動詞' && next.start === token.end && next.posDetail1 === '自立') continue;
-    if (token.baseForm === '住む' || token.baseForm === '履く') {
+    if (specialSense) {
       const special = nonNominalSense(token, text);
       if (special) {
         yield { token, ...special };
@@ -337,10 +428,19 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
       }
     }
     const near = argumentBefore(tokens, i, text);
+    const far = near && near.marker !== 'を' ? argumentBefore(tokens, near.first, text) : undefined;
+    const outer = far && far.marker !== 'を' && (frame || token.baseForm === '移す') ? argumentBefore(tokens, far.first, text) : undefined;
+    if (frame) {
+      const suggestion = matchVerbFrame(frame, tokens, i, text, [near?.phrase, far?.phrase, outer?.phrase]);
+      if (suggestion) {
+        yield { token, ...suggestion };
+        continue;
+      }
+    }
     if (!near) continue;
-    const far = near.marker === 'を' ? undefined : argumentBefore(tokens, near.first, text);
-    const coupled = coupledSense(token.baseForm, near, far);
-    const governing = far?.marker === 'を' && near.marker === 'で' ? far : near;
+    const coupled = coupledSense(token.baseForm, near, far?.marker === 'で' && outer?.marker === 'を' ? outer : far);
+    const governing = far && ((far.marker === 'を' && near.marker === 'で') ||
+      (near.marker === 'まで' && token.baseForm === '渇く')) ? far : near;
     const argument = coupled && far ? far.phrase + near.phrase : governing.phrase;
     const candidates = senses?.filter(([, required]) => required.test(governing.phrase)) ?? [];
     const target = coupled ?? contextualSense(token.baseForm, governing, text.slice(token.end, token.end + 8)) ??

@@ -169,6 +169,16 @@ function checkBoundAuxiliaries(verb: Token, form: Inflection, next: Token, after
 }
 
 function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: Token, previous?: Token): Change | undefined {
+  if (next.surface === 'ない' && after?.surface === 'ず' && after.baseForm === 'ぬ' && verb.conjugationForm.startsWith('未然')) {
+    const prefix = verb.baseForm === 'する' ? 'せ' : verb.surface;
+    return { to: after, suggestions: [prefix + 'ず'], message: '否定の「ない」と「ず」を重ねず、未然形に「ず」を続けます。' };
+  }
+  if (verb.surface === verb.baseForm && next.surface === 'ば' && next.posDetail1 === '接続助詞') {
+    const form = inflect(verb);
+    const conditional = form ? form.stem + (form.potential ?? 'れ') :
+      /^(?:サ変|カ変)/u.test(verb.conjugation) && verb.baseForm.endsWith('る') ? verb.baseForm.slice(0, -1) + 'れ' : undefined;
+    if (conditional) return { to: verb, suggestions: [conditional], message: '条件を表す「ば」は動詞の仮定形に続けます。' };
+  }
   if (next.surface === 'なく' && next.baseForm === 'ない' && after?.surface === 'て' && last?.baseForm === 'くださる') {
     return { from: next, to: after, suggestions: ['ないで'], message: 'しないように依頼するときは「ないでください」を使います。' };
   }
@@ -179,6 +189,27 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
   }
   const { stem, continuative, irrealis, onbin, potential } = form;
   const writtenPastStem = stem + onbin;
+  // 「研く（みがく）」と「研ぐ（とぐ）」の両方が辞書にあり、「研いだ」も正しい。
+  if (verb.baseForm === '研く' && verb.surface === '研い' && (next.surface === 'だ' || next.surface === 'で')) return undefined;
+  if (!potential && verb.surface === stem && next.surface === 'ろうと' && next.isNoun()) {
+    return { to: next, suggestions: [stem + 'ようと'], message: '一段動詞で意向を示す場合は「ようと」を続けます。' };
+  }
+  // 辞書が「～りたらしい」の「た」を願望の「たい」の語幹と解析する場合がある。
+  if (potential && verb.surface === stem + continuative && writtenPastStem !== verb.surface &&
+      next.baseForm === 'たい' && next.surface === 'た' && after?.baseForm === 'らしい') {
+    return { to: next, suggestions: [writtenPastStem + (form.voiced ? 'だ' : 'た')],
+      message: '過去についての推量を表す場合は、動詞の過去形に「らしい」を続けます。' };
+  }
+  if (!potential && verb.surface === stem + 'ろ' && next.surface === 'う' && next.pos === '助動詞') {
+    return { to: verb, suggestions: [stem + 'よ'], message: '一段動詞で意向を表す場合は語幹に「よう」を続けます。' };
+  }
+  if (!potential && verb.surface === stem && next.surface === 'ら' && after && /^(?:ない|ず|なかっ|なく)$/u.test(after.surface)) {
+    return { to: next, suggestions: [stem, stem + 'られ'], severity: DiagnosticSeverity.Information,
+      message: '一段動詞を否定するときは「ら」を省きます。可能・受身の否定なら「られ」を使います。' };
+  }
+  if (potential && verb.surface === stem + continuative && next.surface === 'ず' && next.baseForm === 'ぬ') {
+    return { to: verb, suggestions: [stem + irrealis], message: '否定の「ず」は連用形ではなく未然形に続けます。' };
+  }
   if (verb.surface === verb.baseForm) {
     if (next.surface === 'ながら' || /^(?:たい|たく|たかっ|たけれ|すぎ|過ぎ)$/u.test(next.surface)) {
       return { to: verb, suggestions: [stem + continuative], message: '「ながら」「たい」「すぎる」は動詞の連用形に続けます。' };
@@ -294,6 +325,29 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
 }
 
 function findChange(token: Token, next: Token, after?: Token, last?: Token, previous?: Token): Change | undefined {
+  if (previous?.surface === 'を' && token.pos === '名詞' && /^[一-龯]+[えけげせてねべめれ]$/u.test(token.surface) &&
+      next.surface === 'ろうと' && next.isNoun() && after && !after.isParticle()) {
+    return { from: next, to: next, suggestions: ['ようと'], severity: DiagnosticSeverity.Information,
+      message: '一段動詞で意向を表す場合は「ようと」と書きます。' };
+  }
+  // 連用形が動作を表す名詞や「～よう（方法）」と解析されたときは、前後の接続を限定する。
+  if (previous?.posDetail1 === '格助詞' && token.pos === '名詞' &&
+      /^(?:走り|座り|踊り|戻り|動き|届き|歩き|働き|泳ぎ|運び|使い|遊び|読み|書き|休み)$/u.test(token.surface) &&
+      (next.surface === 'ない' || next.surface === 'ず') && previous.surface !== 'の') {
+    const irrealis: Record<string, string> = { り: 'ら', き: 'か', ぎ: 'が', び: 'ば', い: 'わ', み: 'ま' };
+    return { to: token, suggestions: [token.surface.slice(0, -1) + irrealis[token.surface.slice(-1)]],
+      severity: DiagnosticSeverity.Information, message: '動作を否定する場合は動詞を未然形にします。' };
+  }
+  if ((token.isVerb() || token.pos === '名詞') && /(?:直し|出し|返し|戻し|消し|落とし|起こし|渡し|移し|流し|通し|探し|話し|離し|試し|動かし)$/u.test(token.surface) &&
+      next.surface === 'よう' && (!after || /^[。！？!?]$/u.test(after.surface) ||
+        (after.surface === 'と' && last && /^(?:思う|する|考える|決める|提案|呼びかける)$/u.test(last.baseForm)))) {
+    return { to: next, suggestions: [token.surface.slice(0, -1) + 'そう'], severity: DiagnosticSeverity.Information,
+      message: 'サ行五段動詞で意向を表すなら「そう」と書きます。' };
+  }
+  if (token.isNoun() && /^(?:持|待|立|打|勝|育|経)$/u.test(token.surface) &&
+      next.surface === 'い' && next.baseForm === 'いる' && after && (isTe(after) || isPast(after))) {
+    return { from: next, to: next, suggestions: ['っ'], message: 'タ行五段動詞の「て形」や過去形では促音「っ」を使います。' };
+  }
   if (token.isVerb() && token.conjugationForm === '未然形' && next.surface === 'な' &&
       next.pos === '助動詞' && after?.surface === 'ない' && after.baseForm === 'ない') {
     return { from: next, to: after, suggestions: ['ない'], message: '否定の「ない」の先頭の仮名が重複しています。' };
@@ -348,6 +402,13 @@ export function checkVerbConjugation(ctx: ProofreadingRuleContext, tokens: reado
     const after = tokens[index + 2]?.start === next.end ? tokens[index + 2] : undefined;
     const last = after && tokens[index + 3]?.start === after.end ? tokens[index + 3] : undefined;
     const previous = tokens[index - 1]?.end === token.start ? tokens[index - 1] : undefined;
+    // 法令で促音を大書する「をもつて」「相まつて」などは、現代文の活用誤りと区別する。
+    // 文書内に条文があっても、別の文やマスクした範囲の先には適用しない。
+    if (token.surface.endsWith('つ') && next.surface === 'て' && token.isVerb()) {
+      const clause = ctx.text.slice(Math.max(0, token.start - 100), token.start).split(/[。！？\s]/u).pop()! +
+        ctx.text.slice(token.start, token.end + 100).split(/[。！？\s]/u)[0];
+      if (/第[〇一二三四五六七八九十百千０-９0-9]+[条項号]|当該|規定|法令|に係る|において|により|による|この限り|及び|又は|各号|に掲げる|をいう|とする|なければならない|ことができる|を有する|あつ[たて]|よつて|ことをもつて|をもつて[一-龯]{1,4}(?:す|し|てる|める)/u.test(clause)) continue;
+    }
     const change = findChange(token, next, after, last, previous);
     const start = change?.from ?? token;
     if (!change || (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(start.start, ctx.bracketRanges))) {

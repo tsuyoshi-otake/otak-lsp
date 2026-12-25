@@ -67,6 +67,20 @@ function followedByWaiting(text: string, tokens: readonly Token[], start: number
   return false;
 }
 
+// 「お読み」「お買い」は敬語を作るが、音便形の「読ん」「買っ」には付かない。
+// 語彙を限定せずに調べる場合は、五段動詞・音便・過去の助動詞をすべて確かめる。
+function followsObjectInPast(text: string, previous: Token, verb: Token, past: Token | undefined): boolean {
+  // 「本」は後続の「お」によって接頭詞と解析される場合がある。
+  if (!(previous.isNoun() && (/^(?:一般|サ変接続)$/u.test(previous.posDetail1) ||
+        previous.baseForm === '*' && /^[ァ-ヶー]{3,}$/u.test(previous.surface)) ||
+        previous.pos === '接頭詞' && previous.surface === '本')) return false;
+  if (!verb.isVerb() || verb.posDetail1 !== '自立' || !verb.conjugation.startsWith('五段') ||
+      verb.conjugationForm !== '連用タ接続' || !/^\p{Script=Han}.*[っんい]$/u.test(verb.surface) ||
+      !adjacent(text, verb, past) || past.pos !== '助動詞') return false;
+  if (/^(?:着く|降る|止む|会う|鳴る|咲く|終わる|始まる|来る|死ぬ|眠る|立つ|帰る)$/u.test(verb.baseForm)) return false;
+  return /[むぶぐ]$/u.test(verb.baseForm) ? past.baseForm === 'だ' : past.baseForm === 'た';
+}
+
 function candidate(text: string, tokens: readonly Token[], index: number): ContextSuggestion | undefined {
   const current = tokens[index];
   const previous = tokens[index - 1];
@@ -83,6 +97,7 @@ function candidate(text: string, tokens: readonly Token[], index: number): Conte
     }
   }
 
+  if (current.surface === 'お' && followsObjectInPast(text, previous, next, tokens[index + 2])) return OBJECT;
   if (previous.pos !== '名詞') return undefined;
 
   if (current.surface === 'え' && LOCATION_END.test(previous.surface)) {
@@ -95,10 +110,9 @@ function candidate(text: string, tokens: readonly Token[], index: number): Conte
   if (current.surface === 'お' && next.pos === '動詞' && OBJECT_VERB.test(next.baseForm)) {
     const following = tokens[index + 2];
     // 「写真お撮りになった」のように、直後の「お」が敬語を作っている場合は保護する。
-    if (next.conjugationForm === '連用形' && adjacent(text, next, following) &&
-        (following.baseForm === 'する' || /^(?:に|いた[すし]|くださ)/u.test(following.surface))) {
-      return undefined;
-    }
+    if (next.conjugationForm === '連用形' && (!adjacent(text, next, following) ||
+        !(following.pos === '助動詞' && /^(?:た|たい|ます)$/u.test(following.baseForm) ||
+          following.posDetail1 === '接続助詞' && following.surface === 'て'))) return undefined;
     return OBJECT;
   }
 

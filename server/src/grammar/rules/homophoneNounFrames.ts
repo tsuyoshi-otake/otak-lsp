@@ -1,80 +1,10 @@
 import type { HomophoneGroup, HomophoneSense } from './homophoneSemanticLexicon';
 
-interface NounContext {
-  left: string;
-  leftClause: string;
-  right: string;
-  afterCase: string;
-  afterCaseGoalPredicate: string;
-}
-
-// 語義の根拠は同じ節の格関係・複合語の境界・意味分野を組み合わせる。
-// 語幹の末尾で照合するため、辞書にない製品名や機関名が付いても同じ規則が使える。
-type Clue = (context: NounContext) => boolean;
-type Frame = readonly Clue[];
-interface NounEntry {
-  reading: string;
-  alternatives: readonly string[];
-  word: string;
-  meaning: string;
-  frames: readonly Frame[];
-}
-
-function noun(reading: string, alternatives: string, word: string, meaning: string, ...frames: Frame[]): NounEntry {
-  return { reading, alternatives: alternatives.split(' ').filter(Boolean), word, meaning, frames };
-}
-
-function prefix(pattern: RegExp): Clue {
-  const re = new RegExp('(?:' + pattern.source + ')$', 'u');
-  return context => re.test(context.leftClause);
-}
-
-function suffix(pattern: RegExp): Clue {
-  const re = new RegExp('^(?:' + pattern.source + ')', 'u');
-  return context => re.test(context.right);
-}
-
-function attribute(pattern: RegExp): Clue {
-  const re = new RegExp('(?:' + pattern.source + ')(?:の|への|に対する|についての|に関する)$', 'u');
-  return context => re.test(context.leftClause);
-}
-
-function argument(pattern: RegExp, particle = 'を'): Clue {
-  // 直前の目的語・主語が対象。短い副詞や手段・相手を表す補語は間に入ってよい。
-  const re = new RegExp('(?:' + pattern.source + ')' + particle +
-    '(?:も|は)?(?:さらに|速やかに|大幅に|一時(?:的に)?|改めて|ゆっくりと?|[一-龯ぁ-ん]{1,8}ながら|[一-龯ァ-ヺー]{1,12}(?:で|から|までに|に|へ)?)?$', 'u');
-  return context => re.test(context.leftClause);
-}
-
-function predicate(particles: string, pattern: RegExp): Clue {
-  const re = new RegExp('^(?:' + pattern.source + ')', 'u');
-  return context => particles.includes(context.right.charAt(0)) &&
-    context.afterCase !== '' && re.test(context.afterCase);
-}
-
-// 「話を弟に聞かせる」と「話を聞かせる」は、聞き手が明示されても同じ対象を取る。
-function transitive(pattern: RegExp): Clue {
-  const direct = predicate('を', pattern);
-  const re = new RegExp('^(?:' + pattern.source + ')', 'u');
-  return context => direct(context) || re.test(context.afterCaseGoalPredicate);
-}
-
-function near(pattern: RegExp): Clue {
-  return context => pattern.test(context.leftClause) || pattern.test(context.right.split(/[、，]/u, 1)[0]);
-}
-
-// 読点をまたぐ話題は、同じ節にある対象と述語がともに一致したときの補足に限定する。
-function topic(pattern: RegExp): Clue {
-  return context => pattern.test(context.left);
-}
-
-function excludes(pattern: RegExp): Clue {
-  const present = near(pattern);
-  return context => !present(context);
-}
-
-const action = suffix(/す[るれべ]|し(?:[たてまなよ、，]|始め|続け|直[しす]|終え|つつ|$)|さ[れせ]/u);
-const passive = suffix(/され/u);
+import {
+  Frame, NounContext, NounEntry, action, argument, attribute, excludes, near, noun, passive,
+  predicate, prefix, suffix, topic, transitive
+} from './homophoneNounClues';
+import { NOUN_COLLOCATIONS } from './homophoneNounCollocations';
 const transit = /列車|電車|鉄道|軌道車|地下鉄|新幹線|モノレール|トラム|バス|トラック|タクシー|車両/u;
 const navigation = /旅客機|航空機|飛行機|飛行船|空路|航空便|国際線|国内線|空港|船|フェリー|汽船|航路|船舶/u;
 const weather = /嵐|降雪|大雪|積雪|台風|低気圧|霧|強風|荒天|悪天候|欠便|空港|飛行機|フェリー/u;
@@ -92,6 +22,7 @@ const surveys = /検索|抽出|処理|調査|募集|補助|検査|給付|適用|
 const dining = /木製|竹製|木の|竹の|食器|食事|弁当|配膳/u;
 
 const ENTRIES: readonly NounEntry[] = [
+  ...NOUN_COLLOCATIONS,
   // 身近な物・自然現象。単漢字は助数詞や目的語との結び付きを優先する。
   noun('ハシ', '', '箸', '食べ物をつまむ道具',
     [predicate('をがはも', /[一二三四五六七八九十数０-９0-9]+膳/u), near(dining)],
@@ -405,7 +336,8 @@ for (const entry of ENTRIES) {
 const NEAR_READINGS = new Map([
   ['文章', 'ブンショウ'], ['規則', 'キソク'], ['事情', 'ジジョウ'], ['格好', 'カッコウ'],
   ['所得', 'ショトク'], ['船頭', 'センドウ'], ['確報', 'カクホウ'], ['解除', 'カイジョ'],
-  ['採択', 'サイタク'], ['寄付', 'キフ'], ['点検', 'テンケン'], ['正業', 'セイギョウ']
+  ['採択', 'サイタク'], ['寄付', 'キフ'], ['点検', 'テンケン'], ['正業', 'セイギョウ'],
+  ['決裁', 'ケッサイ'], ['科学', 'カガク'], ['跳躍', 'チョウヤク'], ['視察', 'シサツ'], ['義眼', 'ギガン']
 ]);
 
 // 読みから未知表記を推定する際も登録済みの語と同じ候補集合で競合を判定する。
@@ -424,6 +356,17 @@ export function extendNounGroups(base: readonly HomophoneGroup[]): HomophoneGrou
     groups.set(entry.reading, { ...group, reading: entry.reading, senses: [...senses.values()] });
   }
   return [...groups.values()];
+}
+
+// 元の表記が成り立つ条件。別の表記をこの語へ置換する根拠には使わない。
+const ACCEPTED_NOUN_USES = new Map<string, Frame>([
+  ['機関', [prefix(/制定|行政|報道|監督|捜査|金融|認証|司法|医療|審査|研究/u), suffix(/[がは]/u), near(/定め|命じ|調査|命令|処分|決定|通知|公布|認可|公表/u)]],
+  ['異状', [prefix(/(?:健康状態|健康|心身|身体|体調|容体|病状|体|からだ)に/u), predicate('をがは', /生じ|認め|来[しす]|きた[しす]|見つか/u)]],
+  ['債券', [near(/応募|証券|発行|国債|社債|公債|引き受け|引受|募集|償還|利息|金利|額面/u)]],
+]);
+
+export function acceptsNounUse(word: string, context: NounContext): boolean {
+  return ACCEPTED_NOUN_USES.get(word)?.every(clue => clue(context)) ?? false;
 }
 
 export function nounSenseEvidence(word: string, context: NounContext): number {

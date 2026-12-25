@@ -117,6 +117,15 @@ describe('MatawaWakushikuwaRule', () => {
     }]);
   });
 
+  it('本文が括弧内の句点の後に続く場合だけ前後の接続を調べる', () => {
+    const first = '本店若しくは支店（国内に限る。';
+    for (const [tail, count] of [['）に届け出るか、又は郵送する。', 0],
+      ['）に届け出る。', 1], ['）電話又はメールで連絡する。', 1]] as const) {
+      const sentences = [createSentence(first), createSentence(tail, first.length)];
+      expect(rule.check([], createContext(first + tail, sentences))).toHaveLength(count);
+    }
+  });
+
   it('名詞の「また」と助詞の「は」が続く用法には提案を出さない', () => {
     const text = '動物のまたは胴体の下部にある。';
     const start = text.indexOf('また');

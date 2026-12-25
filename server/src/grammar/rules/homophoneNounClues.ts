@@ -1,0 +1,85 @@
+export interface NounContext {
+  left: string;
+  leftClause: string;
+  right: string;
+  afterCase: string;
+  afterAdjunct: string;
+  afterCaseGoalPredicate: string;
+}
+
+// 語義の根拠は同じ節の格関係・複合語の境界・意味分野を組み合わせる。
+// 語幹の末尾で照合するため、辞書にない製品名や機関名が付いても同じ規則が使える。
+type Clue = (context: NounContext) => boolean;
+export type Frame = readonly Clue[];
+export interface NounEntry {
+  reading: string;
+  alternatives: readonly string[];
+  word: string;
+  meaning: string;
+  frames: readonly Frame[];
+}
+
+export function noun(reading: string, alternatives: string, word: string, meaning: string, ...frames: Frame[]): NounEntry {
+  return { reading, alternatives: alternatives.split(' ').filter(Boolean), word, meaning, frames };
+}
+
+export function prefix(pattern: RegExp): Clue {
+  const re = new RegExp('(?:' + pattern.source + ')$', 'u');
+  return context => re.test(context.leftClause);
+}
+
+export function suffix(pattern: RegExp): Clue {
+  const re = new RegExp('^(?:' + pattern.source + ')', 'u');
+  return context => re.test(context.right);
+}
+
+export function attribute(pattern: RegExp): Clue {
+  const re = new RegExp('(?:' + pattern.source + ')(?:の|への|に対する|についての|に関する)$', 'u');
+  return context => re.test(context.leftClause);
+}
+
+// 「市民研修講師を招く」「市民研修の講師が招かれる」のように、複合語と
+// 連体修飾で共通の中心語を使う。分野と動作の両方が合う場合のみ根拠にする。
+export function governedBy(modifier: RegExp, verb: RegExp): Frame {
+  const head = prefix(new RegExp('(?:' + modifier.source + ')(?:の|への|向けの|用の|に関する)?', 'u'));
+  const related = predicate('をはもが', verb);
+  const object = transitive(verb);
+  return [head, context => related(context) || object(context)];
+}
+
+export function argument(pattern: RegExp, particle = 'を'): Clue {
+  // 直前の目的語・主語が対象。短い副詞や手段・相手を表す補語は間に入ってよい。
+  const re = new RegExp('(?:' + pattern.source + ')' + particle +
+    '(?:も|は)?(?:さらに|速やかに|大幅に|一時(?:的に)?|改めて|ゆっくりと?|すっかり|徐々に|[一-龯ぁ-ん]{1,8}ながら|[一-龯ァ-ヺー]{1,12}(?:で|から|までに|に|へ)?)?$', 'u');
+  return context => re.test(context.leftClause);
+}
+
+export function predicate(particles: string, pattern: RegExp): Clue {
+  const re = new RegExp('^(?:' + pattern.source + ')', 'u');
+  return context => particles.includes(context.right.charAt(0)) &&
+    (re.test(context.afterCase) || (context.afterAdjunct !== '' && re.test(context.afterAdjunct)));
+}
+
+// 「話を弟に聞かせる」と「話を聞かせる」は、聞き手が明示されても同じ対象を取る。
+export function transitive(pattern: RegExp): Clue {
+  const direct = predicate('を', pattern);
+  const re = new RegExp('^(?:' + pattern.source + ')', 'u');
+  return context => direct(context) || re.test(context.afterCaseGoalPredicate);
+}
+
+export function near(pattern: RegExp): Clue {
+  return context => pattern.test(context.leftClause) || pattern.test(context.right.split(/[、，]/u, 1)[0]);
+}
+
+// 読点をまたぐ話題は、同じ節にある対象と述語がともに一致したときの補足に限定する。
+export function topic(pattern: RegExp): Clue {
+  return context => pattern.test(context.left);
+}
+
+export function excludes(pattern: RegExp): Clue {
+  const present = near(pattern);
+  return context => !present(context);
+}
+
+export const action = suffix(/す[るれべ]|し(?:[たてまなよ、，]|始め|続け|直[しす]|終え|つつ|$)|さ[れせ]/u);
+export const passive = suffix(/され/u);

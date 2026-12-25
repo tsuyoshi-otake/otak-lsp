@@ -37,11 +37,26 @@ const vocabulary = `
   アップデート アップグレード ダウングレード インポート エクスポート システム サービス
   エラー エラーメッセージ フィルタ フィルター コマンド ターミナル コンソール シェル
   ニューラルネットワーク ディープラーニング データセット モデル パーセプトロン トランスフォーマー
+  コーデック ビットレート フレームレート サンプリング ミキサー スピーカー アンプ
+  シリアライズ デシリアライズ デリミタ デリミター バリデーション サニタイズ エスケープ
+  プレフィックス サフィックス ワイルドカード キャレット ハイライト ステータス リビジョン
+  サイドバー スクロールバー ドロップダウン プルダウン ラジオボタン バッジ アイコン
+  プレースホルダ プレースホルダー カレンダー サムネイル プレビュー ツールチップ
+  キーボード マウスポインタ マウスポインター タッチパネル バックライト トラックパッド
+  マザーボード ドライブ コネクタ コネクター スキャナ スキャナー プリンタ プリンター
+  アダプタ アダプター プロジェクタ プロジェクター バッテリ バッテリー ノイズフィルタ ノイズフィルター
+  パッチ インストーラ インストーラー リンカ リンカー ブレークポイント スタックトレース
+  コールバック ディスパッチャ イテレータ イテレーター ジェネレータ ジェネレーター
+  ロードバランサ ロードバランサー アクセスキー ペイロード リダイレクト サブネット
+  マルチキャスト ユニキャスト ブロードキャスト オーケストレーション ネームスペース
+  レプリカ フェイルオーバー チェックサム ファイルシステム シンボリックリンク
 `.trim().split(/\s+/u);
 
 // 1文字違いでも別の意味で使う語と、長音・外来語の許容表記は補正しない。
 const accepted = new Set([...vocabulary, 'キュウ', 'メソード', 'データベイス', 'ウインドー',
-  'ウィンドー', 'レジストリ', 'アプリケイション', 'バッター', 'コンテスト', 'サプリ', 'プロレス']);
+  'ウィンドー', 'レジストリ', 'アプリケイション', 'バッター', 'コンテスト', 'サプリ', 'プロレス',
+  'スキマ', 'カレンダ', 'マウス', 'カウント', 'ラベル', 'コード', 'コードレス', 'バッチ',
+  'バケット', 'サンプル', 'ハンド', 'センター', 'メモル', 'タブ', 'ホスト', 'ゲスト', 'ギフト']);
 
 const variants = new Map<string, string | null>();
 function register(spelling: string, standard: string): void {
@@ -57,22 +72,24 @@ function register(spelling: string, standard: string): void {
 
 const confusions = ['ツッ', 'イィ', 'エェ', 'ウゥ', 'アァ', 'オォ', 'ユュ', 'ヤャ', 'ヨョ',
   'カガ', 'キギ', 'クグ', 'ケゲ', 'コゴ', 'サザ', 'シジ', 'スズ', 'セゼ', 'ソゾ',
-  'タダ', 'テデ', 'トド', 'ハバパ', 'ヒビピ', 'フブプ', 'ヘベペ', 'ホボポ'];
+  'タダ', 'テデ', 'トド', 'ハバパ', 'ヒビピ', 'フブプ', 'ヘベペ', 'ホボポ',
+  'ンソ', 'ツシ', 'タ夕', 'ト卜', 'カ力', 'ロ口', 'エ工', 'ニ二', 'チヂ', 'スヌ'];
 for (const term of vocabulary) {
   for (let i = 0; i < term.length; i++) {
     const head = term.slice(0, i);
     const char = term[i];
     const tail = term.slice(i + 1);
     register(head + char + char + tail, term);
-    if (term.length >= 4 && tail && char !== tail[0]) {
+    if (term.length >= 3 && tail && char !== tail[0]) {
       register(head + tail[0] + char + tail.slice(1), term);
     }
-    if (i > 0 && (term.length >= 6 || (tail && /[ーッャュョェィァォゥ]/u.test(char)))) {
+    if (i > 0 && (term.length >= 6 || (tail && (term.length >= 5 || /[ーッャュョェィァォゥ]/u.test(char))))) {
       if (tail || char !== 'ー') register(head + tail, term);
     }
-    if (term.length < 5 && !/[ッャュョェィァォゥ]/u.test(char)) continue;
-    const group = confusions.find(chars => chars.includes(char));
-    if (group) for (const other of group) register(head + other + tail, term);
+    // 濁点・半濁点に加え、OCR で混同されやすい片仮名と漢字も扱う。
+    for (const group of confusions) {
+      if (group.includes(char)) for (const other of group) register(head + other + tail, term);
+    }
   }
 }
 
@@ -80,5 +97,14 @@ for (const term of vocabulary) {
 export function technicalKanaSpelling(text: string, start: number, word: string): string | undefined {
   if (word.length < 3 || word.length > 32 || /[\w./@-]/.test(text[start - 1] ?? '') ||
       /[\w/@-]/.test(text[start + word.length] ?? '')) return;
-  return variants.get(word) ?? undefined;
+  const candidate = variants.get(word);
+  if (!candidate) return;
+  if (word.length <= 3) {
+    // 短い語は一般語と衝突しやすい。分野を特定できない場合は置換しない。
+    const before = text.slice(Math.max(0, start - 28), start).split(/[。！？\r\n]/u).pop() ?? '';
+    const after = text.slice(start + word.length, start + word.length + 28).split(/[。！？\r\n]/u)[0];
+    const technical = /実行|起動|設定|更新|通信|接続|処理|送信|受信|保存|画面|端末|機器|容量|負荷|再生|配信|適用|転送|検出|記録|未読|復元|監視|優先度|競合|疎通|識別子|エラー|システム|ログ|ソフト|データ|コード|プログラム|ファイル|ポート|シンボル|パケット|ネットワーク|パラメータ|バックアップ/u;
+    if (!technical.test(before) && !technical.test(after)) return;
+  }
+  return candidate;
 }

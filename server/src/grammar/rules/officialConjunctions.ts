@@ -59,8 +59,17 @@ export function checkOfficialConjunctions(
   { code, primary, secondary }: OfficialConjunctions
 ): AdvancedDiagnostic[] {
   const diagnostics: AdvancedDiagnostic[] = [];
-  for (const sentence of sentences) {
+  for (let i = 0; i < sentences.length; i++) {
+    let sentence = sentences[i];
     const conjunctions = getConjunctions(sentence, primary, secondary);
+    // 法令の「…（…に限る。）の規定により…」では括弧内の句点で文が分割される。
+    // 補足に続いて本文が再開する場合に限り、前後の接続詞を一緒に調べる。
+    while (sentences[i + 1]?.start === sentence.end &&
+        /[（(][^()（）]*。$/u.test(sentence.text) &&
+        /^[）)](?:の|に|を|が|は|と|で|から|まで|及び|又は|並びに|若しくは|、)/u.test(sentences[i + 1].text)) {
+      sentence = sentences[++i];
+      for (const item of getConjunctions(sentence, primary, secondary)) conjunctions.push(item);
+    }
     const hasPrimary = conjunctions.some(({ surface }) => surface === primary.kanji || surface === primary.hiragana);
 
     for (const { surface, start, end } of conjunctions) {

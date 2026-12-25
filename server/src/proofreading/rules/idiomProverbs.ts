@@ -218,7 +218,7 @@ export const PROVERBS: readonly Proverb[] = [
     preferred: '糠に釘', meaning: '働きかけても手応えがない',
     parts: [['糠', 'ぬか', 'ヌカ'], /に/, ['釘', 'くぎ', 'クギ']],
     context: NO_EFFECT,
-    literal: /工作|金槌|かなづち|大工|金属片|釘を打|混入|発見|ぬか漬け|漬物|異物|釘が/,
+    literal: /工作|金槌|かなづち|大工|金属片|釘を打|混入|発見|ぬか漬け|漬物|異物|釘が|豆腐に(?:釘|くぎ|クギ)/,
   },
   {
     preferred: '鬼に金棒', meaning: '力のある者にさらに強みが加わる',
