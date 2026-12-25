@@ -1,0 +1,6997 @@
+{
+  "initial": {
+    "pairs": {
+      "inputs": "ede0d9d3f3c42a7e1233dc3a5de777b04c9b45f7ed2de50e981eda72a191e71f",
+      "diagnostics": "96d96904b8ee18cdbb678c1716e0e2c5daaecee729d94f5b2bfbfd6e849e2f0d",
+      "totals": {
+        "count": 300000,
+        "position": 135535,
+        "correct": 119830,
+        "control": 36969
+      },
+      "categories": {
+        "慣用句": {
+          "count": 100000,
+          "position": 31483,
+          "correct": 28293,
+          "control": 4955
+        },
+        "名詞の誤変換": {
+          "count": 50000,
+          "position": 3192,
+          "correct": 2192,
+          "control": 1125
+        },
+        "同訓異字": {
+          "count": 25000,
+          "position": 3700,
+          "correct": 3700,
+          "control": 100
+        },
+        "誤字脱字": {
+          "count": 25000,
+          "position": 16060,
+          "correct": 15600,
+          "control": 1160
+        },
+        "技術表記": {
+          "count": 50000,
+          "position": 43829,
+          "correct": 39926,
+          "control": 3750
+        },
+        "公文書への誤り挿入": {
+          "count": 50000,
+          "position": 37271,
+          "correct": 30119,
+          "control": 25879
+        }
+      },
+      "idioms": {
+        "あっけに取られる": {
+          "count": 1000,
+          "position": 238,
+          "correct": 66,
+          "control": 600
+        },
+        "度肝を抜かれる": {
+          "count": 1000,
+          "position": 137,
+          "correct": 100,
+          "control": 0
+        },
+        "目を白黒させる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "言葉を失う": {
+          "count": 1000,
+          "position": 420,
+          "correct": 400,
+          "control": 0
+        },
+        "目を疑う": {
+          "count": 1000,
+          "position": 694,
+          "correct": 600,
+          "control": 0
+        },
+        "顔をほころばせる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 163
+        },
+        "目を細める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 163
+        },
+        "小躍りする": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 163
+        },
+        "満面の笑みを浮かべる": {
+          "count": 1000,
+          "position": 502,
+          "correct": 502,
+          "control": 163
+        },
+        "頬を緩める": {
+          "count": 1000,
+          "position": 141,
+          "correct": 110,
+          "control": 163
+        },
+        "目くじらを立てる": {
+          "count": 1000,
+          "position": 959,
+          "correct": 956,
+          "control": 0
+        },
+        "青筋を立てる": {
+          "count": 1000,
+          "position": 750,
+          "correct": 744,
+          "control": 0
+        },
+        "目の色を変える": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "声を荒らげる": {
+          "count": 1000,
+          "position": 590,
+          "correct": 580,
+          "control": 0
+        },
+        "堪忍袋の緒が切れる": {
+          "count": 1000,
+          "position": 120,
+          "correct": 100,
+          "control": 0
+        },
+        "固唾をのむ": {
+          "count": 1000,
+          "position": 130,
+          "correct": 130,
+          "control": 70
+        },
+        "冷や汗をかく": {
+          "count": 1000,
+          "position": 220,
+          "correct": 220,
+          "control": 70
+        },
+        "息を詰める": {
+          "count": 1000,
+          "position": 600,
+          "correct": 400,
+          "control": 70
+        },
+        "顔をこわばらせる": {
+          "count": 1000,
+          "position": 37,
+          "correct": 29,
+          "control": 70
+        },
+        "生きた心地がしない": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "精を出す": {
+          "count": 1000,
+          "position": 167,
+          "correct": 67,
+          "control": 0
+        },
+        "熱を入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "身を入れる": {
+          "count": 1000,
+          "position": 222,
+          "correct": 110,
+          "control": 0
+        },
+        "力を入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "全身全霊を傾ける": {
+          "count": 1000,
+          "position": 97,
+          "correct": 97,
+          "control": 0
+        },
+        "お茶を濁す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "言葉を濁す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "口を閉ざす": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "話をそらす": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "知らぬ顔を決め込む": {
+          "count": 1000,
+          "position": 52,
+          "correct": 50,
+          "control": 0
+        },
+        "発破をかける": {
+          "count": 1000,
+          "position": 154,
+          "correct": 144,
+          "control": 0
+        },
+        "エールを送る": {
+          "count": 1000,
+          "position": 80,
+          "correct": 80,
+          "control": 0
+        },
+        "気合を入れる": {
+          "count": 1000,
+          "position": 210,
+          "correct": 172,
+          "control": 0
+        },
+        "活を入れる": {
+          "count": 1000,
+          "position": 204,
+          "correct": 110,
+          "control": 0
+        },
+        "声援を送る": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "本腰を入れる": {
+          "count": 1000,
+          "position": 160,
+          "correct": 132,
+          "control": 0
+        },
+        "腕まくりをする": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "旗を振る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "陣頭に立つ": {
+          "count": 1000,
+          "position": 190,
+          "correct": 190,
+          "control": 0
+        },
+        "指揮を執る": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "足を棒にする": {
+          "count": 1000,
+          "position": 465,
+          "correct": 100,
+          "control": 0
+        },
+        "東奔西走する": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "八方手を尽くす": {
+          "count": 1000,
+          "position": 103,
+          "correct": 99,
+          "control": 0
+        },
+        "あの手この手を使う": {
+          "count": 1000,
+          "position": 72,
+          "correct": 50,
+          "control": 0
+        },
+        "昼夜を分かたず働く": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 0
+        },
+        "異を唱える": {
+          "count": 1000,
+          "position": 159,
+          "correct": 110,
+          "control": 0
+        },
+        "疑問符を付ける": {
+          "count": 1000,
+          "position": 125,
+          "correct": 99,
+          "control": 0
+        },
+        "待ったをかける": {
+          "count": 1000,
+          "position": 159,
+          "correct": 145,
+          "control": 0
+        },
+        "難色を示す": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "首を縦に振らない": {
+          "count": 1000,
+          "position": 887,
+          "correct": 527,
+          "control": 900
+        },
+        "口を挟む": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "口を出す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "首を突っ込む": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "横やりを入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "ちょっかいを出す": {
+          "count": 1000,
+          "position": 64,
+          "correct": 28,
+          "control": 0
+        },
+        "名を上げる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "一躍時の人になる": {
+          "count": 1000,
+          "position": 55,
+          "correct": 55,
+          "control": 0
+        },
+        "注目を集める": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "人気に火がつく": {
+          "count": 1000,
+          "position": 486,
+          "correct": 246,
+          "control": 0
+        },
+        "名をとどろかせる": {
+          "count": 1000,
+          "position": 59,
+          "correct": 37,
+          "control": 0
+        },
+        "天狗になる": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "調子に乗る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "鼻高々だ": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "いい気になる": {
+          "count": 1000,
+          "position": 253,
+          "correct": 253,
+          "control": 0
+        },
+        "肩で風を切る": {
+          "count": 1000,
+          "position": 638,
+          "correct": 638,
+          "control": 0
+        },
+        "助け舟を出す": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "救いの手を差し伸べる": {
+          "count": 1000,
+          "position": 274,
+          "correct": 274,
+          "control": 0
+        },
+        "手を貸す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "知恵を貸す": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "ひと役買う": {
+          "count": 1000,
+          "position": 14,
+          "correct": 0,
+          "control": 0
+        },
+        "不平を漏らす": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "文句を言う": {
+          "count": 1000,
+          "position": 218,
+          "correct": 190,
+          "control": 0
+        },
+        "愚痴をこぼす": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "腹の虫が治まらない": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "へそを曲げる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "八方塞がりになる": {
+          "count": 1000,
+          "position": 90,
+          "correct": 57,
+          "control": 0
+        },
+        "袋小路に入る": {
+          "count": 1000,
+          "position": 160,
+          "correct": 160,
+          "control": 0
+        },
+        "進退に窮する": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "手も足も出ない": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "なす術がない": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 0
+        },
+        "我が物顔で振る舞う": {
+          "count": 1000,
+          "position": 436,
+          "correct": 412,
+          "control": 200
+        },
+        "独断専行する": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 100
+        },
+        "思うがままに振る舞う": {
+          "count": 1000,
+          "position": 44,
+          "correct": 44,
+          "control": 100
+        },
+        "権勢を振るう": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 100
+        },
+        "やりたい放題だ": {
+          "count": 1000,
+          "position": 33,
+          "correct": 0,
+          "control": 100
+        },
+        "大勝負に出る": {
+          "count": 1000,
+          "position": 146,
+          "correct": 92,
+          "control": 190
+        },
+        "一か八かの賭けに出る": {
+          "count": 1000,
+          "position": 845,
+          "correct": 209,
+          "control": 1000
+        },
+        "社運を懸ける": {
+          "count": 1000,
+          "position": 282,
+          "correct": 176,
+          "control": 190
+        },
+        "勝負に打って出る": {
+          "count": 1000,
+          "position": 172,
+          "correct": 115,
+          "control": 190
+        },
+        "乾坤一擲の勝負に出る": {
+          "count": 1000,
+          "position": 266,
+          "correct": 208,
+          "control": 190
+        },
+        "寝る間も惜しんで働く": {
+          "count": 1000,
+          "position": 51,
+          "correct": 51,
+          "control": 0
+        },
+        "休む間もなく働く": {
+          "count": 1000,
+          "position": 60,
+          "correct": 42,
+          "control": 0
+        },
+        "我を忘れて働く": {
+          "count": 1000,
+          "position": 254,
+          "correct": 254,
+          "control": 0
+        },
+        "一心不乱に働く": {
+          "count": 1000,
+          "position": 816,
+          "correct": 816,
+          "control": 0
+        },
+        "脇目も振らずに働く": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "心機一転して出直す": {
+          "count": 1000,
+          "position": 387,
+          "correct": 387,
+          "control": 0
+        },
+        "気持ちを切り替える": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "一からやり直す": {
+          "count": 1000,
+          "position": 6,
+          "correct": 0,
+          "control": 0
+        },
+        "初心に返る": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "心を入れ替える": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        }
+      },
+      "nouns": {
+        "医院": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "医師": {
+          "count": 1000,
+          "position": 312,
+          "correct": 312,
+          "control": 0
+        },
+        "薬剤": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "聴診": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "体操": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "抗体": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "細菌": {
+          "count": 1000,
+          "position": 80,
+          "correct": 0,
+          "control": 125
+        },
+        "血糖": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "腸内": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "疲労": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "橋": {
+          "count": 1000,
+          "position": 120,
+          "correct": 0,
+          "control": 120
+        },
+        "交差": {
+          "count": 1000,
+          "position": 20,
+          "correct": 0,
+          "control": 20
+        },
+        "自転": {
+          "count": 1000,
+          "position": 160,
+          "correct": 160,
+          "control": 0
+        },
+        "客車": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "線路": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "船舶": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "機関": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "車両": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "観光": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "定期": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "菓子": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "柿": {
+          "count": 1000,
+          "position": 360,
+          "correct": 0,
+          "control": 240
+        },
+        "麺": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "香料": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "食材": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "紅葉": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "温室": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "温度": {
+          "count": 1000,
+          "position": 40,
+          "correct": 0,
+          "control": 40
+        },
+        "乾燥": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "蒸気": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "降雪": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "天候": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "快晴": {
+          "count": 1000,
+          "position": 680,
+          "correct": 680,
+          "control": 0
+        },
+        "校長": {
+          "count": 1000,
+          "position": 40,
+          "correct": 0,
+          "control": 40
+        },
+        "乳歯": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "教授": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "競技": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "競走": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "球場": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 200
+        },
+        "投手": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "資材": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "工場": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "製紙": {
+          "count": 1000,
+          "position": 160,
+          "correct": 0,
+          "control": 160
+        },
+        "地盤": {
+          "count": 1000,
+          "position": 80,
+          "correct": 0,
+          "control": 80
+        },
+        "設計": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "照明": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "工業": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "海産": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "保管": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "更衣": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        }
+      },
+      "kinds": {
+        "慣用句/誤変換": {
+          "count": 20000,
+          "position": 2289,
+          "correct": 1998,
+          "control": 993
+        },
+        "慣用句/言い間違い": {
+          "count": 20000,
+          "position": 1074,
+          "correct": 580,
+          "control": 993
+        },
+        "慣用句/脱字": {
+          "count": 20000,
+          "position": 5648,
+          "correct": 4340,
+          "control": 993
+        },
+        "慣用句/入れ替え": {
+          "count": 20000,
+          "position": 8884,
+          "correct": 8087,
+          "control": 988
+        },
+        "慣用句/重複": {
+          "count": 20000,
+          "position": 13588,
+          "correct": 13288,
+          "control": 988
+        },
+        "名詞の誤変換/同音異義語": {
+          "count": 50000,
+          "position": 3192,
+          "correct": 2192,
+          "control": 1125
+        },
+        "同訓異字/動詞の誤変換": {
+          "count": 25000,
+          "position": 3700,
+          "correct": 3700,
+          "control": 100
+        },
+        "誤字脱字/字形": {
+          "count": 4000,
+          "position": 2000,
+          "correct": 2000,
+          "control": 0
+        },
+        "誤字脱字/重複": {
+          "count": 4000,
+          "position": 3000,
+          "correct": 3000,
+          "control": 0
+        },
+        "誤字脱字/転倒": {
+          "count": 3000,
+          "position": 2600,
+          "correct": 2600,
+          "control": 0
+        },
+        "誤字脱字/脱字": {
+          "count": 2000,
+          "position": 400,
+          "correct": 0,
+          "control": 1000
+        },
+        "誤字脱字/濁点の誤り": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "誤字脱字/濁点落ち": {
+          "count": 1000,
+          "position": 60,
+          "correct": 0,
+          "control": 60
+        },
+        "誤字脱字/動詞の活用": {
+          "count": 10000,
+          "position": 7000,
+          "correct": 7000,
+          "control": 100
+        },
+        "技術表記/重複": {
+          "count": 20245,
+          "position": 17954,
+          "correct": 16721,
+          "control": 1511
+        },
+        "技術表記/転置": {
+          "count": 16310,
+          "position": 14177,
+          "correct": 13088,
+          "control": 1245
+        },
+        "技術表記/脱字": {
+          "count": 13445,
+          "position": 11698,
+          "correct": 10117,
+          "control": 994
+        },
+        "公文書への誤り挿入/同音語": {
+          "count": 12500,
+          "position": 8882,
+          "correct": 6443,
+          "control": 7081
+        },
+        "公文書への誤り挿入/脱字": {
+          "count": 12500,
+          "position": 6994,
+          "correct": 4510,
+          "control": 6213
+        },
+        "公文書への誤り挿入/誤変換": {
+          "count": 12500,
+          "position": 9653,
+          "correct": 7744,
+          "control": 6189
+        },
+        "公文書への誤り挿入/重複": {
+          "count": 12500,
+          "position": 11742,
+          "correct": 11422,
+          "control": 6396
+        }
+      }
+    },
+    "laws": {
+      "inputs": "1eb5e9d7edad167a92a1c02bdca7bf950364f3ad9430b41f42ac07953d7a2cce",
+      "diagnostics": "d388aef3e12758c50e1fb373928ada1dfabb2dbee0cd76157e2237e3448e942a",
+      "totals": {
+        "count": 300000,
+        "flagged": 156889,
+        "diagnostics": 369922
+      },
+      "categories": {
+        "1": {
+          "count": 2545,
+          "flagged": 1207,
+          "diagnostics": 2676
+        },
+        "2": {
+          "count": 7576,
+          "flagged": 3282,
+          "diagnostics": 6316
+        },
+        "3": {
+          "count": 5884,
+          "flagged": 3447,
+          "diagnostics": 8576
+        },
+        "4": {
+          "count": 6312,
+          "flagged": 2666,
+          "diagnostics": 5402
+        },
+        "5": {
+          "count": 3423,
+          "flagged": 1296,
+          "diagnostics": 2466
+        },
+        "6": {
+          "count": 3120,
+          "flagged": 1642,
+          "diagnostics": 3683
+        },
+        "7": {
+          "count": 10020,
+          "flagged": 4284,
+          "diagnostics": 8563
+        },
+        "8": {
+          "count": 1166,
+          "flagged": 411,
+          "diagnostics": 713
+        },
+        "9": {
+          "count": 3734,
+          "flagged": 1533,
+          "diagnostics": 2917
+        },
+        "10": {
+          "count": 1286,
+          "flagged": 589,
+          "diagnostics": 1224
+        },
+        "11": {
+          "count": 19181,
+          "flagged": 7746,
+          "diagnostics": 15684
+        },
+        "12": {
+          "count": 989,
+          "flagged": 666,
+          "diagnostics": 2007
+        },
+        "13": {
+          "count": 23086,
+          "flagged": 16042,
+          "diagnostics": 43051
+        },
+        "14": {
+          "count": 15497,
+          "flagged": 7274,
+          "diagnostics": 15878
+        },
+        "15": {
+          "count": 4142,
+          "flagged": 2360,
+          "diagnostics": 6164
+        },
+        "16": {
+          "count": 2563,
+          "flagged": 2092,
+          "diagnostics": 6959
+        },
+        "17": {
+          "count": 4107,
+          "flagged": 2208,
+          "diagnostics": 4840
+        },
+        "18": {
+          "count": 743,
+          "flagged": 284,
+          "diagnostics": 553
+        },
+        "19": {
+          "count": 1734,
+          "flagged": 1344,
+          "diagnostics": 3950
+        },
+        "20": {
+          "count": 6729,
+          "flagged": 4194,
+          "diagnostics": 11525
+        },
+        "21": {
+          "count": 566,
+          "flagged": 452,
+          "diagnostics": 1258
+        },
+        "22": {
+          "count": 1873,
+          "flagged": 815,
+          "diagnostics": 1642
+        },
+        "23": {
+          "count": 610,
+          "flagged": 379,
+          "diagnostics": 876
+        },
+        "24": {
+          "count": 20189,
+          "flagged": 11556,
+          "diagnostics": 27163
+        },
+        "25": {
+          "count": 5014,
+          "flagged": 2904,
+          "diagnostics": 7528
+        },
+        "26": {
+          "count": 1463,
+          "flagged": 609,
+          "diagnostics": 1146
+        },
+        "27": {
+          "count": 1204,
+          "flagged": 1019,
+          "diagnostics": 3357
+        },
+        "28": {
+          "count": 3030,
+          "flagged": 1860,
+          "diagnostics": 4831
+        },
+        "29": {
+          "count": 2043,
+          "flagged": 1098,
+          "diagnostics": 2163
+        },
+        "30": {
+          "count": 10199,
+          "flagged": 5846,
+          "diagnostics": 16963
+        },
+        "31": {
+          "count": 3860,
+          "flagged": 2728,
+          "diagnostics": 8126
+        },
+        "32": {
+          "count": 489,
+          "flagged": 365,
+          "diagnostics": 1147
+        },
+        "33": {
+          "count": 3489,
+          "flagged": 1377,
+          "diagnostics": 2653
+        },
+        "34": {
+          "count": 1333,
+          "flagged": 1027,
+          "diagnostics": 3470
+        },
+        "35": {
+          "count": 7300,
+          "flagged": 5192,
+          "diagnostics": 15058
+        },
+        "36": {
+          "count": 3740,
+          "flagged": 3118,
+          "diagnostics": 10012
+        },
+        "37": {
+          "count": 947,
+          "flagged": 377,
+          "diagnostics": 707
+        },
+        "38": {
+          "count": 18236,
+          "flagged": 8735,
+          "diagnostics": 18698
+        },
+        "39": {
+          "count": 13304,
+          "flagged": 5390,
+          "diagnostics": 10457
+        },
+        "40": {
+          "count": 12093,
+          "flagged": 7201,
+          "diagnostics": 17488
+        },
+        "41": {
+          "count": 3028,
+          "flagged": 1282,
+          "diagnostics": 2504
+        },
+        "42": {
+          "count": 2381,
+          "flagged": 1546,
+          "diagnostics": 4240
+        },
+        "43": {
+          "count": 12319,
+          "flagged": 5627,
+          "diagnostics": 11741
+        },
+        "44": {
+          "count": 3329,
+          "flagged": 1471,
+          "diagnostics": 2905
+        },
+        "45": {
+          "count": 4028,
+          "flagged": 1928,
+          "diagnostics": 3898
+        },
+        "46": {
+          "count": 21596,
+          "flagged": 9907,
+          "diagnostics": 18966
+        },
+        "47": {
+          "count": 10014,
+          "flagged": 4577,
+          "diagnostics": 9826
+        },
+        "48": {
+          "count": 2035,
+          "flagged": 895,
+          "diagnostics": 1740
+        },
+        "49": {
+          "count": 670,
+          "flagged": 381,
+          "diagnostics": 841
+        },
+        "50": {
+          "count": 5781,
+          "flagged": 2660,
+          "diagnostics": 5371
+        }
+      },
+      "sample": {
+        "count": 300,
+        "flagged": 147,
+        "diagnostics": 386
+      },
+      "codes": {
+        "sentence-complexity": 79228,
+        "kanji-run-length": 107694,
+        "long-sentence": 53368,
+        "no-particle-chain": 26382,
+        "particle-repetition": 4298,
+        "noun-chain": 37954,
+        "comma-count": 27139,
+        "redundant-expression": 10837,
+        "katakana-chouon": 429,
+        "kanji-opening": 5770,
+        "orthography-variant": 5455,
+        "kana-usage": 200,
+        "double-particle": 12,
+        "jouyou-kanji": 2116,
+        "ambiguous-term": 660,
+        "okurigana-variant": 1719,
+        "passive-overuse": 727,
+        "katakana-run-length": 21,
+        "matawa-wakushikuwa": 575,
+        "oyobi-narabini": 363,
+        "hiragana-run-length": 365,
+        "homophone": 99,
+        "verb-particle-mismatch": 51,
+        "numeral-style-mix": 1314,
+        "idiom-usage": 240,
+        "bracket-quote-mismatch": 460,
+        "conjunction-repetition": 3,
+        "even-dash": 2089,
+        "even-wave": 9,
+        "sahen-verb": 29,
+        "term-notation": 24,
+        "punctuation-style-mix": 117,
+        "beki-usage": 19,
+        "weak-expression": 26,
+        "bracket-depth": 79,
+        "particle-sequence": 18,
+        "adversative-ga": 4,
+        "period-before-close-bracket": 7,
+        "style-inconsistency": 12,
+        "dash-tilde-normalization": 2,
+        "even-leader": 6,
+        "ra-nuki": 1,
+        "duplicate-punctuation": 1
+      },
+      "lawCount": 7810,
+      "chars": 26829974
+    },
+    "dictionary": {
+      "size": 1472,
+      "missing": [
+        "あっけに取られる",
+        "度肝を抜かれる",
+        "小躍りする",
+        "満面の笑みを浮かべる",
+        "頬を緩める",
+        "堪忍袋の緒が切れる",
+        "固唾をのむ",
+        "冷や汗をかく",
+        "顔をこわばらせる",
+        "精を出す",
+        "身を入れる",
+        "全身全霊を傾ける",
+        "知らぬ顔を決め込む",
+        "発破をかける",
+        "エールを送る",
+        "気合を入れる",
+        "活を入れる",
+        "声援を送る",
+        "本腰を入れる",
+        "腕まくりをする",
+        "陣頭に立つ",
+        "指揮を執る",
+        "足を棒にする",
+        "東奔西走する",
+        "八方手を尽くす",
+        "あの手この手を使う",
+        "昼夜を分かたず働く",
+        "異を唱える",
+        "疑問符を付ける",
+        "待ったをかける",
+        "首を縦に振らない",
+        "ちょっかいを出す",
+        "一躍時の人になる",
+        "人気に火がつく",
+        "名をとどろかせる",
+        "天狗になる",
+        "鼻高々だ",
+        "いい気になる",
+        "助け舟を出す",
+        "救いの手を差し伸べる",
+        "知恵を貸す",
+        "ひと役買う",
+        "不平を漏らす",
+        "文句を言う",
+        "愚痴をこぼす",
+        "八方塞がりになる",
+        "袋小路に入る",
+        "進退に窮する",
+        "なす術がない",
+        "我が物顔で振る舞う",
+        "独断専行する",
+        "思うがままに振る舞う",
+        "権勢を振るう",
+        "やりたい放題だ",
+        "大勝負に出る",
+        "一か八かの賭けに出る",
+        "社運を懸ける",
+        "勝負に打って出る",
+        "乾坤一擲の勝負に出る",
+        "寝る間も惜しんで働く",
+        "休む間もなく働く",
+        "我を忘れて働く",
+        "一心不乱に働く",
+        "脇目も振らずに働く",
+        "心機一転して出直す",
+        "一からやり直す",
+        "初心に返る"
+      ],
+      "correct": 9775
+    }
+  },
+  "preGuard": {
+    "pairs": {
+      "inputs": "ede0d9d3f3c42a7e1233dc3a5de777b04c9b45f7ed2de50e981eda72a191e71f",
+      "diagnostics": "a6ac18b3a93e3738321471cbfc3d7f0a1726e7dbaf9867d4007b16105916025e",
+      "totals": {
+        "count": 300000,
+        "position": 143578,
+        "correct": 127910,
+        "control": 36969
+      },
+      "categories": {
+        "慣用句": {
+          "count": 100000,
+          "position": 33266,
+          "correct": 30113,
+          "control": 4955
+        },
+        "名詞の誤変換": {
+          "count": 50000,
+          "position": 9452,
+          "correct": 8452,
+          "control": 1125
+        },
+        "同訓異字": {
+          "count": 25000,
+          "position": 3700,
+          "correct": 3700,
+          "control": 100
+        },
+        "誤字脱字": {
+          "count": 25000,
+          "position": 16060,
+          "correct": 15600,
+          "control": 1160
+        },
+        "技術表記": {
+          "count": 50000,
+          "position": 43829,
+          "correct": 39926,
+          "control": 3750
+        },
+        "公文書への誤り挿入": {
+          "count": 50000,
+          "position": 37271,
+          "correct": 30119,
+          "control": 25879
+        }
+      },
+      "idioms": {
+        "あっけに取られる": {
+          "count": 1000,
+          "position": 238,
+          "correct": 66,
+          "control": 600
+        },
+        "度肝を抜かれる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "目を白黒させる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "言葉を失う": {
+          "count": 1000,
+          "position": 420,
+          "correct": 400,
+          "control": 0
+        },
+        "目を疑う": {
+          "count": 1000,
+          "position": 694,
+          "correct": 600,
+          "control": 0
+        },
+        "顔をほころばせる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 163
+        },
+        "目を細める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 163
+        },
+        "小躍りする": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 163
+        },
+        "満面の笑みを浮かべる": {
+          "count": 1000,
+          "position": 502,
+          "correct": 502,
+          "control": 163
+        },
+        "頬を緩める": {
+          "count": 1000,
+          "position": 141,
+          "correct": 110,
+          "control": 163
+        },
+        "目くじらを立てる": {
+          "count": 1000,
+          "position": 959,
+          "correct": 956,
+          "control": 0
+        },
+        "青筋を立てる": {
+          "count": 1000,
+          "position": 750,
+          "correct": 744,
+          "control": 0
+        },
+        "目の色を変える": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "声を荒らげる": {
+          "count": 1000,
+          "position": 590,
+          "correct": 580,
+          "control": 0
+        },
+        "堪忍袋の緒が切れる": {
+          "count": 1000,
+          "position": 120,
+          "correct": 100,
+          "control": 0
+        },
+        "固唾をのむ": {
+          "count": 1000,
+          "position": 130,
+          "correct": 130,
+          "control": 70
+        },
+        "冷や汗をかく": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 70
+        },
+        "息を詰める": {
+          "count": 1000,
+          "position": 600,
+          "correct": 400,
+          "control": 70
+        },
+        "顔をこわばらせる": {
+          "count": 1000,
+          "position": 37,
+          "correct": 29,
+          "control": 70
+        },
+        "生きた心地がしない": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "精を出す": {
+          "count": 1000,
+          "position": 167,
+          "correct": 67,
+          "control": 0
+        },
+        "熱を入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "身を入れる": {
+          "count": 1000,
+          "position": 222,
+          "correct": 110,
+          "control": 0
+        },
+        "力を入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "全身全霊を傾ける": {
+          "count": 1000,
+          "position": 97,
+          "correct": 97,
+          "control": 0
+        },
+        "お茶を濁す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "言葉を濁す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "口を閉ざす": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "話をそらす": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "知らぬ顔を決め込む": {
+          "count": 1000,
+          "position": 52,
+          "correct": 50,
+          "control": 0
+        },
+        "発破をかける": {
+          "count": 1000,
+          "position": 154,
+          "correct": 144,
+          "control": 0
+        },
+        "エールを送る": {
+          "count": 1000,
+          "position": 80,
+          "correct": 80,
+          "control": 0
+        },
+        "気合を入れる": {
+          "count": 1000,
+          "position": 210,
+          "correct": 172,
+          "control": 0
+        },
+        "活を入れる": {
+          "count": 1000,
+          "position": 204,
+          "correct": 110,
+          "control": 0
+        },
+        "声援を送る": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "本腰を入れる": {
+          "count": 1000,
+          "position": 160,
+          "correct": 132,
+          "control": 0
+        },
+        "腕まくりをする": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "旗を振る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "陣頭に立つ": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "指揮を執る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "足を棒にする": {
+          "count": 1000,
+          "position": 465,
+          "correct": 100,
+          "control": 0
+        },
+        "東奔西走する": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "八方手を尽くす": {
+          "count": 1000,
+          "position": 103,
+          "correct": 99,
+          "control": 0
+        },
+        "あの手この手を使う": {
+          "count": 1000,
+          "position": 72,
+          "correct": 50,
+          "control": 0
+        },
+        "昼夜を分かたず働く": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 0
+        },
+        "異を唱える": {
+          "count": 1000,
+          "position": 159,
+          "correct": 110,
+          "control": 0
+        },
+        "疑問符を付ける": {
+          "count": 1000,
+          "position": 125,
+          "correct": 99,
+          "control": 0
+        },
+        "待ったをかける": {
+          "count": 1000,
+          "position": 159,
+          "correct": 145,
+          "control": 0
+        },
+        "難色を示す": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "首を縦に振らない": {
+          "count": 1000,
+          "position": 887,
+          "correct": 527,
+          "control": 900
+        },
+        "口を挟む": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "口を出す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "首を突っ込む": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "横やりを入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "ちょっかいを出す": {
+          "count": 1000,
+          "position": 64,
+          "correct": 28,
+          "control": 0
+        },
+        "名を上げる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "一躍時の人になる": {
+          "count": 1000,
+          "position": 55,
+          "correct": 55,
+          "control": 0
+        },
+        "注目を集める": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "人気に火がつく": {
+          "count": 1000,
+          "position": 486,
+          "correct": 246,
+          "control": 0
+        },
+        "名をとどろかせる": {
+          "count": 1000,
+          "position": 59,
+          "correct": 37,
+          "control": 0
+        },
+        "天狗になる": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "調子に乗る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "鼻高々だ": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "いい気になる": {
+          "count": 1000,
+          "position": 253,
+          "correct": 253,
+          "control": 0
+        },
+        "肩で風を切る": {
+          "count": 1000,
+          "position": 638,
+          "correct": 638,
+          "control": 0
+        },
+        "助け舟を出す": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "救いの手を差し伸べる": {
+          "count": 1000,
+          "position": 274,
+          "correct": 274,
+          "control": 0
+        },
+        "手を貸す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "知恵を貸す": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "ひと役買う": {
+          "count": 1000,
+          "position": 14,
+          "correct": 0,
+          "control": 0
+        },
+        "不平を漏らす": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "文句を言う": {
+          "count": 1000,
+          "position": 218,
+          "correct": 190,
+          "control": 0
+        },
+        "愚痴をこぼす": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "腹の虫が治まらない": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "へそを曲げる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "八方塞がりになる": {
+          "count": 1000,
+          "position": 90,
+          "correct": 57,
+          "control": 0
+        },
+        "袋小路に入る": {
+          "count": 1000,
+          "position": 160,
+          "correct": 160,
+          "control": 0
+        },
+        "進退に窮する": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "手も足も出ない": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "なす術がない": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 0
+        },
+        "我が物顔で振る舞う": {
+          "count": 1000,
+          "position": 436,
+          "correct": 412,
+          "control": 200
+        },
+        "独断専行する": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 100
+        },
+        "思うがままに振る舞う": {
+          "count": 1000,
+          "position": 44,
+          "correct": 44,
+          "control": 100
+        },
+        "権勢を振るう": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 100
+        },
+        "やりたい放題だ": {
+          "count": 1000,
+          "position": 33,
+          "correct": 0,
+          "control": 100
+        },
+        "大勝負に出る": {
+          "count": 1000,
+          "position": 146,
+          "correct": 92,
+          "control": 190
+        },
+        "一か八かの賭けに出る": {
+          "count": 1000,
+          "position": 845,
+          "correct": 209,
+          "control": 1000
+        },
+        "社運を懸ける": {
+          "count": 1000,
+          "position": 282,
+          "correct": 176,
+          "control": 190
+        },
+        "勝負に打って出る": {
+          "count": 1000,
+          "position": 172,
+          "correct": 115,
+          "control": 190
+        },
+        "乾坤一擲の勝負に出る": {
+          "count": 1000,
+          "position": 266,
+          "correct": 208,
+          "control": 190
+        },
+        "寝る間も惜しんで働く": {
+          "count": 1000,
+          "position": 51,
+          "correct": 51,
+          "control": 0
+        },
+        "休む間もなく働く": {
+          "count": 1000,
+          "position": 60,
+          "correct": 42,
+          "control": 0
+        },
+        "我を忘れて働く": {
+          "count": 1000,
+          "position": 254,
+          "correct": 254,
+          "control": 0
+        },
+        "一心不乱に働く": {
+          "count": 1000,
+          "position": 816,
+          "correct": 816,
+          "control": 0
+        },
+        "脇目も振らずに働く": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "心機一転して出直す": {
+          "count": 1000,
+          "position": 387,
+          "correct": 387,
+          "control": 0
+        },
+        "気持ちを切り替える": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "一からやり直す": {
+          "count": 1000,
+          "position": 6,
+          "correct": 0,
+          "control": 0
+        },
+        "初心に返る": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "心を入れ替える": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        }
+      },
+      "nouns": {
+        "医院": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "医師": {
+          "count": 1000,
+          "position": 312,
+          "correct": 312,
+          "control": 0
+        },
+        "薬剤": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "聴診": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "体操": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "抗体": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "細菌": {
+          "count": 1000,
+          "position": 140,
+          "correct": 60,
+          "control": 125
+        },
+        "血糖": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "腸内": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "疲労": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "橋": {
+          "count": 1000,
+          "position": 120,
+          "correct": 0,
+          "control": 120
+        },
+        "交差": {
+          "count": 1000,
+          "position": 20,
+          "correct": 0,
+          "control": 20
+        },
+        "自転": {
+          "count": 1000,
+          "position": 160,
+          "correct": 160,
+          "control": 0
+        },
+        "客車": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "線路": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "船舶": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "機関": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "車両": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "観光": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "定期": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "菓子": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "柿": {
+          "count": 1000,
+          "position": 360,
+          "correct": 0,
+          "control": 240
+        },
+        "麺": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "香料": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "食材": {
+          "count": 1000,
+          "position": 560,
+          "correct": 560,
+          "control": 0
+        },
+        "紅葉": {
+          "count": 1000,
+          "position": 360,
+          "correct": 360,
+          "control": 0
+        },
+        "温室": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "温度": {
+          "count": 1000,
+          "position": 40,
+          "correct": 0,
+          "control": 40
+        },
+        "乾燥": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "蒸気": {
+          "count": 1000,
+          "position": 240,
+          "correct": 240,
+          "control": 0
+        },
+        "降雪": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "天候": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "快晴": {
+          "count": 1000,
+          "position": 680,
+          "correct": 680,
+          "control": 0
+        },
+        "校長": {
+          "count": 1000,
+          "position": 40,
+          "correct": 0,
+          "control": 40
+        },
+        "乳歯": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "教授": {
+          "count": 1000,
+          "position": 720,
+          "correct": 720,
+          "control": 0
+        },
+        "競技": {
+          "count": 1000,
+          "position": 500,
+          "correct": 500,
+          "control": 0
+        },
+        "競走": {
+          "count": 1000,
+          "position": 240,
+          "correct": 240,
+          "control": 0
+        },
+        "球場": {
+          "count": 1000,
+          "position": 560,
+          "correct": 560,
+          "control": 200
+        },
+        "投手": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "資材": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "工場": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "製紙": {
+          "count": 1000,
+          "position": 160,
+          "correct": 0,
+          "control": 160
+        },
+        "地盤": {
+          "count": 1000,
+          "position": 80,
+          "correct": 0,
+          "control": 80
+        },
+        "設計": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "照明": {
+          "count": 1000,
+          "position": 640,
+          "correct": 640,
+          "control": 0
+        },
+        "工業": {
+          "count": 1000,
+          "position": 540,
+          "correct": 540,
+          "control": 0
+        },
+        "海産": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "保管": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "更衣": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        }
+      },
+      "kinds": {
+        "慣用句/誤変換": {
+          "count": 20000,
+          "position": 2489,
+          "correct": 2198,
+          "control": 993
+        },
+        "慣用句/言い間違い": {
+          "count": 20000,
+          "position": 1074,
+          "correct": 580,
+          "control": 993
+        },
+        "慣用句/脱字": {
+          "count": 20000,
+          "position": 6048,
+          "correct": 4740,
+          "control": 993
+        },
+        "慣用句/入れ替え": {
+          "count": 20000,
+          "position": 9780,
+          "correct": 8987,
+          "control": 988
+        },
+        "慣用句/重複": {
+          "count": 20000,
+          "position": 13875,
+          "correct": 13608,
+          "control": 988
+        },
+        "名詞の誤変換/同音異義語": {
+          "count": 50000,
+          "position": 9452,
+          "correct": 8452,
+          "control": 1125
+        },
+        "同訓異字/動詞の誤変換": {
+          "count": 25000,
+          "position": 3700,
+          "correct": 3700,
+          "control": 100
+        },
+        "誤字脱字/字形": {
+          "count": 4000,
+          "position": 2000,
+          "correct": 2000,
+          "control": 0
+        },
+        "誤字脱字/重複": {
+          "count": 4000,
+          "position": 3000,
+          "correct": 3000,
+          "control": 0
+        },
+        "誤字脱字/転倒": {
+          "count": 3000,
+          "position": 2600,
+          "correct": 2600,
+          "control": 0
+        },
+        "誤字脱字/脱字": {
+          "count": 2000,
+          "position": 400,
+          "correct": 0,
+          "control": 1000
+        },
+        "誤字脱字/濁点の誤り": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "誤字脱字/濁点落ち": {
+          "count": 1000,
+          "position": 60,
+          "correct": 0,
+          "control": 60
+        },
+        "誤字脱字/動詞の活用": {
+          "count": 10000,
+          "position": 7000,
+          "correct": 7000,
+          "control": 100
+        },
+        "技術表記/重複": {
+          "count": 20245,
+          "position": 17954,
+          "correct": 16721,
+          "control": 1511
+        },
+        "技術表記/転置": {
+          "count": 16310,
+          "position": 14177,
+          "correct": 13088,
+          "control": 1245
+        },
+        "技術表記/脱字": {
+          "count": 13445,
+          "position": 11698,
+          "correct": 10117,
+          "control": 994
+        },
+        "公文書への誤り挿入/同音語": {
+          "count": 12500,
+          "position": 8882,
+          "correct": 6443,
+          "control": 7081
+        },
+        "公文書への誤り挿入/脱字": {
+          "count": 12500,
+          "position": 6994,
+          "correct": 4510,
+          "control": 6213
+        },
+        "公文書への誤り挿入/誤変換": {
+          "count": 12500,
+          "position": 9653,
+          "correct": 7744,
+          "control": 6189
+        },
+        "公文書への誤り挿入/重複": {
+          "count": 12500,
+          "position": 11742,
+          "correct": 11422,
+          "control": 6396
+        }
+      }
+    },
+    "laws": {
+      "inputs": "1eb5e9d7edad167a92a1c02bdca7bf950364f3ad9430b41f42ac07953d7a2cce",
+      "diagnostics": "5f7d07a15768f6151b9ef3fc233eda347700d1779201bc30d812bb1400f37b3b",
+      "totals": {
+        "count": 300000,
+        "flagged": 156901,
+        "diagnostics": 369940
+      },
+      "categories": {
+        "1": {
+          "count": 2545,
+          "flagged": 1207,
+          "diagnostics": 2676
+        },
+        "2": {
+          "count": 7576,
+          "flagged": 3282,
+          "diagnostics": 6316
+        },
+        "3": {
+          "count": 5884,
+          "flagged": 3447,
+          "diagnostics": 8576
+        },
+        "4": {
+          "count": 6312,
+          "flagged": 2666,
+          "diagnostics": 5402
+        },
+        "5": {
+          "count": 3423,
+          "flagged": 1296,
+          "diagnostics": 2466
+        },
+        "6": {
+          "count": 3120,
+          "flagged": 1642,
+          "diagnostics": 3683
+        },
+        "7": {
+          "count": 10020,
+          "flagged": 4285,
+          "diagnostics": 8564
+        },
+        "8": {
+          "count": 1166,
+          "flagged": 411,
+          "diagnostics": 713
+        },
+        "9": {
+          "count": 3734,
+          "flagged": 1535,
+          "diagnostics": 2919
+        },
+        "10": {
+          "count": 1286,
+          "flagged": 589,
+          "diagnostics": 1224
+        },
+        "11": {
+          "count": 19181,
+          "flagged": 7748,
+          "diagnostics": 15687
+        },
+        "12": {
+          "count": 989,
+          "flagged": 666,
+          "diagnostics": 2007
+        },
+        "13": {
+          "count": 23086,
+          "flagged": 16042,
+          "diagnostics": 43052
+        },
+        "14": {
+          "count": 15497,
+          "flagged": 7274,
+          "diagnostics": 15878
+        },
+        "15": {
+          "count": 4142,
+          "flagged": 2360,
+          "diagnostics": 6164
+        },
+        "16": {
+          "count": 2563,
+          "flagged": 2092,
+          "diagnostics": 6959
+        },
+        "17": {
+          "count": 4107,
+          "flagged": 2208,
+          "diagnostics": 4840
+        },
+        "18": {
+          "count": 743,
+          "flagged": 284,
+          "diagnostics": 553
+        },
+        "19": {
+          "count": 1734,
+          "flagged": 1344,
+          "diagnostics": 3950
+        },
+        "20": {
+          "count": 6729,
+          "flagged": 4194,
+          "diagnostics": 11525
+        },
+        "21": {
+          "count": 566,
+          "flagged": 452,
+          "diagnostics": 1258
+        },
+        "22": {
+          "count": 1873,
+          "flagged": 820,
+          "diagnostics": 1649
+        },
+        "23": {
+          "count": 610,
+          "flagged": 379,
+          "diagnostics": 876
+        },
+        "24": {
+          "count": 20189,
+          "flagged": 11556,
+          "diagnostics": 27164
+        },
+        "25": {
+          "count": 5014,
+          "flagged": 2904,
+          "diagnostics": 7528
+        },
+        "26": {
+          "count": 1463,
+          "flagged": 609,
+          "diagnostics": 1146
+        },
+        "27": {
+          "count": 1204,
+          "flagged": 1019,
+          "diagnostics": 3357
+        },
+        "28": {
+          "count": 3030,
+          "flagged": 1860,
+          "diagnostics": 4831
+        },
+        "29": {
+          "count": 2043,
+          "flagged": 1098,
+          "diagnostics": 2163
+        },
+        "30": {
+          "count": 10199,
+          "flagged": 5846,
+          "diagnostics": 16963
+        },
+        "31": {
+          "count": 3860,
+          "flagged": 2728,
+          "diagnostics": 8126
+        },
+        "32": {
+          "count": 489,
+          "flagged": 365,
+          "diagnostics": 1147
+        },
+        "33": {
+          "count": 3489,
+          "flagged": 1378,
+          "diagnostics": 2654
+        },
+        "34": {
+          "count": 1333,
+          "flagged": 1027,
+          "diagnostics": 3470
+        },
+        "35": {
+          "count": 7300,
+          "flagged": 5192,
+          "diagnostics": 15058
+        },
+        "36": {
+          "count": 3740,
+          "flagged": 3118,
+          "diagnostics": 10012
+        },
+        "37": {
+          "count": 947,
+          "flagged": 377,
+          "diagnostics": 707
+        },
+        "38": {
+          "count": 18236,
+          "flagged": 8735,
+          "diagnostics": 18698
+        },
+        "39": {
+          "count": 13304,
+          "flagged": 5390,
+          "diagnostics": 10457
+        },
+        "40": {
+          "count": 12093,
+          "flagged": 7201,
+          "diagnostics": 17488
+        },
+        "41": {
+          "count": 3028,
+          "flagged": 1282,
+          "diagnostics": 2504
+        },
+        "42": {
+          "count": 2381,
+          "flagged": 1546,
+          "diagnostics": 4240
+        },
+        "43": {
+          "count": 12319,
+          "flagged": 5627,
+          "diagnostics": 11741
+        },
+        "44": {
+          "count": 3329,
+          "flagged": 1471,
+          "diagnostics": 2905
+        },
+        "45": {
+          "count": 4028,
+          "flagged": 1928,
+          "diagnostics": 3898
+        },
+        "46": {
+          "count": 21596,
+          "flagged": 9907,
+          "diagnostics": 18966
+        },
+        "47": {
+          "count": 10014,
+          "flagged": 4578,
+          "diagnostics": 9828
+        },
+        "48": {
+          "count": 2035,
+          "flagged": 895,
+          "diagnostics": 1740
+        },
+        "49": {
+          "count": 670,
+          "flagged": 381,
+          "diagnostics": 841
+        },
+        "50": {
+          "count": 5781,
+          "flagged": 2660,
+          "diagnostics": 5371
+        }
+      },
+      "sample": {
+        "count": 300,
+        "flagged": 147,
+        "diagnostics": 386
+      },
+      "codes": {
+        "sentence-complexity": 79228,
+        "kanji-run-length": 107694,
+        "long-sentence": 53368,
+        "no-particle-chain": 26382,
+        "particle-repetition": 4298,
+        "noun-chain": 37954,
+        "comma-count": 27139,
+        "redundant-expression": 10837,
+        "katakana-chouon": 429,
+        "kanji-opening": 5770,
+        "orthography-variant": 5455,
+        "kana-usage": 200,
+        "double-particle": 12,
+        "jouyou-kanji": 2116,
+        "ambiguous-term": 660,
+        "okurigana-variant": 1719,
+        "passive-overuse": 727,
+        "katakana-run-length": 21,
+        "matawa-wakushikuwa": 575,
+        "oyobi-narabini": 363,
+        "hiragana-run-length": 365,
+        "homophone": 117,
+        "verb-particle-mismatch": 51,
+        "numeral-style-mix": 1314,
+        "idiom-usage": 240,
+        "bracket-quote-mismatch": 460,
+        "conjunction-repetition": 3,
+        "even-dash": 2089,
+        "even-wave": 9,
+        "sahen-verb": 29,
+        "term-notation": 24,
+        "punctuation-style-mix": 117,
+        "beki-usage": 19,
+        "weak-expression": 26,
+        "bracket-depth": 79,
+        "particle-sequence": 18,
+        "adversative-ga": 4,
+        "period-before-close-bracket": 7,
+        "style-inconsistency": 12,
+        "dash-tilde-normalization": 2,
+        "even-leader": 6,
+        "ra-nuki": 1,
+        "duplicate-punctuation": 1
+      },
+      "lawCount": 7810,
+      "chars": 26829974
+    }
+  },
+  "delta": {
+    "scanned": {
+      "last-stress": 14552,
+      "last-laws": 41068,
+      "old4-pairs": 1715,
+      "old4-laws": 3781,
+      "last-context": 6,
+      "last-idiom-context": 0
+    },
+    "changed": {
+      "last-stress": {
+        "count": 94,
+        "keys": "eda025a4dfde4183cd783878ac12ecaae470109f09b5c4c262032c7892dddfe4"
+      },
+      "last-laws": {
+        "count": 243,
+        "keys": "400b74deb33cca91a0b3b91395cc58bab29ac93b27d3069c1da03ffe56f535bc"
+      },
+      "old4-pairs": {
+        "count": 24,
+        "keys": "dc2cab034c6d9c05d20dad9b44973cd42ad3d6b2e4f590d67dc123a0632f73f4"
+      },
+      "old4-laws": {
+        "count": 21,
+        "keys": "c171bf1a84b1e7d9dc01aaffd83a66ae9a4499c3198ebcc0c97b4cdf802ed980"
+      },
+      "last-context": {
+        "count": 0,
+        "keys": "e25d5849e000d29d5fcdfa97cef373a66e4b1fadf878970074e7dc7737c620b1"
+      },
+      "last-idiom-context": {
+        "count": 0,
+        "keys": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "idiomContext": {
+    "inputs": "3c67727b077c4123de7e722018b8558d97f99c41fecd1530fac8288b0a432fbf",
+    "diagnostics": "0e76bed37258e4914d50e1cd5240e858d611a07dbac05f07f6f99623fb383765",
+    "detail": {
+      "単独/誤変換": {
+        "count": 62,
+        "position": 3,
+        "correct": 2,
+        "control": 3
+      },
+      "二例/誤変換": {
+        "count": 62,
+        "position": 62,
+        "correct": 3,
+        "control": 62
+      },
+      "単独/言い間違い": {
+        "count": 62,
+        "position": 3,
+        "correct": 1,
+        "control": 3
+      },
+      "二例/言い間違い": {
+        "count": 62,
+        "position": 15,
+        "correct": 1,
+        "control": 62
+      },
+      "単独/脱字": {
+        "count": 62,
+        "position": 10,
+        "correct": 5,
+        "control": 3
+      },
+      "二例/脱字": {
+        "count": 62,
+        "position": 11,
+        "correct": 6,
+        "control": 8
+      },
+      "単独/入れ替え": {
+        "count": 62,
+        "position": 13,
+        "correct": 7,
+        "control": 3
+      },
+      "二例/入れ替え": {
+        "count": 62,
+        "position": 58,
+        "correct": 7,
+        "control": 58
+      },
+      "単独/重複": {
+        "count": 62,
+        "position": 20,
+        "correct": 19,
+        "control": 3
+      },
+      "二例/重複": {
+        "count": 62,
+        "position": 22,
+        "correct": 21,
+        "control": 8
+      }
+    }
+  },
+  "context": {
+    "baseline": {
+      "inputs": "fa1f17ec369559fbf1deb6c79e591fbf49c91d03546847478a60e0b24995aafb",
+      "diagnostics": "dc4a49cae36d26a8ed90fccb9d2fc110e28e2c66e362d0e72acdea092fcba510",
+      "detail": {
+        "一度": {
+          "count": 50,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "述語違い": {
+          "count": 50,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "二度": {
+          "count": 50,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        }
+      }
+    },
+    "current": {
+      "inputs": "fa1f17ec369559fbf1deb6c79e591fbf49c91d03546847478a60e0b24995aafb",
+      "diagnostics": "51d861ff7a21250ca95981c93cb511670f413653a195e4e696ad66aa9d2af567",
+      "detail": {
+        "一度": {
+          "count": 50,
+          "position": 1,
+          "correct": 1,
+          "control": 0
+        },
+        "述語違い": {
+          "count": 50,
+          "position": 1,
+          "correct": 1,
+          "control": 0
+        },
+        "二度": {
+          "count": 50,
+          "position": 20,
+          "correct": 20,
+          "control": 0
+        }
+      }
+    }
+  },
+  "generated": [
+    "298da6ea409ab0ee1d305419493dbe25918aec1dea8a51b5ac20117149962b3f",
+    "489ef679b60b158b54933831c535cb549824f4f5a9a95b8cdf8dca5b8c2d9938"
+  ],
+  "feedback": [
+    "00be09e580a149adfb5382d8f4dfc25701c643ed28331fdcedfabe2d58e62649",
+    "017b174440e06438d4ea7410fd4b0a15f3309c1da33f15ba80c66d7d3bcc005b",
+    "023458b5f86254001f827d7f64dedd3ab05c8ec92deda695f7a322891b9090b9",
+    "02e682bbdd0a9c6f6528e2bf1a7d93fa2870afa0abeea08861dfd9ad2c1baf2a",
+    "03a342d90f521b02eb292bdd0e1bfffee238e74a28f2f57320ae1e783f7901ff",
+    "04646d7d73497f0a50f0833c37a696dcb82fe2bc1896ace7075958bc0d64184a",
+    "051ec42b929e29cedc0545eaa63e2ea9282e7e3d73affdb3a039ec8e22db07bb",
+    "05dc7240e6c98d15b7ae5d5ff4b3c509ee956c1eb523a4994d101622b62e23d2",
+    "069f5d337a50f1896f12eff40f84acb47d83ca9826a99babebe96dc5c152c6d9",
+    "075c2d8b6407c031543183291d0301f7500f3f51678d7c5f5bd4b9ab45d4dea6",
+    "08184871a452f567cb6e8bbceee1d90bff1f38a895fd1322d4c59b63547a85ab",
+    "08d0f761598fa22682af54dd4e3a1939275f0934fa552f166f6cf7b5cf30cc10",
+    "09896d9857cc85bcda60e3ec754f0930d5b1889df49379694c50a0115a661d76",
+    "0a4b53c8c28fc376434a7997d0098b47545f5e5e3ed09daf687c796b5df55c58",
+    "0b0f8ee347ae94614b3197094f84ab68188723257003431a1e9cb9d6380a2acd",
+    "0bcbf8711df5c56a4b599b482efc57265c9571dec03f98e28bc70f682dbfe42d",
+    "0c82345695fe920ec6a35e5a28a37a687e57d41b41cfcaf07d363031075e0923",
+    "0d3f6be699dad161b4506bf8f9d5c0f61747fb5915229f30a7319290bf730adf",
+    "0e02cdbc6433adff93739a19c435f205c4c8722aeaa55be545595dbc478b2e39",
+    "0ec030a20a0166a2c2eebe8217a95d53214a64de7270b5e85ef46b9075b97b52",
+    "0f7ccd56cc86e2172a5466f64fb6703432684524bc23d12acf05ed50ff70fba1",
+    "102b06f948161a2373c39278e74a2956687313e97f1134a2f3393f532ad8fe2d",
+    "10e765f2772de9666e71c50c5f2cf21d5cd514a03ea3f22a5d03dbb7b9a45a08",
+    "11a4f44cb269e90f81867451b17ae06485f0f5b1de6cbd4bac21926f7752803e",
+    "12695be41e1fc4a280c66f864891a43e0bcaca41195bb2f238808b4cf54826e3",
+    "131e6bece325dc7696c64d654370a1f77afdc9c0488f3ad4e14e24436fe63c70",
+    "13d4946defe5b6d8a70bec53ae19ec7633d7b905580ed6dfbd639dc0be2a4c98",
+    "1491e48d69c7aea122166cef60d33d8994e793ff496ab7427f409b4dd05133b5",
+    "155822017a6ff79748841b9e52960fb0651b35a078d413e101ede2f93adc9079",
+    "1610ba85525df3366506122ea52bd66848941b9d91a2db0dc7b124ecaaf38849",
+    "16ca89d361ee83dad46933113530c1e1d4f3fc4c73c3452c28824c8e13fe849b",
+    "1778367a775e9f945df8d1c7e52397f30e769b83817ffd05de31ffad162dacac",
+    "182fb95e8a889f105e32d9e79fea1a31dd192555625daa67d456d96376a67960",
+    "18e5a45c9983576b213e9cdb1be1479ae58d2374f5cfcdfad95d8eb507924718",
+    "199e7767366fe467b1e506b7e495f7637b54bba7ba91f46875cd9534e2dd5965",
+    "1a56571707ff7005510b439556afbe24934dfd2f5e2eae6c6e06d308f2d5108f",
+    "1b0f067bcde478a888ad50e6920535f0b6f7325d6a7b73c0e9da7de597f035e7",
+    "1bc956b28764d63c5e92a721fd1ab8be9c0a00351a4ee9dd4755cb0a2b10c071",
+    "1c8a9ae25e0b8e1d7c9466f00f627a188551a32a11260fc0c75b891fccfc5221",
+    "1d493e71fe482a5d89da363435f19ae7fb766f941f124067f50eafe91d5c51d1",
+    "1e0350bf605edcdb5dd699359be16cc6e0b57359e5cd83e9336692f5771ce3af",
+    "1ebbb6ff8c51415348c1680f5e053a0e49732950d83d45477359715c39fc9f7e",
+    "1f78290254485514e45a2e120aa23cb45eb10ecef05c3d3c00e95c3442d8bb97",
+    "2035e5741eaf154b3b7bfadab69cfe5f7d5088dfc86b467a25aaa023aa23660c",
+    "21000b2f042e7a7876b2e039a9b8e8d6cd9479337190d7f536d2d8e4fcc8a647",
+    "21bfcb451cd40e0e69e2b441d644460aedee22f889b06c1d3fbab0761496e8f3",
+    "227daebca05132f5e2d9beaa05e6222aa0f1381a0061240702bd187db6213a0c",
+    "233e29790822a11630569c6ac1b0c527fae2d43a1c153bc3d6e97a339c281d6b",
+    "23fb7487e87f7c60e6ef2697e29363f9a1e28fa82e53144cd23fb33c371c68c3",
+    "24b2e12ae71315421ab5f44023d0d98f887b7cb358b0a398b9934e5dc316fe9e",
+    "256a36ee891da9f8e56db6cbea6cc1424fa9d187aa14f96a7fbdc04f14807859",
+    "261cda6a1823dcd4e8067d6927a2e976f4d5d791ebf92ed81f99e10b8c747ba0",
+    "26cd8b020a3e624ef570a1b9ffbff8a2d3ea949583d3f39d82eac21c58e52c31",
+    "27845a6291931555d9895cc460ec9984fded7913614eff4dbc68562f418700ca",
+    "28379ddbca206c70264594824a0e9c016d80894ba7749b7263c5f74ea31e8ae6",
+    "28ef7181dc1853fb84634074b59b1767bc0d029bc9053a4a173d9a88c946c5bd",
+    "29ac53136439c5cd21ccd58e8f6248026a50f35e6d11177bdc4ce1ef13e8fd46",
+    "2a695b8fe56540f41c822d8f04d3c8a5d56cf5fe9689da97ffae1910ba23b8c8",
+    "2b2a802e65917b0b768d392ff4149e2f415effd950587ab44edb1cd9e2a3906f",
+    "2bdcd35dc3f020695d032cceb340f99e88114ef11e1336309a1b5a9b2f202989",
+    "2ca2b59d101ee56c083ec5772dd3240695ae5d516c2b30a134871ffa943f14f3",
+    "2d5ed61c6d9cc9f0f59321c850af33494fbcf2028d3cfe6b5aefdf00980e4d03",
+    "2e1e2f990efa81e2335e9e965688ee1a60f42e57f8a02ce8c20dd935f5dd551c",
+    "2ed7a88159c6dab2a1d5e64889b0b1b893bbfc96d6ade6fe277b06afc2c484d0",
+    "2f9242b4abbc4d490cbddd82c9fc81c7ff6d6368cf8e6b597351413b6643845b",
+    "304f52e531cda003d8bdd22daf94af00904ae523c0f27b9439b2c65e6b919801",
+    "310ab6e09d8ee9d6a1a73e44ce319b2ce86c5f23ade577b368dec584a64e6f33",
+    "31cc797e59b45b4ca71bb0800f1ad27b79f933e9e8f0f242b3d738e87d521be9",
+    "32848c83aea47a007b15b18aa6271adad9c828aa439e36fb1a4ab84c70939d8b",
+    "333ba47a07463b0db87a8d6b6bdbabdb5c98c59524595446fce9a93df5551fbe",
+    "33f72e6c3cefaee78d422a3d502484990655e0c69cf34a136e3b88aaf6a3a274",
+    "34ba805b1f48ec53eefefe6a2f05c52accc2fef9d80bcab2fa5b433eb2924ab5",
+    "35760d438c9b1b673d641d531718d1dfba683c87e6fe429c22968bcf85dfe5f4",
+    "362df14bc50d72cc742e282f2da2e173ebcd6017812dc33dbbcdddf1df3b7469",
+    "36f56ebf5f375aecf6322c18491eda35072393ec93173b2e26bba370cb0abfc8",
+    "37adc484af4fdf79693cde32d42a537b565ad80fab260353318bb2eb4fb635bc",
+    "38663bf229b6ef2668da7d0b5b4aa01d4e433ea3af033dd68b56aaee85b04020",
+    "391f8a2ce53f7875fffb9972471bf1ea8757fd747173cbdfd2ec9eaa6a00c28c",
+    "39cf9ad4fa60279b73dd31a0e03b248af9b496e21c1609e8e3ffb667141842b2",
+    "3a846bb259f4080e07374149f4b4c0618e8c46a71162621c437ad935ba3b6495",
+    "3b4a21e103b3f55a3e16985ffc356fc0a75acb66c57f77615611f4fcdff1c82d",
+    "3c0d09072f05ed7092d6307a3a110adaad6f5a0dd760e5dbcb5fde383df37a80",
+    "3cca4f4a9ae662a91f8e36defe15078a7aa49bde2c19ee54a4089d1342d0e1a4",
+    "3d7c791048e58aa25ef7d248ac9d5de4c3b3b7cce7d93c78e181f002bf44a4b3",
+    "3e389588b693a179582ec77d0d96505192b1f2f9803f5cc15211d133d898afc0",
+    "3ef2e553339802f2f71cbbeba82e574a560de7574a0dfce76c9afa8e30bad939",
+    "3fb61e8f77321706ffb8c6078ca2316e3df401222fbe6bbd4b5c3e52695a6dd0",
+    "405f7a9e2d74cd07bad5152c63548e8f14ab8479119627606c6544b522d55f58",
+    "40fade2672e79985e3704e83f3eff4b1f58a91c69465eadf510463eb7ef617ac",
+    "41a3b05980862d50d3857e1015b5c0f8bab361bdbb9442d88246c45aa9877eb1",
+    "424c0a4003b4ed5cbcf01973574bfb83228bed55733352ec7eb83632ee90bac7",
+    "42f93fd0344dca9f92a1aa022008641c1bd2395034d4946fe879d51db4d87cb7",
+    "43952b249805f52c478b956ff3968c1e35a23e01ead618ad1dac78a9963610f5",
+    "442c7431da875ba5287420a490ed91b0faa0426f7caea8d48dedf55dfadb2cc7",
+    "44b61a885c7a2e608660c3b6771bdbc26b2caf4141f4e784e2ec38ff11cae956",
+    "454390cba74e011a51ff5a38fb42be9b5c165125e4a5f4e0f8394425dbadf192",
+    "45d16dfb48f9644b61b83991db66dda55a967a392edb230fc2b015a939e6c77c",
+    "466799e0abaf0e890d97847e966e06a8648f4bb6abe9c8a414db40d24c2189a0",
+    "46f7fd8a2f0ad84294e6f00d44129680ac73abc58b2af7a6436000f109a5b700",
+    "47878e42091637e09e8dae1604eb3f7273a669fc87c8009a76e2980acee02cd4",
+    "48229cac17a88e8b5a2f84414c39667a1475df8b13b7a9f5cae400bb30e6ae17",
+    "48b5de7128c11a792e96a9daf41aff96455585d78c2ed4c765ccae52a2f4a8a3",
+    "494799ea2151ef1f72a262b50acc5321bfdee510b4c086bc2eda5c45a38fb503",
+    "49dbc4384ace964e579b3e720ba39324e4fda8fd7d9750f5a45f44a240f12c39",
+    "4a61d1a23c6e1a138e95959cd66db6e50c113b841b684c9887d6a2170dcc850e",
+    "4ae5d85a73beba72805aa6bd9ea4fc12d1b6521f5732f34a3569f34a5c680ce2",
+    "4b689b9fc50f89c5e0483fa3ef8316333a01eca090174cd983b53ef0d4927353",
+    "4bebd41276384a6cfa804aa3d43b1fb94e653a32f353f875f06ad004a3313843",
+    "4c7833a7544de9b17d00a0f5066e27e968f7e76d18ed86efd435e4175aedf726",
+    "4d003f01c07c0a434093de127bfe0e79dfa2f59ffea16900af6ba9793a00479c",
+    "4d85142e41606ebfbacd483bb6838e0471b81ef396daba56b322dea46c820899",
+    "4e0f6e9f1e87f8624a6b9ef7f53632196549ce5cb9d99aa2703272db218ccea6",
+    "4e98becee9f874a227828ce689cc0f7150efbe8bd5ef08e6afc6da78e2919a0b",
+    "4f1da2434ecdc109584bd2277023cb9ea02d1d8a0c0c694294840f907c8375a5",
+    "4fa1131cfed45349faec5ececa33f6c9fe115669a30de426836d41333ffeb97a",
+    "5026c6f68cbb71c5a9069e245219709085777c1be92d3a4330a202f38b842177",
+    "50a74ceb7c346a15abfd492fabc9718768caa9cc061664214837e38d9f9b760e",
+    "512bf103fd39e2a4bb7f150835b6f03d3c0d887f3652ee2673401bdabb3f5581",
+    "51b1aafe8aac321f4ad9d137333fb1389043b12c75c41aab169393b7a7cc0f4a",
+    "52398915fe83dd75a1b8c30c2813a440e5dddaf8fbcc091a11c293f6d52415f7",
+    "52bbeb5b54443aebc1bd318c69e3d56328e9533bc1967dfeb90b3ace5a90deb4",
+    "5348f9c0b3c5b6dae002d1faffa0f15cbbd6848917f27a7fcb6ecd4a59c3b1c4",
+    "53cdba0ed517624d79e200e558df3e3bce73d8860ef901b702e158b4cfe5a326",
+    "5458ccb32f56ba742a07c072e34588abefcd3a28ff4a50733292d6561f5007e1",
+    "54e28c3025e02ad6fbbb131e228dd6e711ba3eda9b9cf59e37b2f9b88e601b44",
+    "556b3f1910baade7fe99ccbd44efd249c876348b95040b060845d171020f9aab",
+    "55ecd39d69d65cca1ebd10ae14dabf185a05dd7dc1dc21b3803ca5dfe41a4726",
+    "567538f883195ae4f1da49fe2f162724424b708bee36295a1c65ec8b593c73f2",
+    "56fd29a5166812c081ff0f23a35a1f5b856ebcefe2b6ccb0ec7b74941892ab98",
+    "577eb6fac6f5d86a24192903d7c6506c9807c0d8bd185a80e240a79d290079d2",
+    "580a9be31c653e962e98b3bccaf06491b1a121c7886d5da78df0ec10496832c2",
+    "588c87df94d8a8b9aeae9af5956effcaf4fd5adb06ef8eddb01724f514f745ca",
+    "5915fd912692dc8fb51536fce72b90ba94e533f7f0508e4a3b34a4222055b0b0",
+    "59995dc342eab1df2b733a619109464edcadd8a79705abcce7b0ff4afbd60811",
+    "5a26a13df82c0a7c47c32db4f0f566b46af63b75c99ead8552e115e21e4ff213",
+    "5aad980214dbcc01d57b88abd3563f197fe3f2c5adfe6db10da44107435a9a6a",
+    "5b34f06560b6b2c673b89b365cfb47be7fca723409b55b33cc584b8fb95ce78f",
+    "5bb281597fa78b34a11ad458c4b0c98aa420b70681fbbd3719370d6660cc6dc4",
+    "5c3fbfe5ac041342ebcf6949690717d97a6f956854f0a003e2358f7ec1269097",
+    "5cca6d60964a0e4435aa1ec76723cb4e160fb0b6e865f976b02e32b52020075d",
+    "5d4d45821156740bef31b20621e7aedc46f360f697c85457ca8d0c7b16f401bc",
+    "5dd729328a7074442ffcd30bad8037c6ba3ed82ac018cae74e78086e79526313",
+    "5e5806bdf4847676c2e6bb37de5d51812333bfa16632f4fe5deab22561eb16f7",
+    "5ee04e92dceec0983dc318c97288ee63fb6ed53433ef3078186221baa17ac7cf",
+    "5f61e75a29724d242245ec8f377660fa10aedd0e3d6554e3e6a7689f87bdd467",
+    "5fe7c3be974a2331bbf71e19d1ed4b55461ff0418eaf2f078619170bdf0d7a5a",
+    "60764d8b0a7ccf6c89d3cb56fa486eb18b9c2747a8b98ecd035817c7b36edbd7",
+    "6108cea6f6716c057cd37f82517e450c4a97bc3aa95e72ccb7a8e25c6d02c67d",
+    "619144c5c344d6ed162abcfe94e181d50c7af2ed7a7a1b6a9b0e5ad1d15c5ce7",
+    "621cf5f2f38acfc35a08f1a5849e1222141688ac82672451922c6678dfff3d35",
+    "62aa67fcf1b40c02015c39f138b98fc994e13eeb3c52e5fce3fc6ddc8ffbaba3",
+    "633754d52ef6eb533cadf5d260aab4dc1e0001ad488bbbbf46c9886a97fdd989",
+    "63bc6f97558f2f21ee53c5cc1d5af5096651a9ae1401f82db46bd7492b89eb3a",
+    "644420d720907ef74747b88f2c0d5b332ed23506a4c07a676eb041658b49a85b",
+    "64d0f90f179bec031f87d1cb424ec06ffde5023d326d17f975775e07ece715ef",
+    "655bcae642d981758f5b0aeb012b2f29102733d065e208587809cf890ff2ec2e",
+    "65e1d86f3af1cffd202541a79c32d621ddfac71e5c7ca3fd6457658c3ac7664d",
+    "666205e56b0bb346c874fa407398479fe5a0f1106a99709b669439eaadba712e",
+    "66ec83c0290f7d1ac797e7e2f8922da0bca8fec86044025ee0cbd6e7cbcaa62e",
+    "6772fbf97747de2862c69277899cc93d5f04e18905dd17b2b28fc2e73e24b813",
+    "67feb73f6733e5a8ed8b024fc0a5000866902cc9db8e3482a8a5eaf443b6aafc",
+    "687d86415888b408e7e598afa929f928e76bf4c0831175bde49d58b80319643b",
+    "6908b163ed37788ed70ec21773eafeee2862e990cc6d44bc0d907e7de3760226",
+    "6992da5604e03ab5b42e8e3dc6103f72a03f8a3a49a9985ea12afb047f3c93a6",
+    "6a1c54a2085d52576136a2b9a2e050493a8c393b82e77d0a495ccfb1edc7acdf",
+    "6aa30fbad6ed83bd098633837d838694cafd65fbb94f828b02f241a18b33aada",
+    "6b2c23073e046bd94dadcbdbf0104e3aab40158c5eb700a088798121fa3cbc3a",
+    "6bb296aa21d84262594ec168de14cc05feeb922a76406749dc69c2c3def17eb7",
+    "6c3b7ddc2f80d6dc931a352fb67785389607c9cbc5c0d9fadc3f175ec23d05ce",
+    "6cb992b9829fa02f65675c90578c3b1308a058c224b94b27a9571805f7b5d6ed",
+    "6d4530825ca3062e17a7147148d1be8ee2ffdfd5a05e0b94d6beace3477e27db",
+    "6dc80825d8a9e6dd696b8fb03329240c63406f4093b755f529e0e89a65062468",
+    "6e4b4058b350ffa59438ee6c0581fae0bb1a07ba94902252cb4c9359572a5e53",
+    "6ed1e94b05a5119ef2e4dbba57035af2d8d24997b6f14e619c9eca9354fc6134",
+    "6f5f9de90fb9120084eb139d51cbb69f49ca9dc285c799363a3da0260585174f",
+    "6fe6f2b17be5a801775fa97f0e5b6896b90662b0ac928030c4b5e88d37b0926c",
+    "70670c901a70d85dfa69fb34a91251d10a0c302845280830eed8fdd9b3848e99",
+    "70e960eac4d1f53621f85eaf69b0daaa5134d9802dfe3f7ffb3a3cd1d56faeb4",
+    "7172332f587c18a6e38f8247d533c328f8c0694f87f5ba29f3cc0bf88f6070f7",
+    "71f56a447ed5ba3e61d120b17621ad36f29be8e99efecb32d3ea974c6ad2672e",
+    "72789dda12acf5b0e9213ef7e1300aacd44021be209d398c8f9409760681d4af",
+    "72feaf986f444eb9c08e66b63294d25b91cd0ea8ef7dd9f35bd1133a9ddeca79",
+    "73851a6c725c2fdbe291d424aee5a0f63bcc577bab93940cc62d047eca1efee2",
+    "740ff6705cc7b25ec0caba971f11f6dda0e991920dc9a265ecf77820c37e9f27",
+    "7495b4bd80c19833b2b6c448168cb68434986f6f3f9942724a50d0bac9ccb786",
+    "75137577ceaef013649f29f1a27ab49c57ef4e291cab6291f3bbc467aa3058a4",
+    "759867243188633e99f08e1e838dbc799f18de4c9c8680fb8b5a4ad69c183d58",
+    "761b6749401a12a6c6778576b159133fafe7f2ccc6dd31cec722fbee60e3d267",
+    "76a10f803ba6deae2ca5d2b86b8458d998d23e07eee433b4dfef394f09f7b795",
+    "772bdcf3c8aac1e2431bed527245d095de496ab24507edee3ae097978c56eba9",
+    "77b7fa290b0519fd412532d6834a060b6c72e0ecc428c87970fe2a79626577a3",
+    "7841a3f11adede61c0c9a77302067d1863244e58e65d3d9f552c690f59de6065",
+    "78c517c59860935945214f82b76841f42583bf88c5a056efbc5a4d56977c52f7",
+    "794cac370b12de3017510de1070e69ebcff4ae8159c4ca698826758ecfc3b6b4",
+    "79d88baac80f9e756f63981b58f86f2e36d6e7f3b4353ff36c17a401178bf07d",
+    "7a5a9a471aab91c63a34e8885d04b98de8a62ca93a0995734908b518c19ed074",
+    "7aee0ea51f087c427fd5bec2d8c006385ded215b65a6b1105dce16eee9fc9d79",
+    "7b7009128e0bc80387443f9add1de0a6fb97dce92129928d5611856a05e34f0c",
+    "7bfc6ab7540a2e82b02f58b93b087172a27ba14a31cac7db33ed8c4294fe9176",
+    "7c81dfe49561a3e7eba0038e99425edf369d301463c309849db81fcc513db522",
+    "7d05c4fc083fc4e928afc2362813b9a19e4b1019539060b1890e6e47ef29d20d",
+    "7d89e4d588215b6aadf286dae02fd211fba002d54a3ca5aa1e4cda6f07d61d46",
+    "7e0b293be58093ba8b62c48af4507e3a2ea121e8b8c70903642df264b3bae3e0",
+    "7e8f083ed2711ab377add233cc94161200a1377fbee0f04fc1c854c7b14291d6",
+    "7f13f285ee973eb9a269223db056407e9a4cbdea00e4c97acc4824263a2e9684",
+    "7f9eb48ee93a72d7a6760038f9afa55ddc1ea7652e13b2ba00f770fff0e999c2",
+    "802bd63534bc35f8dad343e59d29e9361914bb7391f82c41d90caf4b056f916c",
+    "80b094ddeb7ffd5b82ae16babf561517c7480aca9113c73b4548073712f72209",
+    "8129f084a650aefe4593c88065459d75dfae56956e983740748cdbcb0b6a0636",
+    "818a5ae0385d64d61ff05868f4eef1fbcfcdbe794529900b9047ba3e96d2c936",
+    "81f3ea79ee9797f3fbf9493bb9fbe49b2bb83a38fdb0b0c475d77993f7359811",
+    "825cf900d0861a7401ad310a54731551e3bb30e6897e5a3653d94ab18b484c4a",
+    "82c22ec81880fc4759f0e710c1c45d3823507fbc16cbffdf0efb061ad5d66920",
+    "832cc9f80c2ff16ecf295cc015c5062870a5145724b2b53386272430c179297f",
+    "839621042313fa5a4214c742b67f8f2bf2acac2c6857569085069d86b4149783",
+    "8401fcab72562dd0ade02b47fe4f618a882ba2b4462855935cccd78ebe296727",
+    "846c7ffacd8bcb1ac9f2c7958c40724e57369b1b39569ef65a11afe81b43a9be",
+    "84d6c6f02c4fd89d8c8ba182c043fa854762f7e36f4d568a2d2797756e29080b",
+    "85378f8f4d472a361b808c34b7e0be92061d26dc5d14086cd647d9ac72786874",
+    "859e260d3f1b424950cc5d543824607e9aeb9abb8fa4675bbf39b7e91cfe54f7",
+    "860887c59fe937f5b62545f05c446f0605e422c08e0305c03854e4f6d27e836e",
+    "866acce6ef0ec977166b137235793a0d413e08b19ca51dc58b3f69309ceed904",
+    "86cc669b351bebea699885045b9433535a2c9b219fabf96c12430c7f1504b126",
+    "8736fed9cc2f659c239cd036da698963163065e0ccffa678ed0b3caf637b89f0",
+    "87a02c9aed006f3a0359f2026fb8adbb9a0faacd7c26f95184e1f82d1512ad95",
+    "88065e82b842014d136108763e7f17782906d281d21762310a6b32d65fcc07d4",
+    "88700941acaabb024e9ee519efb35e6d85c08d9d98861342326aa632b23d0500",
+    "88d7d022dc6d21988e6f1bf06ccc187a7a888539c7a37584b209a88b44c3119e",
+    "893af277d166d71a46cb72b70738ad0b8322462aeb7845319c9c23bdd24b6490",
+    "89a28100399216807d593154cc6d35a491ac349e3d417c54ce2e9d0c0fcfba01",
+    "8a0b8e0e3e37208589ebaa48ac3c4461b347a11c5450437d0dd033f3155e6914",
+    "8a74f68d5b6d0c983770d5d6d3490ab550128b854833ea52fab9c8083078dbf5",
+    "8ad9789e95097c19d1728d1b044a24494bbae3dbaca14a82db990b80cd2ef38a",
+    "8b449f2cfaba851e3ac5a77bb1fae633feb1c1c0d1720d9c6465d9b6df467e69",
+    "8badf68595eeda324ed4f578592e2dae1c021517a4ae51c5599aa4db42801aa9",
+    "8c16fac06216047039d706b0d0535efc1b8d780170bbdc3576f99a528fbc1961",
+    "8c7c160973611cf9c60066bea84400e2ccf2ac8426d08ed96cfe2057fa73f848",
+    "8ce47327b24e87030846a3089652bc1e7877b0539bd4114f0537bd319036b919",
+    "8d4d15cf544ad4db91b3b1a2a49afff7973e76e3c5065a96fe987bcbc57c9ab7",
+    "8dbb482e8cf65f64249cea088577e3864f4ba5c6d066e53ebe6a588ce1ef9ef6",
+    "8e21bb3b3abc9fda8537774a2b6abd9aeeda54ae9490094ff00a395ea11f34a5",
+    "8e8401a36f045464755c5c4bee13e1f4139d0fd485c11ecb0b7ea1ee1e94fdbe",
+    "8eec1208324b4a2ae28c3920f0de78eb96bb9fd55eff5e7860c5129f5136cf85",
+    "8f52d82179534c011d49ceefd7c5014138235599c287413f7d55ed4595d329d4",
+    "8fb67d67045c5f25664b959a2a0403a33bb8f9ad1c4c415046abe5ca86a515dc",
+    "9023654ae2228efa43b987196ed1e909c99998c7f3416c79349f57b9fdb270b6",
+    "908b8b53520b2405bbc272c450aac19631cc0633f5a50a180001ec53ed7ac80d",
+    "90f42b408e2e22e63e3e52a3d5d8fba4a60de5ae2e7fb8b3231fc167cea91112",
+    "915b3f102dd0993056a66186183b5985a83103b435980d7fdbc3faaa4000b10c",
+    "91c73d8a2f31fb8fefb92fbf88b4bf62e2afad1d05b2d29c8eb803b981d3f2b5",
+    "922b38a9ea1feb038796fff6d5b2a6ac94aa9b16a346dfcbc000442db2577e36",
+    "928f402774e5e345c141af3caf98d25ada8496f78fbbf6bb862697206f9cb641",
+    "92f25ef70cbf13938e8468f63a41e10f1d473c28a4a7a6177831572a383ae632",
+    "9359bc7470a05f1d9021cfff53c4c4584aec9461efa7a4fa4b203d5985edbf30",
+    "93c0052d4654b16afa10bc28de1319f35dfc59f0713099479c9ce650c2b6c74d",
+    "9427d0d7295665629bb71cacea5a04b3695c06b27b97c64e237939950b39caf7",
+    "948b04eff2e5158ddf0ef06a5a834487ef8fc7145eb39e83c83855042b16659a",
+    "94f2fce09285242f33a2e3ba05cfa39abe82951798e8e974f9cf90f9a10b9062",
+    "955f02f25db6553bf2fda86b6ca747e281aa9f61665086cd7e1dc962bdef5053",
+    "95c9c46db2c1acbebd501a8349fd35c5a9be237d9d6c0d783a8599006b0ee40a",
+    "96351de7d20b7741ada293253008b97a3a4748075d7e370cf2bc47f7c9851dfd",
+    "96991bdab2ec7c148f790ba33c91a2573f03bef6806498729461cca6ce373b60",
+    "97024414e06ee154f503a3904bf376aa424ad18bc91bb1c215670e0f7601b16b",
+    "976df6fc9653f25266d48b4037c4195eecd0a8a832c3021f2da1d54be1e0959a",
+    "97d4ab02b2ce897a43b4355af849e5139febb394848ef321931ed8c89a59b8e0",
+    "983ee54969321a24b5040489d592b8377164058abe3ad0905100507d69a361f2",
+    "98a2b09ff6c6d54b4844451df1a918564d3630d5efd38eb9fcfbbfb286fea437",
+    "990563faceed1af08b40ba88ddc6d1d09fa5238efa2404cbf7a5f5fe4c15c686",
+    "996f74663b181b2a03568e4c4c57b074b0eeac1f1c0094fe26da1dd1ee6f89bd",
+    "99d84644b072d8306ac1694a32a904ffe4c401f6b4ef679e80197718b97fec49",
+    "9a3e0b1ce23d314048edec0322ed92a2e481391bebb03ab22d1c86b93a1c416e",
+    "9aa457448803a0700c4f8689ba8717c9ef0b3e3b7dfbbb3cbbf06fdf1267ab82",
+    "9b0eb21d42811f4e1e7ef9600bcaf0b469eb1148595a56f0a0bac950335570e1",
+    "9b73e01b484eea494805a4004f68f4c34acbd4d0a7af80c7c02f89f5a649bde9",
+    "9bdd4e31379c3dad3f39b312f945b887c1a7b41888ed7666e045d52add6c72fc",
+    "9c48eb502103872ff4c53162be490c8ac280a647bfce6fce198fc77929b82c5a",
+    "9cb06d6005ac351438b230370fb651f3341305a2a024fbfdf1a1f6d36b444e6c",
+    "9d173f9060bbde158e6a1a2c6720c7d1056b64af37e396e4376cba5cb9ca4579",
+    "9d7bef619586385fb4a51c129c4fb3b6e7ca513c5ab6858e478ffa92e046c417",
+    "9de1339ed0c1f8553dc975ca6e1a4ee70e0c74e00d9266bc09c2057354e4291e",
+    "9e49198772231a306dfb1279b9366349cf64c1340e2ee61cfc465099b7c1fd6d",
+    "9eaf4711894f9fdbccf34dcdba197cee8c17fbc365b4e4e4d144699d52b5f527",
+    "9f146c3caad35aa83545f070f4d9b13356a7cda60cf7777a8eb5a158e3366630",
+    "9f79e6579d06ec8293797d8cf2a7020d811cc882e148550089d38de534db79f7",
+    "9fe317ad73272b86e2e6f8df863bbc0ac28f0d2c2f96d4befb5a80c16e2eb898",
+    "a0471a28167bf87e8d046424be5e189a36be1b75f27d0e64c08c4fbdc53b00a0",
+    "a0b1ac585b62fb4097ac07293308f076a96e1262045288cd9a3de6dd64f0bd54",
+    "a11b2399277237ed0120dd393f3a10e82e3e9c4b40b9017e39b90a5d9ae4a5d5",
+    "a18058e4b766bb5852c2da03760dd935d95686a87875886169fb97f27b3aca28",
+    "a1e4d1d84d3b9e1ea74022e948f4bd9cd15bd818ae0e3d73558a8c2c98876f68",
+    "a246a0dc933d9227ecc6034e2bf49f5cb22593ecf1b1c6fcc7adc477baae9398",
+    "a2a7e1d4f7baa0da20879433c33a7c0d18c6d57df0bf101519daf068eca6e770",
+    "a308cfb39f4aacc5416aff5ce63448147c867d4280b8f4bd5f18e3c38ab4fed7",
+    "a37413966040d088c9fa0493c6ea286511c6302192b16eb1a8d8eb69d7fb23d1",
+    "a3d8f497a951a302afc1faedb9b3f1278fa62cf5b87633b6ce5b8a48f6706071",
+    "a44005fa6f3f23e30506afbd3575d76b98906e97be69772a112bec69b246042d",
+    "a4a6ba3d70b70f2df59b7c472aad4a782fc88f75b61b041c6aafe5a489553fbf",
+    "a508a3e33e4ef82bd6a6da5bafd3f320fbbb6daa64b059d09fb1a1e5019a8cbe",
+    "a56e274e6699b7ba6e7d4da0815d0a65569de82e800c8318341a5bc9395c3eeb",
+    "a5d4d01b52f132fd544f5ea34434d44eb8bc95eba07962f54ebb78c6ecc1df74"
+  ],
+  "archives": {
+    "1.zip": "1dd5cf21ff9681c6a96a37b773545fe63a5a953b9a0ae81327d2992b7323f9a4",
+    "2.zip": "b2dfc47bdcea6a49774bfbd86a1eabc1b2fe50d4aec31c59aad365909a57a5ab",
+    "3.zip": "3a4d8f64bc82c7e3a599befb3f940518cc5dd0cfc6402e2833ac0234297f0923",
+    "4.zip": "0d5bffbd53451a564ea2c4bb70a4a5ec623da2790e0a51c957eb5fe5f93c35d3",
+    "5.zip": "6a4701abb5733ef038b31fac4e95b6d772e1785cd92685f0b1213c61f02d986d",
+    "6.zip": "d48394c3409fe42ec036baf38d62584509385428e2e1aadd566844780fff2dc4",
+    "7.zip": "ef6052085f7e531a4ac046dc7ed57fb89ea25502afd76499d5c955b6d2af7ee6",
+    "8.zip": "a6a7ecd79d7ca3032402ce01e8ceaf68bdf4781a504de69d0ec48356dcd99912",
+    "9.zip": "ae7c1a25b5447b058161fd73b824030b7148d75bce414fb2a184fa933208e6e0",
+    "10.zip": "b409b4ad89b0382f3b2a6f9c9c6ac3c4530d603be63d34005d86878adb44f417",
+    "11.zip": "0a63eb81539e3c45e3ab9e0bcb9305e5bd889cbb02564233cd48d2de6e14073a",
+    "12.zip": "a97a683d839d024cb0b5abd6ae08c50f46c3de9a88865c1260c7907eaacaae08",
+    "13.zip": "f668cfd0808f5b195a5bfb512ea21395841b9d3bfb5b497248f0b376c87b4943",
+    "14.zip": "9b1aff71266a1339706a9abb02c51c1883838b23d732674c8308111c58a19dc7",
+    "15.zip": "1e6e1ab60905da43efb38d9f45a90f7db1065b0072388f51b8da9d7022a0dc92",
+    "16.zip": "af003b43655018d1dae3d26e5812f9461aee03c2a75f5eadc454aeb013dc42ed",
+    "17.zip": "708456ac2aef16d2f1e1d85790115251b31dc79791d47c1e2c6bcb7d2efdf770",
+    "18.zip": "c1e83c3a3f21f2780f7479ed0b991144bb59b4c788e6838369e8f98e981bda8c",
+    "19.zip": "dda96e00f042db8b0bd29d4ec144b9c17c2536e77c1ae74e6a93b64330e5d641",
+    "20.zip": "0c9a399a6e22b9c01558b2dfde5c6a5a4a63bfc6d06bd3c602f674b0013caa0c",
+    "21.zip": "fa3955c798b884dfffd21d31bdc28b41c4612067028c6f0c6e23fb3f0f4b5235",
+    "22.zip": "5ad921c01c862a2ed97ba4b88afca73f2976fbff72b01fd77feefbcade692d9b",
+    "23.zip": "f99a014a0f88251626dd94d096e4c3487c7e9d985135c34a3c02aed2bf4b1482",
+    "24.zip": "ffe59015fd74bcbd723fef688216ca15c261089adbe4305146e1ab385f57bde1",
+    "25.zip": "089c6aae25ad18180fd4f8383093dd5879f70c68c8e44ce9e8b980bd2d2a7b73",
+    "26.zip": "56a0a2b390986a2ba7b5ec6feae095ba73de89ed1ecbda77cd2e67d7bbe6a434",
+    "27.zip": "9e3a7a5b34e5dce4983508729b9ad03d8cfd4714a2cb8ae027af1c85fcd180ef",
+    "28.zip": "c2106f8edd39d1a4d93ba722bef3b3c62e39de20739eaf73016767a94e686d7e",
+    "29.zip": "0ec6c8542b928de68f93feaf6e0a950c10394558f36ed7e4a417d4486a555768",
+    "30.zip": "18c3d0c4151256bb5b9ca374dba0c95993ace960aab801968f5969fb3969766a",
+    "31.zip": "14c1abe881ffd41f992633dc1befb017f0dcebb53523dbc2e64f46613658a9ad",
+    "32.zip": "0db00f0e920b57ad2b49e7d04e9158463f87cf0120cc610f74905cd53c428022",
+    "33.zip": "53a2e0b48632b44ced9145f6e0cbba8086ffd030fc114f2da8c37181cfa20b0c",
+    "34.zip": "cb6430b17bbacf1b5a2750aa5593681710045e690ff7b62a3ff4104e7b52f9f0",
+    "35.zip": "c07e7b8d0cb59cc4bbd9a01d9ca3d0a6138be2c52f64abea1d92b3d40dc4bbc7",
+    "36.zip": "d5f937d37a2238bee06e5d0a20debf5ea3bcba6358f55ec351ec7f25c9896ebe",
+    "37.zip": "c5f32b29438e3e02136f405d73f80324a4d8f3b5a1205f222fc466737feb68b0",
+    "38.zip": "9bd73ab4a146769c4ae51e5eb07fc09deffc7a97c6e0791278ec26cdf4603391",
+    "39.zip": "3d1e7e5246cb8fb2213f506d36a486a876279c5e6676a0f4b7ddc3886bc0509a",
+    "40.zip": "ffc86f9465107ddeeaf8b7d0356eda12fb20513579316a55104c7cb34191fe51",
+    "41.zip": "c3ef37b03517b6fb2b8e3920fd42c59f117661e2f3af4f07bf85214af84d505f",
+    "42.zip": "c56ae7ca3fa8bfacf98983d02c71a492f51e56d886a4646ef9e9af80a7227f1e",
+    "43.zip": "ee4a46144d35271d5982f67e84999f90ccfb36540d1f59f93eb127fc31f9a244",
+    "44.zip": "4d17e35cbb38c880d10e44fa2a6532c6e7f551bc6f7a652bd7adc4d14f7a0193",
+    "45.zip": "99e858575414d8b098c7ba7616fc129ce4f154a6a6ed94af993dedb34dd76bc8",
+    "46.zip": "290782b89a7e7ce18c8e3cdcee7c7d9394d3309216b4b2b97cfdc2bdbf80f1d7",
+    "47.zip": "8d4778c7acc1b4cf0ff5b6cbc2c9fc5897615e9ea51483f08b584c14e0900057",
+    "48.zip": "1c4ce9588daeaf49e07a0cb1630e3ef4cbb64fb9d316b363df9435172498a439",
+    "49.zip": "abf152e6ce44e1e193ee502a7f8c5beb009ada5b25fb826ddee493b249ec3ae9",
+    "50.zip": "823def721a39526059fc4a4f9834f3b8d9be72ff9bd6d3e4ed53c3ab763aaee4"
+  },
+  "dictionary": {
+    "size": 1627,
+    "missing": [
+      "あっけに取られる",
+      "小躍りする",
+      "満面の笑みを浮かべる",
+      "頬を緩める",
+      "堪忍袋の緒が切れる",
+      "固唾をのむ",
+      "顔をこわばらせる",
+      "精を出す",
+      "身を入れる",
+      "全身全霊を傾ける",
+      "知らぬ顔を決め込む",
+      "発破をかける",
+      "エールを送る",
+      "気合を入れる",
+      "活を入れる",
+      "声援を送る",
+      "本腰を入れる",
+      "腕まくりをする",
+      "足を棒にする",
+      "東奔西走する",
+      "八方手を尽くす",
+      "あの手この手を使う",
+      "昼夜を分かたず働く",
+      "異を唱える",
+      "疑問符を付ける",
+      "待ったをかける",
+      "首を縦に振らない",
+      "ちょっかいを出す",
+      "一躍時の人になる",
+      "人気に火がつく",
+      "名をとどろかせる",
+      "天狗になる",
+      "鼻高々だ",
+      "いい気になる",
+      "助け舟を出す",
+      "救いの手を差し伸べる",
+      "知恵を貸す",
+      "ひと役買う",
+      "不平を漏らす",
+      "文句を言う",
+      "八方塞がりになる",
+      "袋小路に入る",
+      "進退に窮する",
+      "なす術がない",
+      "我が物顔で振る舞う",
+      "独断専行する",
+      "思うがままに振る舞う",
+      "権勢を振るう",
+      "やりたい放題だ",
+      "大勝負に出る",
+      "一か八かの賭けに出る",
+      "社運を懸ける",
+      "勝負に打って出る",
+      "乾坤一擲の勝負に出る",
+      "寝る間も惜しんで働く",
+      "休む間もなく働く",
+      "我を忘れて働く",
+      "一心不乱に働く",
+      "脇目も振らずに働く",
+      "心機一転して出直す",
+      "一からやり直す",
+      "初心に返る"
+    ],
+    "correct": {
+      "baseline": 8676,
+      "current": 8995
+    }
+  },
+  "reviewed": {
+    "baseline": 39,
+    "initial": 33,
+    "preGuard": 33,
+    "current": 33
+  },
+  "regression": {
+    "inputs": {
+      "pairs": "7419fcfbbfbd076de2d2f7971a837d64cfc160cf9f07004d2b9a06e207ee5fda",
+      "laws": "0d945cedbf5793927553aa71a6d4639dcaf58602cb463cabda4121dbd32f5628"
+    },
+    "diagnostics": {
+      "pairs": "481db8502c2e7c898c5cb48b8e5ea3b57d23ec5c0fe2170c4c269d8b7c0332fd",
+      "laws": "d24dc4804d9e1e22929f7a1af98f35ecbeb83201cf9eef693e61459d092db3fd"
+    },
+    "pairs": {
+      "count": 30000,
+      "position": 27275,
+      "correct": 26633,
+      "control": 2956
+    },
+    "categories": {
+      "慣用句": {
+        "count": 10000,
+        "position": 8533,
+        "correct": 8329,
+        "control": 343
+      },
+      "名詞の誤変換": {
+        "count": 5000,
+        "position": 4980,
+        "correct": 4980,
+        "control": 156
+      },
+      "同訓異字": {
+        "count": 2500,
+        "position": 2440,
+        "correct": 2440,
+        "control": 10
+      },
+      "誤字脱字": {
+        "count": 2500,
+        "position": 2500,
+        "correct": 2500,
+        "control": 60
+      },
+      "技術表記": {
+        "count": 5000,
+        "position": 4798,
+        "correct": 4719,
+        "control": 50
+      },
+      "公文書への誤り挿入": {
+        "count": 5000,
+        "position": 4024,
+        "correct": 3665,
+        "control": 2337
+      }
+    },
+    "idiomKinds": {
+      "誤変換": {
+        "count": 2000,
+        "position": 1887,
+        "correct": 1885,
+        "control": 69
+      },
+      "言い間違い": {
+        "count": 2000,
+        "position": 1358,
+        "correct": 1334,
+        "control": 68
+      },
+      "脱字": {
+        "count": 2000,
+        "position": 1419,
+        "correct": 1267,
+        "control": 68
+      },
+      "入れ替え": {
+        "count": 2000,
+        "position": 1920,
+        "correct": 1898,
+        "control": 69
+      },
+      "重複": {
+        "count": 2000,
+        "position": 1949,
+        "correct": 1945,
+        "control": 69
+      }
+    },
+    "idiomFamilies": {
+      "肝を冷やす": {
+        "count": 100,
+        "position": 96,
+        "correct": 96,
+        "control": 0
+      },
+      "目を見張る": {
+        "count": 100,
+        "position": 89,
+        "correct": 89,
+        "control": 0
+      },
+      "胸を躍らせる": {
+        "count": 100,
+        "position": 67,
+        "correct": 50,
+        "control": 0
+      },
+      "胸をなで下ろす": {
+        "count": 100,
+        "position": 82,
+        "correct": 62,
+        "control": 0
+      },
+      "目を丸くする": {
+        "count": 100,
+        "position": 73,
+        "correct": 73,
+        "control": 0
+      },
+      "耳を疑う": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "頭を悩ませる": {
+        "count": 100,
+        "position": 84,
+        "correct": 82,
+        "control": 0
+      },
+      "首をかしげる": {
+        "count": 100,
+        "position": 93,
+        "correct": 92,
+        "control": 0
+      },
+      "肩を並べる": {
+        "count": 100,
+        "position": 96,
+        "correct": 96,
+        "control": 0
+      },
+      "眉をひそめる": {
+        "count": 100,
+        "position": 93,
+        "correct": 93,
+        "control": 0
+      },
+      "腹を立てる": {
+        "count": 100,
+        "position": 75,
+        "correct": 75,
+        "control": 0
+      },
+      "息を吹き返す": {
+        "count": 100,
+        "position": 64,
+        "correct": 64,
+        "control": 0
+      },
+      "膝を打つ": {
+        "count": 100,
+        "position": 93,
+        "correct": 93,
+        "control": 0
+      },
+      "涙を呑む": {
+        "count": 100,
+        "position": 94,
+        "correct": 94,
+        "control": 0
+      },
+      "腕を鳴らす": {
+        "count": 100,
+        "position": 56,
+        "correct": 56,
+        "control": 0
+      },
+      "手をこまねく": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "先手を打つ": {
+        "count": 100,
+        "position": 68,
+        "correct": 68,
+        "control": 0
+      },
+      "口を滑らせる": {
+        "count": 100,
+        "position": 62,
+        "correct": 62,
+        "control": 0
+      },
+      "腰を抜かす": {
+        "count": 100,
+        "position": 96,
+        "correct": 96,
+        "control": 0
+      },
+      "後ろ髪を引かれる": {
+        "count": 100,
+        "position": 96,
+        "correct": 96,
+        "control": 20
+      },
+      "火花を散らす": {
+        "count": 100,
+        "position": 94,
+        "correct": 94,
+        "control": 0
+      },
+      "油を売る": {
+        "count": 100,
+        "position": 84,
+        "correct": 84,
+        "control": 0
+      },
+      "羽を伸ばす": {
+        "count": 100,
+        "position": 80,
+        "correct": 80,
+        "control": 0
+      },
+      "道草を食う": {
+        "count": 100,
+        "position": 85,
+        "correct": 84,
+        "control": 0
+      },
+      "心血を注ぐ": {
+        "count": 100,
+        "position": 92,
+        "correct": 80,
+        "control": 0
+      },
+      "身に染みる": {
+        "count": 100,
+        "position": 99,
+        "correct": 76,
+        "control": 0
+      },
+      "火に油を注ぐ": {
+        "count": 100,
+        "position": 94,
+        "correct": 94,
+        "control": 20
+      },
+      "輪を掛ける": {
+        "count": 100,
+        "position": 72,
+        "correct": 52,
+        "control": 0
+      },
+      "太鼓判を押す": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "看板を下ろす": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "一石を投じる": {
+        "count": 100,
+        "position": 74,
+        "correct": 74,
+        "control": 0
+      },
+      "白羽の矢が立つ": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "一目置く": {
+        "count": 100,
+        "position": 74,
+        "correct": 74,
+        "control": 0
+      },
+      "白紙に戻す": {
+        "count": 100,
+        "position": 55,
+        "correct": 55,
+        "control": 0
+      },
+      "一線を画す": {
+        "count": 100,
+        "position": 72,
+        "correct": 72,
+        "control": 0
+      },
+      "花を持たせる": {
+        "count": 100,
+        "position": 80,
+        "correct": 75,
+        "control": 0
+      },
+      "歯止めをかける": {
+        "count": 100,
+        "position": 76,
+        "correct": 76,
+        "control": 0
+      },
+      "音を上げる": {
+        "count": 100,
+        "position": 72,
+        "correct": 52,
+        "control": 0
+      },
+      "波に乗る": {
+        "count": 100,
+        "position": 71,
+        "correct": 68,
+        "control": 18
+      },
+      "鳴りを潜める": {
+        "count": 100,
+        "position": 68,
+        "correct": 68,
+        "control": 0
+      },
+      "袂を分かつ": {
+        "count": 100,
+        "position": 84,
+        "correct": 84,
+        "control": 0
+      },
+      "重い腰を上げる": {
+        "count": 100,
+        "position": 92,
+        "correct": 92,
+        "control": 0
+      },
+      "拍車をかける": {
+        "count": 100,
+        "position": 68,
+        "correct": 68,
+        "control": 0
+      },
+      "苦杯を喫する": {
+        "count": 100,
+        "position": 88,
+        "correct": 88,
+        "control": 0
+      },
+      "金字塔を打ち立てる": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "しのぎを削る": {
+        "count": 100,
+        "position": 64,
+        "correct": 64,
+        "control": 0
+      },
+      "借りを返す": {
+        "count": 100,
+        "position": 92,
+        "correct": 92,
+        "control": 20
+      },
+      "勝負を挑む": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "一肌脱ぐ": {
+        "count": 100,
+        "position": 72,
+        "correct": 72,
+        "control": 0
+      },
+      "顔に泥を塗る": {
+        "count": 100,
+        "position": 92,
+        "correct": 92,
+        "control": 0
+      },
+      "胸を痛める": {
+        "count": 100,
+        "position": 68,
+        "correct": 68,
+        "control": 0
+      },
+      "心を鬼にする": {
+        "count": 100,
+        "position": 88,
+        "correct": 68,
+        "control": 20
+      },
+      "心を許す": {
+        "count": 100,
+        "position": 84,
+        "correct": 84,
+        "control": 0
+      },
+      "胸を借りる": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "腹をくくる": {
+        "count": 100,
+        "position": 97,
+        "correct": 97,
+        "control": 0
+      },
+      "歯を食いしばる": {
+        "count": 100,
+        "position": 79,
+        "correct": 59,
+        "control": 0
+      },
+      "先を越される": {
+        "count": 100,
+        "position": 83,
+        "correct": 74,
+        "control": 0
+      },
+      "見切りをつける": {
+        "count": 100,
+        "position": 64,
+        "correct": 64,
+        "control": 0
+      },
+      "歯が立たない": {
+        "count": 100,
+        "position": 62,
+        "correct": 58,
+        "control": 0
+      },
+      "途方に暮れる": {
+        "count": 100,
+        "position": 92,
+        "correct": 92,
+        "control": 0
+      },
+      "鬼に金棒": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 20
+      },
+      "猫に小判": {
+        "count": 100,
+        "position": 97,
+        "correct": 96,
+        "control": 20
+      },
+      "馬の耳に念仏": {
+        "count": 100,
+        "position": 80,
+        "correct": 80,
+        "control": 20
+      },
+      "焼け石に水": {
+        "count": 100,
+        "position": 87,
+        "correct": 84,
+        "control": 20
+      },
+      "棚からぼた餅": {
+        "count": 100,
+        "position": 88,
+        "correct": 88,
+        "control": 0
+      },
+      "泣きっ面に蜂": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 20
+      },
+      "糠に釘": {
+        "count": 100,
+        "position": 88,
+        "correct": 80,
+        "control": 20
+      },
+      "暖簾に腕押し": {
+        "count": 100,
+        "position": 98,
+        "correct": 98,
+        "control": 0
+      },
+      "雲泥の差": {
+        "count": 100,
+        "position": 92,
+        "correct": 90,
+        "control": 20
+      },
+      "絵に描いた餅": {
+        "count": 100,
+        "position": 72,
+        "correct": 72,
+        "control": 0
+      },
+      "高嶺の花": {
+        "count": 100,
+        "position": 88,
+        "correct": 88,
+        "control": 0
+      },
+      "渡りに船": {
+        "count": 100,
+        "position": 84,
+        "correct": 76,
+        "control": 20
+      },
+      "青天の霹靂": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "氷山の一角": {
+        "count": 100,
+        "position": 80,
+        "correct": 80,
+        "control": 20
+      },
+      "水の泡": {
+        "count": 100,
+        "position": 72,
+        "correct": 72,
+        "control": 0
+      },
+      "鶴の一声": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "三日坊主": {
+        "count": 100,
+        "position": 76,
+        "correct": 76,
+        "control": 0
+      },
+      "取らぬ狸の皮算用": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 20
+      },
+      "二階から目薬": {
+        "count": 100,
+        "position": 95,
+        "correct": 95,
+        "control": 0
+      },
+      "背水の陣": {
+        "count": 100,
+        "position": 91,
+        "correct": 91,
+        "control": 0
+      },
+      "猿も木から落ちる": {
+        "count": 100,
+        "position": 76,
+        "correct": 76,
+        "control": 0
+      },
+      "弘法にも筆の誤り": {
+        "count": 100,
+        "position": 100,
+        "correct": 97,
+        "control": 0
+      },
+      "石の上にも三年": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "急がば回れ": {
+        "count": 100,
+        "position": 80,
+        "correct": 80,
+        "control": 0
+      },
+      "ちりも積もれば山となる": {
+        "count": 100,
+        "position": 77,
+        "correct": 77,
+        "control": 0
+      },
+      "笑う門には福来る": {
+        "count": 100,
+        "position": 96,
+        "correct": 96,
+        "control": 0
+      },
+      "郷に入っては郷に従え": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 1
+      },
+      "案ずるより産むが易し": {
+        "count": 100,
+        "position": 78,
+        "correct": 78,
+        "control": 0
+      },
+      "善は急げ": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "転ばぬ先の杖": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 20
+      },
+      "二兎を追う者は一兎をも得ず": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "井の中の蛙大海を知らず": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "百聞は一見にしかず": {
+        "count": 100,
+        "position": 100,
+        "correct": 98,
+        "control": 0
+      },
+      "三人寄れば文殊の知恵": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "実るほど頭を垂れる稲穂かな": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 20
+      },
+      "能ある鷹は爪を隠す": {
+        "count": 100,
+        "position": 96,
+        "correct": 96,
+        "control": 4
+      },
+      "口は災いの元": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "備えあれば憂いなし": {
+        "count": 100,
+        "position": 98,
+        "correct": 98,
+        "control": 0
+      },
+      "好きこそ物の上手なれ": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "灯台下暗し": {
+        "count": 100,
+        "position": 76,
+        "correct": 76,
+        "control": 0
+      }
+    },
+    "laws": {
+      "count": 30000,
+      "flagged": 12910,
+      "diagnostics": 21398
+    },
+    "sample": {
+      "count": 300,
+      "flagged": 118,
+      "diagnostics": 186
+    },
+    "firstSample": {
+      "count": 300,
+      "flagged": 108,
+      "diagnostics": 183
+    },
+    "legalCategories": {
+      "11": {
+        "count": 3000,
+        "flagged": 1150,
+        "diagnostics": 1846
+      },
+      "12": {
+        "count": 3000,
+        "flagged": 1055,
+        "diagnostics": 1575
+      },
+      "13": {
+        "count": 3000,
+        "flagged": 1606,
+        "diagnostics": 2864
+      },
+      "14": {
+        "count": 3000,
+        "flagged": 1150,
+        "diagnostics": 1817
+      },
+      "16": {
+        "count": 3000,
+        "flagged": 1406,
+        "diagnostics": 2374
+      },
+      "19": {
+        "count": 3000,
+        "flagged": 1186,
+        "diagnostics": 1909
+      },
+      "24": {
+        "count": 3000,
+        "flagged": 1348,
+        "diagnostics": 2251
+      },
+      "27": {
+        "count": 3000,
+        "flagged": 1282,
+        "diagnostics": 2081
+      },
+      "34": {
+        "count": 3000,
+        "flagged": 1194,
+        "diagnostics": 2068
+      },
+      "36": {
+        "count": 3000,
+        "flagged": 1533,
+        "diagnostics": 2613
+      }
+    }
+  },
+  "baseline": {
+    "pairs": {
+      "inputs": "ede0d9d3f3c42a7e1233dc3a5de777b04c9b45f7ed2de50e981eda72a191e71f",
+      "diagnostics": "aa352f039b4d403589d580627782bda0d914c77446a7573963f79abafa29c51e",
+      "totals": {
+        "count": 300000,
+        "position": 127221,
+        "correct": 110379,
+        "control": 37999
+      },
+      "categories": {
+        "慣用句": {
+          "count": 100000,
+          "position": 27949,
+          "correct": 24820,
+          "control": 4955
+        },
+        "名詞の誤変換": {
+          "count": 50000,
+          "position": 3152,
+          "correct": 2152,
+          "control": 1125
+        },
+        "同訓異字": {
+          "count": 25000,
+          "position": 3700,
+          "correct": 3700,
+          "control": 100
+        },
+        "誤字脱字": {
+          "count": 25000,
+          "position": 13960,
+          "correct": 13500,
+          "control": 1160
+        },
+        "技術表記": {
+          "count": 50000,
+          "position": 42157,
+          "correct": 37414,
+          "control": 4500
+        },
+        "公文書への誤り挿入": {
+          "count": 50000,
+          "position": 36303,
+          "correct": 28793,
+          "control": 26159
+        }
+      },
+      "idioms": {
+        "あっけに取られる": {
+          "count": 1000,
+          "position": 238,
+          "correct": 66,
+          "control": 600
+        },
+        "度肝を抜かれる": {
+          "count": 1000,
+          "position": 133,
+          "correct": 100,
+          "control": 0
+        },
+        "目を白黒させる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "言葉を失う": {
+          "count": 1000,
+          "position": 420,
+          "correct": 400,
+          "control": 0
+        },
+        "目を疑う": {
+          "count": 1000,
+          "position": 494,
+          "correct": 400,
+          "control": 0
+        },
+        "顔をほころばせる": {
+          "count": 1000,
+          "position": 51,
+          "correct": 37,
+          "control": 163
+        },
+        "目を細める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 163
+        },
+        "小躍りする": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 163
+        },
+        "満面の笑みを浮かべる": {
+          "count": 1000,
+          "position": 308,
+          "correct": 302,
+          "control": 163
+        },
+        "頬を緩める": {
+          "count": 1000,
+          "position": 141,
+          "correct": 110,
+          "control": 163
+        },
+        "目くじらを立てる": {
+          "count": 1000,
+          "position": 781,
+          "correct": 776,
+          "control": 0
+        },
+        "青筋を立てる": {
+          "count": 1000,
+          "position": 570,
+          "correct": 564,
+          "control": 0
+        },
+        "目の色を変える": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "声を荒らげる": {
+          "count": 1000,
+          "position": 416,
+          "correct": 400,
+          "control": 0
+        },
+        "堪忍袋の緒が切れる": {
+          "count": 1000,
+          "position": 120,
+          "correct": 100,
+          "control": 0
+        },
+        "固唾をのむ": {
+          "count": 1000,
+          "position": 130,
+          "correct": 130,
+          "control": 70
+        },
+        "冷や汗をかく": {
+          "count": 1000,
+          "position": 70,
+          "correct": 40,
+          "control": 70
+        },
+        "息を詰める": {
+          "count": 1000,
+          "position": 118,
+          "correct": 100,
+          "control": 70
+        },
+        "顔をこわばらせる": {
+          "count": 1000,
+          "position": 37,
+          "correct": 29,
+          "control": 70
+        },
+        "生きた心地がしない": {
+          "count": 1000,
+          "position": 117,
+          "correct": 117,
+          "control": 0
+        },
+        "精を出す": {
+          "count": 1000,
+          "position": 167,
+          "correct": 67,
+          "control": 0
+        },
+        "熱を入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "身を入れる": {
+          "count": 1000,
+          "position": 222,
+          "correct": 110,
+          "control": 0
+        },
+        "力を入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "全身全霊を傾ける": {
+          "count": 1000,
+          "position": 97,
+          "correct": 97,
+          "control": 0
+        },
+        "お茶を濁す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "言葉を濁す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "口を閉ざす": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "話をそらす": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "知らぬ顔を決め込む": {
+          "count": 1000,
+          "position": 52,
+          "correct": 50,
+          "control": 0
+        },
+        "発破をかける": {
+          "count": 1000,
+          "position": 154,
+          "correct": 144,
+          "control": 0
+        },
+        "エールを送る": {
+          "count": 1000,
+          "position": 80,
+          "correct": 80,
+          "control": 0
+        },
+        "気合を入れる": {
+          "count": 1000,
+          "position": 210,
+          "correct": 172,
+          "control": 0
+        },
+        "活を入れる": {
+          "count": 1000,
+          "position": 204,
+          "correct": 110,
+          "control": 0
+        },
+        "声援を送る": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "本腰を入れる": {
+          "count": 1000,
+          "position": 160,
+          "correct": 132,
+          "control": 0
+        },
+        "腕まくりをする": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "旗を振る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "陣頭に立つ": {
+          "count": 1000,
+          "position": 190,
+          "correct": 190,
+          "control": 0
+        },
+        "指揮を執る": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "足を棒にする": {
+          "count": 1000,
+          "position": 465,
+          "correct": 100,
+          "control": 0
+        },
+        "東奔西走する": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "八方手を尽くす": {
+          "count": 1000,
+          "position": 103,
+          "correct": 99,
+          "control": 0
+        },
+        "あの手この手を使う": {
+          "count": 1000,
+          "position": 72,
+          "correct": 50,
+          "control": 0
+        },
+        "昼夜を分かたず働く": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 0
+        },
+        "異を唱える": {
+          "count": 1000,
+          "position": 159,
+          "correct": 110,
+          "control": 0
+        },
+        "疑問符を付ける": {
+          "count": 1000,
+          "position": 125,
+          "correct": 99,
+          "control": 0
+        },
+        "待ったをかける": {
+          "count": 1000,
+          "position": 159,
+          "correct": 145,
+          "control": 0
+        },
+        "難色を示す": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "首を縦に振らない": {
+          "count": 1000,
+          "position": 887,
+          "correct": 527,
+          "control": 900
+        },
+        "口を挟む": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "口を出す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "首を突っ込む": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "横やりを入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "ちょっかいを出す": {
+          "count": 1000,
+          "position": 64,
+          "correct": 28,
+          "control": 0
+        },
+        "名を上げる": {
+          "count": 1000,
+          "position": 202,
+          "correct": 150,
+          "control": 0
+        },
+        "一躍時の人になる": {
+          "count": 1000,
+          "position": 55,
+          "correct": 55,
+          "control": 0
+        },
+        "注目を集める": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "人気に火がつく": {
+          "count": 1000,
+          "position": 486,
+          "correct": 246,
+          "control": 0
+        },
+        "名をとどろかせる": {
+          "count": 1000,
+          "position": 59,
+          "correct": 37,
+          "control": 0
+        },
+        "天狗になる": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "調子に乗る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "鼻高々だ": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "いい気になる": {
+          "count": 1000,
+          "position": 253,
+          "correct": 253,
+          "control": 0
+        },
+        "肩で風を切る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "助け舟を出す": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "救いの手を差し伸べる": {
+          "count": 1000,
+          "position": 274,
+          "correct": 274,
+          "control": 0
+        },
+        "手を貸す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "知恵を貸す": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "ひと役買う": {
+          "count": 1000,
+          "position": 14,
+          "correct": 0,
+          "control": 0
+        },
+        "不平を漏らす": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "文句を言う": {
+          "count": 1000,
+          "position": 218,
+          "correct": 190,
+          "control": 0
+        },
+        "愚痴をこぼす": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "腹の虫が治まらない": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "へそを曲げる": {
+          "count": 1000,
+          "position": 406,
+          "correct": 400,
+          "control": 0
+        },
+        "八方塞がりになる": {
+          "count": 1000,
+          "position": 90,
+          "correct": 57,
+          "control": 0
+        },
+        "袋小路に入る": {
+          "count": 1000,
+          "position": 160,
+          "correct": 160,
+          "control": 0
+        },
+        "進退に窮する": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "手も足も出ない": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "なす術がない": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 0
+        },
+        "我が物顔で振る舞う": {
+          "count": 1000,
+          "position": 436,
+          "correct": 412,
+          "control": 200
+        },
+        "独断専行する": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 100
+        },
+        "思うがままに振る舞う": {
+          "count": 1000,
+          "position": 44,
+          "correct": 44,
+          "control": 100
+        },
+        "権勢を振るう": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 100
+        },
+        "やりたい放題だ": {
+          "count": 1000,
+          "position": 33,
+          "correct": 0,
+          "control": 100
+        },
+        "大勝負に出る": {
+          "count": 1000,
+          "position": 146,
+          "correct": 92,
+          "control": 190
+        },
+        "一か八かの賭けに出る": {
+          "count": 1000,
+          "position": 845,
+          "correct": 209,
+          "control": 1000
+        },
+        "社運を懸ける": {
+          "count": 1000,
+          "position": 282,
+          "correct": 176,
+          "control": 190
+        },
+        "勝負に打って出る": {
+          "count": 1000,
+          "position": 172,
+          "correct": 115,
+          "control": 190
+        },
+        "乾坤一擲の勝負に出る": {
+          "count": 1000,
+          "position": 156,
+          "correct": 89,
+          "control": 190
+        },
+        "寝る間も惜しんで働く": {
+          "count": 1000,
+          "position": 51,
+          "correct": 51,
+          "control": 0
+        },
+        "休む間もなく働く": {
+          "count": 1000,
+          "position": 60,
+          "correct": 42,
+          "control": 0
+        },
+        "我を忘れて働く": {
+          "count": 1000,
+          "position": 254,
+          "correct": 254,
+          "control": 0
+        },
+        "一心不乱に働く": {
+          "count": 1000,
+          "position": 816,
+          "correct": 816,
+          "control": 0
+        },
+        "脇目も振らずに働く": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "心機一転して出直す": {
+          "count": 1000,
+          "position": 387,
+          "correct": 387,
+          "control": 0
+        },
+        "気持ちを切り替える": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "一からやり直す": {
+          "count": 1000,
+          "position": 6,
+          "correct": 0,
+          "control": 0
+        },
+        "初心に返る": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "心を入れ替える": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        }
+      },
+      "nouns": {
+        "医院": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "医師": {
+          "count": 1000,
+          "position": 312,
+          "correct": 312,
+          "control": 0
+        },
+        "薬剤": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "聴診": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "体操": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "抗体": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "細菌": {
+          "count": 1000,
+          "position": 80,
+          "correct": 0,
+          "control": 125
+        },
+        "血糖": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "腸内": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "疲労": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "橋": {
+          "count": 1000,
+          "position": 120,
+          "correct": 0,
+          "control": 120
+        },
+        "交差": {
+          "count": 1000,
+          "position": 20,
+          "correct": 0,
+          "control": 20
+        },
+        "自転": {
+          "count": 1000,
+          "position": 160,
+          "correct": 160,
+          "control": 0
+        },
+        "客車": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "線路": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "船舶": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "機関": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "車両": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "観光": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "定期": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "菓子": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "柿": {
+          "count": 1000,
+          "position": 360,
+          "correct": 0,
+          "control": 240
+        },
+        "麺": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "香料": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "食材": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "紅葉": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "温室": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "温度": {
+          "count": 1000,
+          "position": 40,
+          "correct": 0,
+          "control": 40
+        },
+        "乾燥": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "蒸気": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "降雪": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "天候": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "快晴": {
+          "count": 1000,
+          "position": 680,
+          "correct": 680,
+          "control": 0
+        },
+        "校長": {
+          "count": 1000,
+          "position": 40,
+          "correct": 0,
+          "control": 40
+        },
+        "乳歯": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "教授": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "競技": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "競走": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "球場": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 200
+        },
+        "投手": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "資材": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "工場": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "製紙": {
+          "count": 1000,
+          "position": 160,
+          "correct": 0,
+          "control": 160
+        },
+        "地盤": {
+          "count": 1000,
+          "position": 80,
+          "correct": 0,
+          "control": 80
+        },
+        "設計": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "照明": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "工業": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "海産": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "保管": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "更衣": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        }
+      },
+      "kinds": {
+        "慣用句/誤変換": {
+          "count": 20000,
+          "position": 1871,
+          "correct": 1580,
+          "control": 993
+        },
+        "慣用句/言い間違い": {
+          "count": 20000,
+          "position": 1074,
+          "correct": 580,
+          "control": 993
+        },
+        "慣用句/脱字": {
+          "count": 20000,
+          "position": 3910,
+          "correct": 2780,
+          "control": 993
+        },
+        "慣用句/入れ替え": {
+          "count": 20000,
+          "position": 8024,
+          "correct": 7112,
+          "control": 988
+        },
+        "慣用句/重複": {
+          "count": 20000,
+          "position": 13070,
+          "correct": 12768,
+          "control": 988
+        },
+        "名詞の誤変換/同音異義語": {
+          "count": 50000,
+          "position": 3152,
+          "correct": 2152,
+          "control": 1125
+        },
+        "同訓異字/動詞の誤変換": {
+          "count": 25000,
+          "position": 3700,
+          "correct": 3700,
+          "control": 100
+        },
+        "誤字脱字/字形": {
+          "count": 4000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "誤字脱字/重複": {
+          "count": 4000,
+          "position": 3000,
+          "correct": 3000,
+          "control": 0
+        },
+        "誤字脱字/転倒": {
+          "count": 3000,
+          "position": 2500,
+          "correct": 2500,
+          "control": 0
+        },
+        "誤字脱字/脱字": {
+          "count": 2000,
+          "position": 400,
+          "correct": 0,
+          "control": 1000
+        },
+        "誤字脱字/濁点の誤り": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "誤字脱字/濁点落ち": {
+          "count": 1000,
+          "position": 60,
+          "correct": 0,
+          "control": 60
+        },
+        "誤字脱字/動詞の活用": {
+          "count": 10000,
+          "position": 7000,
+          "correct": 7000,
+          "control": 100
+        },
+        "技術表記/重複": {
+          "count": 20245,
+          "position": 17025,
+          "correct": 15597,
+          "control": 1844
+        },
+        "技術表記/転置": {
+          "count": 16310,
+          "position": 13549,
+          "correct": 12200,
+          "control": 1494
+        },
+        "技術表記/脱字": {
+          "count": 13445,
+          "position": 11583,
+          "correct": 9617,
+          "control": 1162
+        },
+        "公文書への誤り挿入/同音語": {
+          "count": 12500,
+          "position": 8539,
+          "correct": 5961,
+          "control": 7149
+        },
+        "公文書への誤り挿入/脱字": {
+          "count": 12500,
+          "position": 6439,
+          "correct": 3783,
+          "control": 6290
+        },
+        "公文書への誤り挿入/誤変換": {
+          "count": 12500,
+          "position": 9583,
+          "correct": 7627,
+          "control": 6256
+        },
+        "公文書への誤り挿入/重複": {
+          "count": 12500,
+          "position": 11742,
+          "correct": 11422,
+          "control": 6464
+        }
+      }
+    },
+    "laws": {
+      "inputs": "1eb5e9d7edad167a92a1c02bdca7bf950364f3ad9430b41f42ac07953d7a2cce",
+      "diagnostics": "f50c0872e57ea764ca0cb2aaa5d780f122c577143fd32aa141aeffd7fc939f54",
+      "totals": {
+        "count": 300000,
+        "flagged": 158539,
+        "diagnostics": 376952
+      },
+      "categories": {
+        "1": {
+          "count": 2545,
+          "flagged": 1245,
+          "diagnostics": 2742
+        },
+        "2": {
+          "count": 7576,
+          "flagged": 3316,
+          "diagnostics": 6385
+        },
+        "3": {
+          "count": 5884,
+          "flagged": 3500,
+          "diagnostics": 8780
+        },
+        "4": {
+          "count": 6312,
+          "flagged": 2692,
+          "diagnostics": 5480
+        },
+        "5": {
+          "count": 3423,
+          "flagged": 1327,
+          "diagnostics": 2541
+        },
+        "6": {
+          "count": 3120,
+          "flagged": 1670,
+          "diagnostics": 3759
+        },
+        "7": {
+          "count": 10020,
+          "flagged": 4314,
+          "diagnostics": 8764
+        },
+        "8": {
+          "count": 1166,
+          "flagged": 412,
+          "diagnostics": 717
+        },
+        "9": {
+          "count": 3734,
+          "flagged": 1551,
+          "diagnostics": 2967
+        },
+        "10": {
+          "count": 1286,
+          "flagged": 595,
+          "diagnostics": 1244
+        },
+        "11": {
+          "count": 19181,
+          "flagged": 7803,
+          "diagnostics": 15999
+        },
+        "12": {
+          "count": 989,
+          "flagged": 669,
+          "diagnostics": 2085
+        },
+        "13": {
+          "count": 23086,
+          "flagged": 16086,
+          "diagnostics": 43411
+        },
+        "14": {
+          "count": 15497,
+          "flagged": 7422,
+          "diagnostics": 16381
+        },
+        "15": {
+          "count": 4142,
+          "flagged": 2376,
+          "diagnostics": 6231
+        },
+        "16": {
+          "count": 2563,
+          "flagged": 2097,
+          "diagnostics": 7082
+        },
+        "17": {
+          "count": 4107,
+          "flagged": 2226,
+          "diagnostics": 4920
+        },
+        "18": {
+          "count": 743,
+          "flagged": 286,
+          "diagnostics": 559
+        },
+        "19": {
+          "count": 1734,
+          "flagged": 1351,
+          "diagnostics": 4081
+        },
+        "20": {
+          "count": 6729,
+          "flagged": 4202,
+          "diagnostics": 11621
+        },
+        "21": {
+          "count": 566,
+          "flagged": 454,
+          "diagnostics": 1266
+        },
+        "22": {
+          "count": 1873,
+          "flagged": 825,
+          "diagnostics": 1695
+        },
+        "23": {
+          "count": 610,
+          "flagged": 389,
+          "diagnostics": 897
+        },
+        "24": {
+          "count": 20189,
+          "flagged": 11701,
+          "diagnostics": 28110
+        },
+        "25": {
+          "count": 5014,
+          "flagged": 2924,
+          "diagnostics": 7630
+        },
+        "26": {
+          "count": 1463,
+          "flagged": 615,
+          "diagnostics": 1161
+        },
+        "27": {
+          "count": 1204,
+          "flagged": 1027,
+          "diagnostics": 3419
+        },
+        "28": {
+          "count": 3030,
+          "flagged": 1875,
+          "diagnostics": 4880
+        },
+        "29": {
+          "count": 2043,
+          "flagged": 1103,
+          "diagnostics": 2185
+        },
+        "30": {
+          "count": 10199,
+          "flagged": 5894,
+          "diagnostics": 17212
+        },
+        "31": {
+          "count": 3860,
+          "flagged": 2745,
+          "diagnostics": 8244
+        },
+        "32": {
+          "count": 489,
+          "flagged": 369,
+          "diagnostics": 1176
+        },
+        "33": {
+          "count": 3489,
+          "flagged": 1391,
+          "diagnostics": 2705
+        },
+        "34": {
+          "count": 1333,
+          "flagged": 1033,
+          "diagnostics": 3514
+        },
+        "35": {
+          "count": 7300,
+          "flagged": 5217,
+          "diagnostics": 15248
+        },
+        "36": {
+          "count": 3740,
+          "flagged": 3151,
+          "diagnostics": 10303
+        },
+        "37": {
+          "count": 947,
+          "flagged": 376,
+          "diagnostics": 708
+        },
+        "38": {
+          "count": 18236,
+          "flagged": 8856,
+          "diagnostics": 19015
+        },
+        "39": {
+          "count": 13304,
+          "flagged": 5552,
+          "diagnostics": 10889
+        },
+        "40": {
+          "count": 12093,
+          "flagged": 7226,
+          "diagnostics": 17658
+        },
+        "41": {
+          "count": 3028,
+          "flagged": 1294,
+          "diagnostics": 2548
+        },
+        "42": {
+          "count": 2381,
+          "flagged": 1551,
+          "diagnostics": 4306
+        },
+        "43": {
+          "count": 12319,
+          "flagged": 5681,
+          "diagnostics": 11931
+        },
+        "44": {
+          "count": 3329,
+          "flagged": 1483,
+          "diagnostics": 2953
+        },
+        "45": {
+          "count": 4028,
+          "flagged": 1944,
+          "diagnostics": 3949
+        },
+        "46": {
+          "count": 21596,
+          "flagged": 10046,
+          "diagnostics": 19346
+        },
+        "47": {
+          "count": 10014,
+          "flagged": 4629,
+          "diagnostics": 10058
+        },
+        "48": {
+          "count": 2035,
+          "flagged": 908,
+          "diagnostics": 1761
+        },
+        "49": {
+          "count": 670,
+          "flagged": 383,
+          "diagnostics": 851
+        },
+        "50": {
+          "count": 5781,
+          "flagged": 2757,
+          "diagnostics": 5585
+        }
+      },
+      "sample": {
+        "count": 300,
+        "flagged": 150,
+        "diagnostics": 394
+      },
+      "codes": {
+        "sentence-complexity": 79228,
+        "kanji-run-length": 107694,
+        "long-sentence": 53368,
+        "no-particle-chain": 26382,
+        "particle-repetition": 4341,
+        "noun-chain": 42435,
+        "comma-count": 27139,
+        "redundant-expression": 13405,
+        "katakana-chouon": 429,
+        "kanji-opening": 5770,
+        "orthography-variant": 5455,
+        "kana-usage": 200,
+        "double-particle": 12,
+        "jouyou-kanji": 2152,
+        "ambiguous-term": 660,
+        "okurigana-variant": 1719,
+        "passive-overuse": 727,
+        "katakana-run-length": 21,
+        "matawa-wakushikuwa": 575,
+        "oyobi-narabini": 363,
+        "hiragana-run-length": 365,
+        "homophone": 100,
+        "verb-particle-mismatch": 51,
+        "numeral-style-mix": 1334,
+        "bracket-quote-mismatch": 576,
+        "conjunction-repetition": 3,
+        "even-dash": 2089,
+        "even-wave": 9,
+        "sahen-verb": 29,
+        "term-notation": 24,
+        "punctuation-style-mix": 117,
+        "beki-usage": 19,
+        "weak-expression": 26,
+        "bracket-depth": 79,
+        "particle-sequence": 18,
+        "adversative-ga": 4,
+        "period-before-close-bracket": 7,
+        "idiom-usage": 5,
+        "style-inconsistency": 12,
+        "dash-tilde-normalization": 2,
+        "even-leader": 6,
+        "ra-nuki": 1,
+        "duplicate-punctuation": 1
+      },
+      "lawCount": 7810,
+      "chars": 26829974
+    }
+  },
+  "current": {
+    "pairs": {
+      "inputs": "ede0d9d3f3c42a7e1233dc3a5de777b04c9b45f7ed2de50e981eda72a191e71f",
+      "diagnostics": "0cf6a473cf1847005c1f1f70b75c749da81b8c9bf9a9d8de8182d17199d3cbcf",
+      "totals": {
+        "count": 300000,
+        "position": 143578,
+        "correct": 127910,
+        "control": 36953
+      },
+      "categories": {
+        "慣用句": {
+          "count": 100000,
+          "position": 33266,
+          "correct": 30113,
+          "control": 4955
+        },
+        "名詞の誤変換": {
+          "count": 50000,
+          "position": 9452,
+          "correct": 8452,
+          "control": 1125
+        },
+        "同訓異字": {
+          "count": 25000,
+          "position": 3700,
+          "correct": 3700,
+          "control": 100
+        },
+        "誤字脱字": {
+          "count": 25000,
+          "position": 16060,
+          "correct": 15600,
+          "control": 1160
+        },
+        "技術表記": {
+          "count": 50000,
+          "position": 43829,
+          "correct": 39926,
+          "control": 3750
+        },
+        "公文書への誤り挿入": {
+          "count": 50000,
+          "position": 37271,
+          "correct": 30119,
+          "control": 25863
+        }
+      },
+      "idioms": {
+        "あっけに取られる": {
+          "count": 1000,
+          "position": 238,
+          "correct": 66,
+          "control": 600
+        },
+        "度肝を抜かれる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "目を白黒させる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "言葉を失う": {
+          "count": 1000,
+          "position": 420,
+          "correct": 400,
+          "control": 0
+        },
+        "目を疑う": {
+          "count": 1000,
+          "position": 694,
+          "correct": 600,
+          "control": 0
+        },
+        "顔をほころばせる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 163
+        },
+        "目を細める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 163
+        },
+        "小躍りする": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 163
+        },
+        "満面の笑みを浮かべる": {
+          "count": 1000,
+          "position": 502,
+          "correct": 502,
+          "control": 163
+        },
+        "頬を緩める": {
+          "count": 1000,
+          "position": 141,
+          "correct": 110,
+          "control": 163
+        },
+        "目くじらを立てる": {
+          "count": 1000,
+          "position": 959,
+          "correct": 956,
+          "control": 0
+        },
+        "青筋を立てる": {
+          "count": 1000,
+          "position": 750,
+          "correct": 744,
+          "control": 0
+        },
+        "目の色を変える": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "声を荒らげる": {
+          "count": 1000,
+          "position": 590,
+          "correct": 580,
+          "control": 0
+        },
+        "堪忍袋の緒が切れる": {
+          "count": 1000,
+          "position": 120,
+          "correct": 100,
+          "control": 0
+        },
+        "固唾をのむ": {
+          "count": 1000,
+          "position": 130,
+          "correct": 130,
+          "control": 70
+        },
+        "冷や汗をかく": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 70
+        },
+        "息を詰める": {
+          "count": 1000,
+          "position": 600,
+          "correct": 400,
+          "control": 70
+        },
+        "顔をこわばらせる": {
+          "count": 1000,
+          "position": 37,
+          "correct": 29,
+          "control": 70
+        },
+        "生きた心地がしない": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "精を出す": {
+          "count": 1000,
+          "position": 167,
+          "correct": 67,
+          "control": 0
+        },
+        "熱を入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "身を入れる": {
+          "count": 1000,
+          "position": 222,
+          "correct": 110,
+          "control": 0
+        },
+        "力を入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "全身全霊を傾ける": {
+          "count": 1000,
+          "position": 97,
+          "correct": 97,
+          "control": 0
+        },
+        "お茶を濁す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "言葉を濁す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "口を閉ざす": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "話をそらす": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "知らぬ顔を決め込む": {
+          "count": 1000,
+          "position": 52,
+          "correct": 50,
+          "control": 0
+        },
+        "発破をかける": {
+          "count": 1000,
+          "position": 154,
+          "correct": 144,
+          "control": 0
+        },
+        "エールを送る": {
+          "count": 1000,
+          "position": 80,
+          "correct": 80,
+          "control": 0
+        },
+        "気合を入れる": {
+          "count": 1000,
+          "position": 210,
+          "correct": 172,
+          "control": 0
+        },
+        "活を入れる": {
+          "count": 1000,
+          "position": 204,
+          "correct": 110,
+          "control": 0
+        },
+        "声援を送る": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "本腰を入れる": {
+          "count": 1000,
+          "position": 160,
+          "correct": 132,
+          "control": 0
+        },
+        "腕まくりをする": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "旗を振る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "陣頭に立つ": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "指揮を執る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "足を棒にする": {
+          "count": 1000,
+          "position": 465,
+          "correct": 100,
+          "control": 0
+        },
+        "東奔西走する": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "八方手を尽くす": {
+          "count": 1000,
+          "position": 103,
+          "correct": 99,
+          "control": 0
+        },
+        "あの手この手を使う": {
+          "count": 1000,
+          "position": 72,
+          "correct": 50,
+          "control": 0
+        },
+        "昼夜を分かたず働く": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 0
+        },
+        "異を唱える": {
+          "count": 1000,
+          "position": 159,
+          "correct": 110,
+          "control": 0
+        },
+        "疑問符を付ける": {
+          "count": 1000,
+          "position": 125,
+          "correct": 99,
+          "control": 0
+        },
+        "待ったをかける": {
+          "count": 1000,
+          "position": 159,
+          "correct": 145,
+          "control": 0
+        },
+        "難色を示す": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "首を縦に振らない": {
+          "count": 1000,
+          "position": 887,
+          "correct": 527,
+          "control": 900
+        },
+        "口を挟む": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "口を出す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "首を突っ込む": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "横やりを入れる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "ちょっかいを出す": {
+          "count": 1000,
+          "position": 64,
+          "correct": 28,
+          "control": 0
+        },
+        "名を上げる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "一躍時の人になる": {
+          "count": 1000,
+          "position": 55,
+          "correct": 55,
+          "control": 0
+        },
+        "注目を集める": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "人気に火がつく": {
+          "count": 1000,
+          "position": 486,
+          "correct": 246,
+          "control": 0
+        },
+        "名をとどろかせる": {
+          "count": 1000,
+          "position": 59,
+          "correct": 37,
+          "control": 0
+        },
+        "天狗になる": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "調子に乗る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "鼻高々だ": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "いい気になる": {
+          "count": 1000,
+          "position": 253,
+          "correct": 253,
+          "control": 0
+        },
+        "肩で風を切る": {
+          "count": 1000,
+          "position": 638,
+          "correct": 638,
+          "control": 0
+        },
+        "助け舟を出す": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "救いの手を差し伸べる": {
+          "count": 1000,
+          "position": 274,
+          "correct": 274,
+          "control": 0
+        },
+        "手を貸す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        },
+        "知恵を貸す": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "ひと役買う": {
+          "count": 1000,
+          "position": 14,
+          "correct": 0,
+          "control": 0
+        },
+        "不平を漏らす": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "文句を言う": {
+          "count": 1000,
+          "position": 218,
+          "correct": 190,
+          "control": 0
+        },
+        "愚痴をこぼす": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "腹の虫が治まらない": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "へそを曲げる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "八方塞がりになる": {
+          "count": 1000,
+          "position": 90,
+          "correct": 57,
+          "control": 0
+        },
+        "袋小路に入る": {
+          "count": 1000,
+          "position": 160,
+          "correct": 160,
+          "control": 0
+        },
+        "進退に窮する": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "手も足も出ない": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "なす術がない": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 0
+        },
+        "我が物顔で振る舞う": {
+          "count": 1000,
+          "position": 436,
+          "correct": 412,
+          "control": 200
+        },
+        "独断専行する": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 100
+        },
+        "思うがままに振る舞う": {
+          "count": 1000,
+          "position": 44,
+          "correct": 44,
+          "control": 100
+        },
+        "権勢を振るう": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 100
+        },
+        "やりたい放題だ": {
+          "count": 1000,
+          "position": 33,
+          "correct": 0,
+          "control": 100
+        },
+        "大勝負に出る": {
+          "count": 1000,
+          "position": 146,
+          "correct": 92,
+          "control": 190
+        },
+        "一か八かの賭けに出る": {
+          "count": 1000,
+          "position": 845,
+          "correct": 209,
+          "control": 1000
+        },
+        "社運を懸ける": {
+          "count": 1000,
+          "position": 282,
+          "correct": 176,
+          "control": 190
+        },
+        "勝負に打って出る": {
+          "count": 1000,
+          "position": 172,
+          "correct": 115,
+          "control": 190
+        },
+        "乾坤一擲の勝負に出る": {
+          "count": 1000,
+          "position": 266,
+          "correct": 208,
+          "control": 190
+        },
+        "寝る間も惜しんで働く": {
+          "count": 1000,
+          "position": 51,
+          "correct": 51,
+          "control": 0
+        },
+        "休む間もなく働く": {
+          "count": 1000,
+          "position": 60,
+          "correct": 42,
+          "control": 0
+        },
+        "我を忘れて働く": {
+          "count": 1000,
+          "position": 254,
+          "correct": 254,
+          "control": 0
+        },
+        "一心不乱に働く": {
+          "count": 1000,
+          "position": 816,
+          "correct": 816,
+          "control": 0
+        },
+        "脇目も振らずに働く": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "心機一転して出直す": {
+          "count": 1000,
+          "position": 387,
+          "correct": 387,
+          "control": 0
+        },
+        "気持ちを切り替える": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        },
+        "一からやり直す": {
+          "count": 1000,
+          "position": 6,
+          "correct": 0,
+          "control": 0
+        },
+        "初心に返る": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        },
+        "心を入れ替える": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 0
+        }
+      },
+      "nouns": {
+        "医院": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "医師": {
+          "count": 1000,
+          "position": 312,
+          "correct": 312,
+          "control": 0
+        },
+        "薬剤": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "聴診": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "体操": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "抗体": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "細菌": {
+          "count": 1000,
+          "position": 140,
+          "correct": 60,
+          "control": 125
+        },
+        "血糖": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "腸内": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "疲労": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "橋": {
+          "count": 1000,
+          "position": 120,
+          "correct": 0,
+          "control": 120
+        },
+        "交差": {
+          "count": 1000,
+          "position": 20,
+          "correct": 0,
+          "control": 20
+        },
+        "自転": {
+          "count": 1000,
+          "position": 160,
+          "correct": 160,
+          "control": 0
+        },
+        "客車": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "線路": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "船舶": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "機関": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "車両": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "観光": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "定期": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "菓子": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "柿": {
+          "count": 1000,
+          "position": 360,
+          "correct": 0,
+          "control": 240
+        },
+        "麺": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "香料": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "食材": {
+          "count": 1000,
+          "position": 560,
+          "correct": 560,
+          "control": 0
+        },
+        "紅葉": {
+          "count": 1000,
+          "position": 360,
+          "correct": 360,
+          "control": 0
+        },
+        "温室": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "温度": {
+          "count": 1000,
+          "position": 40,
+          "correct": 0,
+          "control": 40
+        },
+        "乾燥": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "蒸気": {
+          "count": 1000,
+          "position": 240,
+          "correct": 240,
+          "control": 0
+        },
+        "降雪": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "天候": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "快晴": {
+          "count": 1000,
+          "position": 680,
+          "correct": 680,
+          "control": 0
+        },
+        "校長": {
+          "count": 1000,
+          "position": 40,
+          "correct": 0,
+          "control": 40
+        },
+        "乳歯": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "教授": {
+          "count": 1000,
+          "position": 720,
+          "correct": 720,
+          "control": 0
+        },
+        "競技": {
+          "count": 1000,
+          "position": 500,
+          "correct": 500,
+          "control": 0
+        },
+        "競走": {
+          "count": 1000,
+          "position": 240,
+          "correct": 240,
+          "control": 0
+        },
+        "球場": {
+          "count": 1000,
+          "position": 560,
+          "correct": 560,
+          "control": 200
+        },
+        "投手": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "資材": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 0
+        },
+        "工場": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "製紙": {
+          "count": 1000,
+          "position": 160,
+          "correct": 0,
+          "control": 160
+        },
+        "地盤": {
+          "count": 1000,
+          "position": 80,
+          "correct": 0,
+          "control": 80
+        },
+        "設計": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "照明": {
+          "count": 1000,
+          "position": 640,
+          "correct": 640,
+          "control": 0
+        },
+        "工業": {
+          "count": 1000,
+          "position": 540,
+          "correct": 540,
+          "control": 0
+        },
+        "海産": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "保管": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "更衣": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        }
+      },
+      "kinds": {
+        "慣用句/誤変換": {
+          "count": 20000,
+          "position": 2489,
+          "correct": 2198,
+          "control": 993
+        },
+        "慣用句/言い間違い": {
+          "count": 20000,
+          "position": 1074,
+          "correct": 580,
+          "control": 993
+        },
+        "慣用句/脱字": {
+          "count": 20000,
+          "position": 6048,
+          "correct": 4740,
+          "control": 993
+        },
+        "慣用句/入れ替え": {
+          "count": 20000,
+          "position": 9780,
+          "correct": 8987,
+          "control": 988
+        },
+        "慣用句/重複": {
+          "count": 20000,
+          "position": 13875,
+          "correct": 13608,
+          "control": 988
+        },
+        "名詞の誤変換/同音異義語": {
+          "count": 50000,
+          "position": 9452,
+          "correct": 8452,
+          "control": 1125
+        },
+        "同訓異字/動詞の誤変換": {
+          "count": 25000,
+          "position": 3700,
+          "correct": 3700,
+          "control": 100
+        },
+        "誤字脱字/字形": {
+          "count": 4000,
+          "position": 2000,
+          "correct": 2000,
+          "control": 0
+        },
+        "誤字脱字/重複": {
+          "count": 4000,
+          "position": 3000,
+          "correct": 3000,
+          "control": 0
+        },
+        "誤字脱字/転倒": {
+          "count": 3000,
+          "position": 2600,
+          "correct": 2600,
+          "control": 0
+        },
+        "誤字脱字/脱字": {
+          "count": 2000,
+          "position": 400,
+          "correct": 0,
+          "control": 1000
+        },
+        "誤字脱字/濁点の誤り": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "誤字脱字/濁点落ち": {
+          "count": 1000,
+          "position": 60,
+          "correct": 0,
+          "control": 60
+        },
+        "誤字脱字/動詞の活用": {
+          "count": 10000,
+          "position": 7000,
+          "correct": 7000,
+          "control": 100
+        },
+        "技術表記/重複": {
+          "count": 20245,
+          "position": 17954,
+          "correct": 16721,
+          "control": 1511
+        },
+        "技術表記/転置": {
+          "count": 16310,
+          "position": 14177,
+          "correct": 13088,
+          "control": 1245
+        },
+        "技術表記/脱字": {
+          "count": 13445,
+          "position": 11698,
+          "correct": 10117,
+          "control": 994
+        },
+        "公文書への誤り挿入/同音語": {
+          "count": 12500,
+          "position": 8882,
+          "correct": 6443,
+          "control": 7076
+        },
+        "公文書への誤り挿入/脱字": {
+          "count": 12500,
+          "position": 6994,
+          "correct": 4510,
+          "control": 6211
+        },
+        "公文書への誤り挿入/誤変換": {
+          "count": 12500,
+          "position": 9653,
+          "correct": 7744,
+          "control": 6186
+        },
+        "公文書への誤り挿入/重複": {
+          "count": 12500,
+          "position": 11742,
+          "correct": 11422,
+          "control": 6390
+        }
+      }
+    },
+    "laws": {
+      "inputs": "1eb5e9d7edad167a92a1c02bdca7bf950364f3ad9430b41f42ac07953d7a2cce",
+      "diagnostics": "50d08714dd96f449e0392091661adba670761e91676921148d53205cb4c5127f",
+      "totals": {
+        "count": 300000,
+        "flagged": 156813,
+        "diagnostics": 369685
+      },
+      "categories": {
+        "1": {
+          "count": 2545,
+          "flagged": 1207,
+          "diagnostics": 2673
+        },
+        "2": {
+          "count": 7576,
+          "flagged": 3281,
+          "diagnostics": 6313
+        },
+        "3": {
+          "count": 5884,
+          "flagged": 3447,
+          "diagnostics": 8573
+        },
+        "4": {
+          "count": 6312,
+          "flagged": 2666,
+          "diagnostics": 5401
+        },
+        "5": {
+          "count": 3423,
+          "flagged": 1295,
+          "diagnostics": 2464
+        },
+        "6": {
+          "count": 3120,
+          "flagged": 1639,
+          "diagnostics": 3679
+        },
+        "7": {
+          "count": 10020,
+          "flagged": 4284,
+          "diagnostics": 8561
+        },
+        "8": {
+          "count": 1166,
+          "flagged": 410,
+          "diagnostics": 712
+        },
+        "9": {
+          "count": 3734,
+          "flagged": 1533,
+          "diagnostics": 2916
+        },
+        "10": {
+          "count": 1286,
+          "flagged": 588,
+          "diagnostics": 1219
+        },
+        "11": {
+          "count": 19181,
+          "flagged": 7745,
+          "diagnostics": 15681
+        },
+        "12": {
+          "count": 989,
+          "flagged": 666,
+          "diagnostics": 2007
+        },
+        "13": {
+          "count": 23086,
+          "flagged": 16038,
+          "diagnostics": 43039
+        },
+        "14": {
+          "count": 15497,
+          "flagged": 7272,
+          "diagnostics": 15868
+        },
+        "15": {
+          "count": 4142,
+          "flagged": 2359,
+          "diagnostics": 6159
+        },
+        "16": {
+          "count": 2563,
+          "flagged": 2092,
+          "diagnostics": 6959
+        },
+        "17": {
+          "count": 4107,
+          "flagged": 2208,
+          "diagnostics": 4837
+        },
+        "18": {
+          "count": 743,
+          "flagged": 283,
+          "diagnostics": 552
+        },
+        "19": {
+          "count": 1734,
+          "flagged": 1344,
+          "diagnostics": 3947
+        },
+        "20": {
+          "count": 6729,
+          "flagged": 4191,
+          "diagnostics": 11519
+        },
+        "21": {
+          "count": 566,
+          "flagged": 452,
+          "diagnostics": 1258
+        },
+        "22": {
+          "count": 1873,
+          "flagged": 815,
+          "diagnostics": 1642
+        },
+        "23": {
+          "count": 610,
+          "flagged": 379,
+          "diagnostics": 876
+        },
+        "24": {
+          "count": 20189,
+          "flagged": 11550,
+          "diagnostics": 27132
+        },
+        "25": {
+          "count": 5014,
+          "flagged": 2904,
+          "diagnostics": 7527
+        },
+        "26": {
+          "count": 1463,
+          "flagged": 609,
+          "diagnostics": 1146
+        },
+        "27": {
+          "count": 1204,
+          "flagged": 1018,
+          "diagnostics": 3352
+        },
+        "28": {
+          "count": 3030,
+          "flagged": 1858,
+          "diagnostics": 4817
+        },
+        "29": {
+          "count": 2043,
+          "flagged": 1098,
+          "diagnostics": 2161
+        },
+        "30": {
+          "count": 10199,
+          "flagged": 5842,
+          "diagnostics": 16954
+        },
+        "31": {
+          "count": 3860,
+          "flagged": 2728,
+          "diagnostics": 8124
+        },
+        "32": {
+          "count": 489,
+          "flagged": 365,
+          "diagnostics": 1147
+        },
+        "33": {
+          "count": 3489,
+          "flagged": 1377,
+          "diagnostics": 2652
+        },
+        "34": {
+          "count": 1333,
+          "flagged": 1027,
+          "diagnostics": 3468
+        },
+        "35": {
+          "count": 7300,
+          "flagged": 5192,
+          "diagnostics": 15058
+        },
+        "36": {
+          "count": 3740,
+          "flagged": 3118,
+          "diagnostics": 10011
+        },
+        "37": {
+          "count": 947,
+          "flagged": 374,
+          "diagnostics": 704
+        },
+        "38": {
+          "count": 18236,
+          "flagged": 8730,
+          "diagnostics": 18685
+        },
+        "39": {
+          "count": 13304,
+          "flagged": 5384,
+          "diagnostics": 10442
+        },
+        "40": {
+          "count": 12093,
+          "flagged": 7200,
+          "diagnostics": 17486
+        },
+        "41": {
+          "count": 3028,
+          "flagged": 1280,
+          "diagnostics": 2502
+        },
+        "42": {
+          "count": 2381,
+          "flagged": 1545,
+          "diagnostics": 4236
+        },
+        "43": {
+          "count": 12319,
+          "flagged": 5618,
+          "diagnostics": 11726
+        },
+        "44": {
+          "count": 3329,
+          "flagged": 1470,
+          "diagnostics": 2903
+        },
+        "45": {
+          "count": 4028,
+          "flagged": 1928,
+          "diagnostics": 3897
+        },
+        "46": {
+          "count": 21596,
+          "flagged": 9901,
+          "diagnostics": 18945
+        },
+        "47": {
+          "count": 10014,
+          "flagged": 4567,
+          "diagnostics": 9808
+        },
+        "48": {
+          "count": 2035,
+          "flagged": 895,
+          "diagnostics": 1737
+        },
+        "49": {
+          "count": 670,
+          "flagged": 381,
+          "diagnostics": 841
+        },
+        "50": {
+          "count": 5781,
+          "flagged": 2660,
+          "diagnostics": 5369
+        }
+      },
+      "sample": {
+        "count": 300,
+        "flagged": 147,
+        "diagnostics": 385
+      },
+      "codes": {
+        "sentence-complexity": 79228,
+        "kanji-run-length": 107694,
+        "long-sentence": 53368,
+        "no-particle-chain": 26382,
+        "particle-repetition": 4298,
+        "noun-chain": 37954,
+        "comma-count": 27139,
+        "redundant-expression": 10837,
+        "katakana-chouon": 429,
+        "kanji-opening": 5770,
+        "orthography-variant": 5455,
+        "kana-usage": 200,
+        "double-particle": 12,
+        "jouyou-kanji": 2116,
+        "ambiguous-term": 660,
+        "okurigana-variant": 1719,
+        "passive-overuse": 727,
+        "katakana-run-length": 21,
+        "matawa-wakushikuwa": 575,
+        "oyobi-narabini": 363,
+        "hiragana-run-length": 365,
+        "homophone": 98,
+        "verb-particle-mismatch": 51,
+        "numeral-style-mix": 1314,
+        "bracket-quote-mismatch": 460,
+        "conjunction-repetition": 3,
+        "even-dash": 2089,
+        "even-wave": 9,
+        "sahen-verb": 29,
+        "term-notation": 24,
+        "punctuation-style-mix": 117,
+        "beki-usage": 19,
+        "weak-expression": 26,
+        "bracket-depth": 79,
+        "particle-sequence": 18,
+        "adversative-ga": 4,
+        "period-before-close-bracket": 7,
+        "idiom-usage": 4,
+        "style-inconsistency": 12,
+        "dash-tilde-normalization": 2,
+        "even-leader": 6,
+        "ra-nuki": 1,
+        "duplicate-punctuation": 1
+      },
+      "lawCount": 7810,
+      "chars": 26829974
+    }
+  }
+}
