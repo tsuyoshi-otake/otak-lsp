@@ -1,0 +1,2544 @@
+{
+  "generated": "e05d3211a32d37cbb442159dda196e92ab145fbc17fb1ffa9f65f698110b61a3",
+  "archives": {
+    "11.zip": "0a63eb81539e3c45e3ab9e0bcb9305e5bd889cbb02564233cd48d2de6e14073a",
+    "12.zip": "a97a683d839d024cb0b5abd6ae08c50f46c3de9a88865c1260c7907eaacaae08",
+    "13.zip": "f668cfd0808f5b195a5bfb512ea21395841b9d3bfb5b497248f0b376c87b4943",
+    "16.zip": "af003b43655018d1dae3d26e5812f9461aee03c2a75f5eadc454aeb013dc42ed",
+    "24.zip": "ffe59015fd74bcbd723fef688216ca15c261089adbe4305146e1ab385f57bde1",
+    "27.zip": "9e3a7a5b34e5dce4983508729b9ad03d8cfd4714a2cb8ae027af1c85fcd180ef",
+    "34.zip": "cb6430b17bbacf1b5a2750aa5593681710045e690ff7b62a3ff4104e7b52f9f0",
+    "36.zip": "d5f937d37a2238bee06e5d0a20debf5ea3bcba6358f55ec351ec7f25c9896ebe",
+    "19.zip": "dda96e00f042db8b0bd29d4ec144b9c17c2536e77c1ae74e6a93b64330e5d641",
+    "14.zip": "9b1aff71266a1339706a9abb02c51c1883838b23d732674c8308111c58a19dc7"
+  },
+  "extraFeedback": [
+    "R000_F10819"
+  ],
+  "reviewedErrors": {
+    "firstSample": {
+      "baseline": 38,
+      "current": 0
+    },
+    "sample": {
+      "baseline": 33,
+      "current": 23
+    }
+  },
+  "dictionary": {
+    "size": 1128,
+    "unmatched": [
+      "頭を悩ませる",
+      "腕を鳴らす",
+      "羽を伸ばす",
+      "心血を注ぐ",
+      "輪を掛ける",
+      "看板を下ろす",
+      "歯止めをかける",
+      "鳴りを潜める",
+      "袂を分かつ",
+      "重い腰を上げる",
+      "苦杯を喫する",
+      "金字塔を打ち立てる",
+      "しのぎを削る",
+      "借りを返す",
+      "勝負を挑む",
+      "先を越される",
+      "見切りをつける",
+      "氷山の一角",
+      "二階から目薬",
+      "背水の陣",
+      "郷に入っては郷に従え"
+    ],
+    "unlisted": {
+      "baseline": 217,
+      "current": 448
+    }
+  },
+  "previousInput": {
+    "inputs": {
+      "pairs": "894ba152fd997ca202735f44d2a6238767117dcd4fb0a8136f5ef6a944932e94",
+      "laws": "07aa028aae8c8604e4dec15052df1303d91e89477392dece2de1a0c3c2653f7a"
+    },
+    "diagnostics": {
+      "pairs": "37ee2589a1d366e77fd94d0b84e326b68e8711f6f963365f63fd8255efe46a53",
+      "laws": "0427dd7da454ec7bf4b98796034c1d18748d3824d116a1925f5ab71925447993"
+    },
+    "all": {
+      "pairs": {
+        "count": 30000,
+        "position": 27205,
+        "correct": 26689,
+        "control": 2165
+      },
+      "laws": {
+        "count": 30000,
+        "flagged": 12794,
+        "diagnostics": 21129,
+        "obsoleteKana": 0
+      }
+    },
+    "development": {
+      "pairs": {
+        "count": 24000,
+        "position": 21455,
+        "correct": 21023,
+        "control": 1719
+      },
+      "laws": {
+        "count": 24100,
+        "flagged": 10306,
+        "diagnostics": 17006,
+        "obsoleteKana": 0
+      }
+    },
+    "held": {
+      "pairs": {
+        "count": 6000,
+        "position": 5750,
+        "correct": 5666,
+        "control": 446
+      },
+      "laws": {
+        "count": 5900,
+        "flagged": 2488,
+        "diagnostics": 4123,
+        "obsoleteKana": 0
+      }
+    },
+    "categories": {
+      "名詞の誤変換": {
+        "all": {
+          "count": 5000,
+          "position": 4810,
+          "correct": 4810,
+          "control": 0
+        },
+        "held": {
+          "count": 1000,
+          "position": 975,
+          "correct": 975,
+          "control": 0
+        }
+      },
+      "同訓異字": {
+        "all": {
+          "count": 5000,
+          "position": 4600,
+          "correct": 4600,
+          "control": 0
+        },
+        "held": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        }
+      },
+      "慣用句": {
+        "all": {
+          "count": 5000,
+          "position": 4000,
+          "correct": 4000,
+          "control": 0
+        },
+        "held": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        }
+      },
+      "音便": {
+        "all": {
+          "count": 2500,
+          "position": 2500,
+          "correct": 2500,
+          "control": 0
+        },
+        "held": {
+          "count": 500,
+          "position": 500,
+          "correct": 500,
+          "control": 0
+        }
+      },
+      "誤字脱字": {
+        "all": {
+          "count": 2500,
+          "position": 2500,
+          "correct": 2500,
+          "control": 0
+        },
+        "held": {
+          "count": 500,
+          "position": 500,
+          "correct": 500,
+          "control": 0
+        }
+      },
+      "技術表記": {
+        "all": {
+          "count": 5000,
+          "position": 4847,
+          "correct": 4805,
+          "control": 0
+        },
+        "held": {
+          "count": 1000,
+          "position": 980,
+          "correct": 980,
+          "control": 0
+        }
+      },
+      "公文書への誤り挿入": {
+        "all": {
+          "count": 5000,
+          "position": 3948,
+          "correct": 3474,
+          "control": 2165
+        },
+        "held": {
+          "count": 1000,
+          "position": 795,
+          "correct": 711,
+          "control": 446
+        }
+      }
+    }
+  },
+  "baseline": {
+    "inputs": {
+      "pairs": "7419fcfbbfbd076de2d2f7971a837d64cfc160cf9f07004d2b9a06e207ee5fda",
+      "laws": "0d945cedbf5793927553aa71a6d4639dcaf58602cb463cabda4121dbd32f5628"
+    },
+    "diagnostics": {
+      "pairs": "b6f90c3bbae971fa657a6ced23907807b4f69d8053fb014d91e0c2dd7bebab17",
+      "laws": "78af4ec580b9af6d9e84922d8f66fc64506d4ebb8e033cec22395c517a844512"
+    },
+    "pairs": {
+      "count": 30000,
+      "position": 12507,
+      "correct": 11071,
+      "control": 3202
+    },
+    "categories": {
+      "慣用句": {
+        "count": 10000,
+        "position": 2440,
+        "correct": 1964,
+        "control": 343
+      },
+      "名詞の誤変換": {
+        "count": 5000,
+        "position": 326,
+        "correct": 262,
+        "control": 156
+      },
+      "同訓異字": {
+        "count": 2500,
+        "position": 584,
+        "correct": 484,
+        "control": 10
+      },
+      "誤字脱字": {
+        "count": 2500,
+        "position": 1390,
+        "correct": 1390,
+        "control": 60
+      },
+      "技術表記": {
+        "count": 5000,
+        "position": 4381,
+        "correct": 4115,
+        "control": 200
+      },
+      "公文書への誤り挿入": {
+        "count": 5000,
+        "position": 3386,
+        "correct": 2856,
+        "control": 2433
+      }
+    },
+    "idiomKinds": {
+      "誤変換": {
+        "count": 2000,
+        "position": 463,
+        "correct": 403,
+        "control": 69
+      },
+      "言い間違い": {
+        "count": 2000,
+        "position": 584,
+        "correct": 539,
+        "control": 68
+      },
+      "脱字": {
+        "count": 2000,
+        "position": 326,
+        "correct": 174,
+        "control": 68
+      },
+      "入れ替え": {
+        "count": 2000,
+        "position": 246,
+        "correct": 49,
+        "control": 69
+      },
+      "重複": {
+        "count": 2000,
+        "position": 821,
+        "correct": 799,
+        "control": 69
+      }
+    },
+    "idiomFamilies": {
+      "肝を冷やす": {
+        "count": 100,
+        "position": 14,
+        "correct": 13,
+        "control": 0
+      },
+      "目を見張る": {
+        "count": 100,
+        "position": 9,
+        "correct": 5,
+        "control": 0
+      },
+      "胸を躍らせる": {
+        "count": 100,
+        "position": 25,
+        "correct": 4,
+        "control": 0
+      },
+      "胸をなで下ろす": {
+        "count": 100,
+        "position": 8,
+        "correct": 4,
+        "control": 0
+      },
+      "目を丸くする": {
+        "count": 100,
+        "position": 13,
+        "correct": 9,
+        "control": 0
+      },
+      "耳を疑う": {
+        "count": 100,
+        "position": 30,
+        "correct": 23,
+        "control": 0
+      },
+      "頭を悩ませる": {
+        "count": 100,
+        "position": 10,
+        "correct": 4,
+        "control": 0
+      },
+      "首をかしげる": {
+        "count": 100,
+        "position": 9,
+        "correct": 6,
+        "control": 0
+      },
+      "肩を並べる": {
+        "count": 100,
+        "position": 16,
+        "correct": 9,
+        "control": 0
+      },
+      "眉をひそめる": {
+        "count": 100,
+        "position": 9,
+        "correct": 8,
+        "control": 0
+      },
+      "腹を立てる": {
+        "count": 100,
+        "position": 13,
+        "correct": 9,
+        "control": 0
+      },
+      "息を吹き返す": {
+        "count": 100,
+        "position": 5,
+        "correct": 4,
+        "control": 0
+      },
+      "膝を打つ": {
+        "count": 100,
+        "position": 7,
+        "correct": 7,
+        "control": 0
+      },
+      "涙を呑む": {
+        "count": 100,
+        "position": 11,
+        "correct": 7,
+        "control": 0
+      },
+      "腕を鳴らす": {
+        "count": 100,
+        "position": 6,
+        "correct": 5,
+        "control": 0
+      },
+      "手をこまねく": {
+        "count": 100,
+        "position": 4,
+        "correct": 4,
+        "control": 0
+      },
+      "先手を打つ": {
+        "count": 100,
+        "position": 10,
+        "correct": 10,
+        "control": 0
+      },
+      "口を滑らせる": {
+        "count": 100,
+        "position": 4,
+        "correct": 4,
+        "control": 0
+      },
+      "腰を抜かす": {
+        "count": 100,
+        "position": 5,
+        "correct": 5,
+        "control": 0
+      },
+      "後ろ髪を引かれる": {
+        "count": 100,
+        "position": 5,
+        "correct": 3,
+        "control": 20
+      },
+      "火花を散らす": {
+        "count": 100,
+        "position": 8,
+        "correct": 8,
+        "control": 0
+      },
+      "油を売る": {
+        "count": 100,
+        "position": 13,
+        "correct": 7,
+        "control": 0
+      },
+      "羽を伸ばす": {
+        "count": 100,
+        "position": 9,
+        "correct": 5,
+        "control": 0
+      },
+      "道草を食う": {
+        "count": 100,
+        "position": 15,
+        "correct": 10,
+        "control": 0
+      },
+      "心血を注ぐ": {
+        "count": 100,
+        "position": 29,
+        "correct": 13,
+        "control": 0
+      },
+      "身に染みる": {
+        "count": 100,
+        "position": 30,
+        "correct": 9,
+        "control": 0
+      },
+      "火に油を注ぐ": {
+        "count": 100,
+        "position": 55,
+        "correct": 20,
+        "control": 20
+      },
+      "輪を掛ける": {
+        "count": 100,
+        "position": 14,
+        "correct": 9,
+        "control": 0
+      },
+      "太鼓判を押す": {
+        "count": 100,
+        "position": 12,
+        "correct": 12,
+        "control": 0
+      },
+      "看板を下ろす": {
+        "count": 100,
+        "position": 28,
+        "correct": 8,
+        "control": 0
+      },
+      "一石を投じる": {
+        "count": 100,
+        "position": 5,
+        "correct": 5,
+        "control": 0
+      },
+      "白羽の矢が立つ": {
+        "count": 100,
+        "position": 10,
+        "correct": 10,
+        "control": 0
+      },
+      "一目置く": {
+        "count": 100,
+        "position": 1,
+        "correct": 0,
+        "control": 0
+      },
+      "白紙に戻す": {
+        "count": 100,
+        "position": 10,
+        "correct": 10,
+        "control": 0
+      },
+      "一線を画す": {
+        "count": 100,
+        "position": 5,
+        "correct": 5,
+        "control": 0
+      },
+      "花を持たせる": {
+        "count": 100,
+        "position": 9,
+        "correct": 4,
+        "control": 0
+      },
+      "歯止めをかける": {
+        "count": 100,
+        "position": 5,
+        "correct": 5,
+        "control": 0
+      },
+      "音を上げる": {
+        "count": 100,
+        "position": 17,
+        "correct": 10,
+        "control": 0
+      },
+      "波に乗る": {
+        "count": 100,
+        "position": 38,
+        "correct": 27,
+        "control": 18
+      },
+      "鳴りを潜める": {
+        "count": 100,
+        "position": 6,
+        "correct": 5,
+        "control": 0
+      },
+      "袂を分かつ": {
+        "count": 100,
+        "position": 6,
+        "correct": 5,
+        "control": 0
+      },
+      "重い腰を上げる": {
+        "count": 100,
+        "position": 6,
+        "correct": 6,
+        "control": 0
+      },
+      "拍車をかける": {
+        "count": 100,
+        "position": 35,
+        "correct": 35,
+        "control": 0
+      },
+      "苦杯を喫する": {
+        "count": 100,
+        "position": 13,
+        "correct": 13,
+        "control": 0
+      },
+      "金字塔を打ち立てる": {
+        "count": 100,
+        "position": 11,
+        "correct": 8,
+        "control": 0
+      },
+      "しのぎを削る": {
+        "count": 100,
+        "position": 4,
+        "correct": 4,
+        "control": 0
+      },
+      "借りを返す": {
+        "count": 100,
+        "position": 13,
+        "correct": 5,
+        "control": 20
+      },
+      "勝負を挑む": {
+        "count": 100,
+        "position": 10,
+        "correct": 10,
+        "control": 0
+      },
+      "一肌脱ぐ": {
+        "count": 100,
+        "position": 0,
+        "correct": 0,
+        "control": 0
+      },
+      "顔に泥を塗る": {
+        "count": 100,
+        "position": 38,
+        "correct": 8,
+        "control": 0
+      },
+      "胸を痛める": {
+        "count": 100,
+        "position": 10,
+        "correct": 9,
+        "control": 0
+      },
+      "心を鬼にする": {
+        "count": 100,
+        "position": 44,
+        "correct": 10,
+        "control": 20
+      },
+      "心を許す": {
+        "count": 100,
+        "position": 12,
+        "correct": 7,
+        "control": 0
+      },
+      "胸を借りる": {
+        "count": 100,
+        "position": 46,
+        "correct": 30,
+        "control": 0
+      },
+      "腹をくくる": {
+        "count": 100,
+        "position": 19,
+        "correct": 19,
+        "control": 0
+      },
+      "歯を食いしばる": {
+        "count": 100,
+        "position": 33,
+        "correct": 5,
+        "control": 0
+      },
+      "先を越される": {
+        "count": 100,
+        "position": 13,
+        "correct": 4,
+        "control": 0
+      },
+      "見切りをつける": {
+        "count": 100,
+        "position": 5,
+        "correct": 4,
+        "control": 0
+      },
+      "歯が立たない": {
+        "count": 100,
+        "position": 29,
+        "correct": 25,
+        "control": 0
+      },
+      "途方に暮れる": {
+        "count": 100,
+        "position": 16,
+        "correct": 13,
+        "control": 0
+      },
+      "鬼に金棒": {
+        "count": 100,
+        "position": 57,
+        "correct": 46,
+        "control": 20
+      },
+      "猫に小判": {
+        "count": 100,
+        "position": 72,
+        "correct": 67,
+        "control": 20
+      },
+      "馬の耳に念仏": {
+        "count": 100,
+        "position": 35,
+        "correct": 25,
+        "control": 20
+      },
+      "焼け石に水": {
+        "count": 100,
+        "position": 20,
+        "correct": 10,
+        "control": 20
+      },
+      "棚からぼた餅": {
+        "count": 100,
+        "position": 37,
+        "correct": 37,
+        "control": 0
+      },
+      "泣きっ面に蜂": {
+        "count": 100,
+        "position": 53,
+        "correct": 46,
+        "control": 20
+      },
+      "糠に釘": {
+        "count": 100,
+        "position": 50,
+        "correct": 32,
+        "control": 20
+      },
+      "暖簾に腕押し": {
+        "count": 100,
+        "position": 46,
+        "correct": 46,
+        "control": 0
+      },
+      "雲泥の差": {
+        "count": 100,
+        "position": 27,
+        "correct": 7,
+        "control": 20
+      },
+      "絵に描いた餅": {
+        "count": 100,
+        "position": 48,
+        "correct": 48,
+        "control": 0
+      },
+      "高嶺の花": {
+        "count": 100,
+        "position": 28,
+        "correct": 28,
+        "control": 0
+      },
+      "渡りに船": {
+        "count": 100,
+        "position": 52,
+        "correct": 38,
+        "control": 20
+      },
+      "青天の霹靂": {
+        "count": 100,
+        "position": 61,
+        "correct": 61,
+        "control": 0
+      },
+      "氷山の一角": {
+        "count": 100,
+        "position": 11,
+        "correct": 8,
+        "control": 20
+      },
+      "水の泡": {
+        "count": 100,
+        "position": 29,
+        "correct": 29,
+        "control": 0
+      },
+      "鶴の一声": {
+        "count": 100,
+        "position": 17,
+        "correct": 10,
+        "control": 0
+      },
+      "三日坊主": {
+        "count": 100,
+        "position": 5,
+        "correct": 5,
+        "control": 0
+      },
+      "取らぬ狸の皮算用": {
+        "count": 100,
+        "position": 63,
+        "correct": 63,
+        "control": 20
+      },
+      "二階から目薬": {
+        "count": 100,
+        "position": 31,
+        "correct": 31,
+        "control": 0
+      },
+      "背水の陣": {
+        "count": 100,
+        "position": 39,
+        "correct": 39,
+        "control": 0
+      },
+      "猿も木から落ちる": {
+        "count": 100,
+        "position": 15,
+        "correct": 15,
+        "control": 0
+      },
+      "弘法にも筆の誤り": {
+        "count": 100,
+        "position": 11,
+        "correct": 8,
+        "control": 0
+      },
+      "石の上にも三年": {
+        "count": 100,
+        "position": 39,
+        "correct": 39,
+        "control": 0
+      },
+      "急がば回れ": {
+        "count": 100,
+        "position": 36,
+        "correct": 36,
+        "control": 0
+      },
+      "ちりも積もれば山となる": {
+        "count": 100,
+        "position": 50,
+        "correct": 48,
+        "control": 0
+      },
+      "笑う門には福来る": {
+        "count": 100,
+        "position": 52,
+        "correct": 52,
+        "control": 0
+      },
+      "郷に入っては郷に従え": {
+        "count": 100,
+        "position": 32,
+        "correct": 26,
+        "control": 1
+      },
+      "案ずるより産むが易し": {
+        "count": 100,
+        "position": 28,
+        "correct": 28,
+        "control": 0
+      },
+      "善は急げ": {
+        "count": 100,
+        "position": 5,
+        "correct": 5,
+        "control": 0
+      },
+      "転ばぬ先の杖": {
+        "count": 100,
+        "position": 3,
+        "correct": 3,
+        "control": 20
+      },
+      "二兎を追う者は一兎をも得ず": {
+        "count": 100,
+        "position": 75,
+        "correct": 75,
+        "control": 0
+      },
+      "井の中の蛙大海を知らず": {
+        "count": 100,
+        "position": 58,
+        "correct": 54,
+        "control": 0
+      },
+      "百聞は一見にしかず": {
+        "count": 100,
+        "position": 80,
+        "correct": 80,
+        "control": 0
+      },
+      "三人寄れば文殊の知恵": {
+        "count": 100,
+        "position": 76,
+        "correct": 76,
+        "control": 0
+      },
+      "実るほど頭を垂れる稲穂かな": {
+        "count": 100,
+        "position": 5,
+        "correct": 4,
+        "control": 20
+      },
+      "能ある鷹は爪を隠す": {
+        "count": 100,
+        "position": 28,
+        "correct": 28,
+        "control": 4
+      },
+      "口は災いの元": {
+        "count": 100,
+        "position": 50,
+        "correct": 50,
+        "control": 0
+      },
+      "備えあれば憂いなし": {
+        "count": 100,
+        "position": 53,
+        "correct": 50,
+        "control": 0
+      },
+      "好きこそ物の上手なれ": {
+        "count": 100,
+        "position": 68,
+        "correct": 66,
+        "control": 0
+      },
+      "灯台下暗し": {
+        "count": 100,
+        "position": 0,
+        "correct": 0,
+        "control": 0
+      }
+    },
+    "laws": {
+      "count": 30000,
+      "flagged": 13638,
+      "diagnostics": 23485
+    },
+    "sample": {
+      "count": 300,
+      "flagged": 136,
+      "diagnostics": 232
+    },
+    "firstSample": {
+      "count": 300,
+      "flagged": 128,
+      "diagnostics": 231
+    },
+    "legalCategories": {
+      "11": {
+        "count": 3000,
+        "flagged": 1348,
+        "diagnostics": 2234
+      },
+      "12": {
+        "count": 3000,
+        "flagged": 1164,
+        "diagnostics": 1821
+      },
+      "13": {
+        "count": 3000,
+        "flagged": 1630,
+        "diagnostics": 2933
+      },
+      "14": {
+        "count": 3000,
+        "flagged": 1234,
+        "diagnostics": 2054
+      },
+      "16": {
+        "count": 3000,
+        "flagged": 1470,
+        "diagnostics": 2539
+      },
+      "19": {
+        "count": 3000,
+        "flagged": 1237,
+        "diagnostics": 2130
+      },
+      "24": {
+        "count": 3000,
+        "flagged": 1393,
+        "diagnostics": 2484
+      },
+      "27": {
+        "count": 3000,
+        "flagged": 1341,
+        "diagnostics": 2265
+      },
+      "34": {
+        "count": 3000,
+        "flagged": 1230,
+        "diagnostics": 2201
+      },
+      "36": {
+        "count": 3000,
+        "flagged": 1591,
+        "diagnostics": 2824
+      }
+    }
+  },
+  "initial": {
+    "inputs": {
+      "pairs": "7419fcfbbfbd076de2d2f7971a837d64cfc160cf9f07004d2b9a06e207ee5fda",
+      "laws": "0d945cedbf5793927553aa71a6d4639dcaf58602cb463cabda4121dbd32f5628"
+    },
+    "diagnostics": {
+      "pairs": "45854ca751f5ffe3727e115aa116dce48303e65612d0c167190e4bdd837f6901",
+      "laws": "8a372690bc1259644cd3595336b0ebc2dcfb750ac0512f4825d7288fd57693e3"
+    },
+    "pairs": {
+      "count": 30000,
+      "position": 16013,
+      "correct": 14895,
+      "control": 3171
+    },
+    "categories": {
+      "慣用句": {
+        "count": 10000,
+        "position": 5511,
+        "correct": 5227,
+        "control": 343
+      },
+      "名詞の誤変換": {
+        "count": 5000,
+        "position": 326,
+        "correct": 262,
+        "control": 156
+      },
+      "同訓異字": {
+        "count": 2500,
+        "position": 584,
+        "correct": 484,
+        "control": 10
+      },
+      "誤字脱字": {
+        "count": 2500,
+        "position": 1390,
+        "correct": 1390,
+        "control": 60
+      },
+      "技術表記": {
+        "count": 5000,
+        "position": 4393,
+        "correct": 4141,
+        "control": 200
+      },
+      "公文書への誤り挿入": {
+        "count": 5000,
+        "position": 3809,
+        "correct": 3391,
+        "control": 2402
+      }
+    },
+    "idiomKinds": {
+      "誤変換": {
+        "count": 2000,
+        "position": 551,
+        "correct": 491,
+        "control": 69
+      },
+      "言い間違い": {
+        "count": 2000,
+        "position": 584,
+        "correct": 539,
+        "control": 68
+      },
+      "脱字": {
+        "count": 2000,
+        "position": 972,
+        "correct": 860,
+        "control": 68
+      },
+      "入れ替え": {
+        "count": 2000,
+        "position": 1626,
+        "correct": 1566,
+        "control": 69
+      },
+      "重複": {
+        "count": 2000,
+        "position": 1778,
+        "correct": 1771,
+        "control": 69
+      }
+    },
+    "idiomFamilies": {
+      "肝を冷やす": {
+        "count": 100,
+        "position": 48,
+        "correct": 48,
+        "control": 0
+      },
+      "目を見張る": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "胸を躍らせる": {
+        "count": 100,
+        "position": 60,
+        "correct": 40,
+        "control": 0
+      },
+      "胸をなで下ろす": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "目を丸くする": {
+        "count": 100,
+        "position": 22,
+        "correct": 19,
+        "control": 0
+      },
+      "耳を疑う": {
+        "count": 100,
+        "position": 60,
+        "correct": 56,
+        "control": 0
+      },
+      "頭を悩ませる": {
+        "count": 100,
+        "position": 30,
+        "correct": 26,
+        "control": 0
+      },
+      "首をかしげる": {
+        "count": 100,
+        "position": 61,
+        "correct": 60,
+        "control": 0
+      },
+      "肩を並べる": {
+        "count": 100,
+        "position": 46,
+        "correct": 40,
+        "control": 0
+      },
+      "眉をひそめる": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "腹を立てる": {
+        "count": 100,
+        "position": 40,
+        "correct": 39,
+        "control": 0
+      },
+      "息を吹き返す": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "膝を打つ": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "涙を呑む": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "腕を鳴らす": {
+        "count": 100,
+        "position": 11,
+        "correct": 10,
+        "control": 0
+      },
+      "手をこまねく": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "先手を打つ": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "口を滑らせる": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "腰を抜かす": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "後ろ髪を引かれる": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 20
+      },
+      "火花を散らす": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "油を売る": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "羽を伸ばす": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "道草を食う": {
+        "count": 100,
+        "position": 44,
+        "correct": 40,
+        "control": 0
+      },
+      "心血を注ぐ": {
+        "count": 100,
+        "position": 34,
+        "correct": 18,
+        "control": 0
+      },
+      "身に染みる": {
+        "count": 100,
+        "position": 76,
+        "correct": 40,
+        "control": 0
+      },
+      "火に油を注ぐ": {
+        "count": 100,
+        "position": 64,
+        "correct": 64,
+        "control": 20
+      },
+      "輪を掛ける": {
+        "count": 100,
+        "position": 19,
+        "correct": 14,
+        "control": 0
+      },
+      "太鼓判を押す": {
+        "count": 100,
+        "position": 80,
+        "correct": 80,
+        "control": 0
+      },
+      "看板を下ろす": {
+        "count": 100,
+        "position": 32,
+        "correct": 12,
+        "control": 0
+      },
+      "一石を投じる": {
+        "count": 100,
+        "position": 80,
+        "correct": 80,
+        "control": 0
+      },
+      "白羽の矢が立つ": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "一目置く": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "白紙に戻す": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "一線を画す": {
+        "count": 100,
+        "position": 44,
+        "correct": 44,
+        "control": 0
+      },
+      "花を持たせる": {
+        "count": 100,
+        "position": 40,
+        "correct": 35,
+        "control": 0
+      },
+      "歯止めをかける": {
+        "count": 100,
+        "position": 5,
+        "correct": 5,
+        "control": 0
+      },
+      "音を上げる": {
+        "count": 100,
+        "position": 42,
+        "correct": 40,
+        "control": 0
+      },
+      "波に乗る": {
+        "count": 100,
+        "position": 63,
+        "correct": 60,
+        "control": 18
+      },
+      "鳴りを潜める": {
+        "count": 100,
+        "position": 10,
+        "correct": 9,
+        "control": 0
+      },
+      "袂を分かつ": {
+        "count": 100,
+        "position": 11,
+        "correct": 10,
+        "control": 0
+      },
+      "重い腰を上げる": {
+        "count": 100,
+        "position": 24,
+        "correct": 24,
+        "control": 0
+      },
+      "拍車をかける": {
+        "count": 100,
+        "position": 64,
+        "correct": 64,
+        "control": 0
+      },
+      "苦杯を喫する": {
+        "count": 100,
+        "position": 18,
+        "correct": 18,
+        "control": 0
+      },
+      "金字塔を打ち立てる": {
+        "count": 100,
+        "position": 13,
+        "correct": 10,
+        "control": 0
+      },
+      "しのぎを削る": {
+        "count": 100,
+        "position": 8,
+        "correct": 8,
+        "control": 0
+      },
+      "借りを返す": {
+        "count": 100,
+        "position": 16,
+        "correct": 8,
+        "control": 20
+      },
+      "勝負を挑む": {
+        "count": 100,
+        "position": 15,
+        "correct": 15,
+        "control": 0
+      },
+      "一肌脱ぐ": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "顔に泥を塗る": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "胸を痛める": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "心を鬼にする": {
+        "count": 100,
+        "position": 48,
+        "correct": 16,
+        "control": 20
+      },
+      "心を許す": {
+        "count": 100,
+        "position": 41,
+        "correct": 40,
+        "control": 0
+      },
+      "胸を借りる": {
+        "count": 100,
+        "position": 72,
+        "correct": 60,
+        "control": 0
+      },
+      "腹をくくる": {
+        "count": 100,
+        "position": 74,
+        "correct": 74,
+        "control": 0
+      },
+      "歯を食いしばる": {
+        "count": 100,
+        "position": 55,
+        "correct": 35,
+        "control": 0
+      },
+      "先を越される": {
+        "count": 100,
+        "position": 26,
+        "correct": 22,
+        "control": 0
+      },
+      "見切りをつける": {
+        "count": 100,
+        "position": 5,
+        "correct": 4,
+        "control": 0
+      },
+      "歯が立たない": {
+        "count": 100,
+        "position": 45,
+        "correct": 41,
+        "control": 0
+      },
+      "途方に暮れる": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "鬼に金棒": {
+        "count": 100,
+        "position": 90,
+        "correct": 86,
+        "control": 20
+      },
+      "猫に小判": {
+        "count": 100,
+        "position": 94,
+        "correct": 92,
+        "control": 20
+      },
+      "馬の耳に念仏": {
+        "count": 100,
+        "position": 73,
+        "correct": 69,
+        "control": 20
+      },
+      "焼け石に水": {
+        "count": 100,
+        "position": 70,
+        "correct": 66,
+        "control": 20
+      },
+      "棚からぼた餅": {
+        "count": 100,
+        "position": 86,
+        "correct": 86,
+        "control": 0
+      },
+      "泣きっ面に蜂": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 20
+      },
+      "糠に釘": {
+        "count": 100,
+        "position": 50,
+        "correct": 32,
+        "control": 20
+      },
+      "暖簾に腕押し": {
+        "count": 100,
+        "position": 78,
+        "correct": 78,
+        "control": 0
+      },
+      "雲泥の差": {
+        "count": 100,
+        "position": 68,
+        "correct": 60,
+        "control": 20
+      },
+      "絵に描いた餅": {
+        "count": 100,
+        "position": 72,
+        "correct": 72,
+        "control": 0
+      },
+      "高嶺の花": {
+        "count": 100,
+        "position": 76,
+        "correct": 76,
+        "control": 0
+      },
+      "渡りに船": {
+        "count": 100,
+        "position": 78,
+        "correct": 66,
+        "control": 20
+      },
+      "青天の霹靂": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "氷山の一角": {
+        "count": 100,
+        "position": 11,
+        "correct": 8,
+        "control": 20
+      },
+      "水の泡": {
+        "count": 100,
+        "position": 29,
+        "correct": 29,
+        "control": 0
+      },
+      "鶴の一声": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "三日坊主": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "取らぬ狸の皮算用": {
+        "count": 100,
+        "position": 92,
+        "correct": 92,
+        "control": 20
+      },
+      "二階から目薬": {
+        "count": 100,
+        "position": 75,
+        "correct": 75,
+        "control": 0
+      },
+      "背水の陣": {
+        "count": 100,
+        "position": 82,
+        "correct": 82,
+        "control": 0
+      },
+      "猿も木から落ちる": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "弘法にも筆の誤り": {
+        "count": 100,
+        "position": 60,
+        "correct": 57,
+        "control": 0
+      },
+      "石の上にも三年": {
+        "count": 100,
+        "position": 84,
+        "correct": 84,
+        "control": 0
+      },
+      "急がば回れ": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "ちりも積もれば山となる": {
+        "count": 100,
+        "position": 77,
+        "correct": 77,
+        "control": 0
+      },
+      "笑う門には福来る": {
+        "count": 100,
+        "position": 96,
+        "correct": 96,
+        "control": 0
+      },
+      "郷に入っては郷に従え": {
+        "count": 100,
+        "position": 36,
+        "correct": 30,
+        "control": 1
+      },
+      "案ずるより産むが易し": {
+        "count": 100,
+        "position": 78,
+        "correct": 78,
+        "control": 0
+      },
+      "善は急げ": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "転ばぬ先の杖": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 20
+      },
+      "二兎を追う者は一兎をも得ず": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "井の中の蛙大海を知らず": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "百聞は一見にしかず": {
+        "count": 100,
+        "position": 100,
+        "correct": 98,
+        "control": 0
+      },
+      "三人寄れば文殊の知恵": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "実るほど頭を垂れる稲穂かな": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 20
+      },
+      "能ある鷹は爪を隠す": {
+        "count": 100,
+        "position": 76,
+        "correct": 76,
+        "control": 4
+      },
+      "口は災いの元": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "備えあれば憂いなし": {
+        "count": 100,
+        "position": 78,
+        "correct": 78,
+        "control": 0
+      },
+      "好きこそ物の上手なれ": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "灯台下暗し": {
+        "count": 100,
+        "position": 56,
+        "correct": 56,
+        "control": 0
+      }
+    },
+    "laws": {
+      "count": 30000,
+      "flagged": 13397,
+      "diagnostics": 22758
+    },
+    "sample": {
+      "count": 300,
+      "flagged": 133,
+      "diagnostics": 226
+    },
+    "firstSample": {
+      "count": 300,
+      "flagged": 125,
+      "diagnostics": 223
+    },
+    "legalCategories": {
+      "11": {
+        "count": 3000,
+        "flagged": 1325,
+        "diagnostics": 2178
+      },
+      "12": {
+        "count": 3000,
+        "flagged": 1125,
+        "diagnostics": 1731
+      },
+      "13": {
+        "count": 3000,
+        "flagged": 1616,
+        "diagnostics": 2900
+      },
+      "14": {
+        "count": 3000,
+        "flagged": 1208,
+        "diagnostics": 1972
+      },
+      "16": {
+        "count": 3000,
+        "flagged": 1437,
+        "diagnostics": 2459
+      },
+      "19": {
+        "count": 3000,
+        "flagged": 1213,
+        "diagnostics": 2025
+      },
+      "24": {
+        "count": 3000,
+        "flagged": 1371,
+        "diagnostics": 2414
+      },
+      "27": {
+        "count": 3000,
+        "flagged": 1312,
+        "diagnostics": 2161
+      },
+      "34": {
+        "count": 3000,
+        "flagged": 1210,
+        "diagnostics": 2126
+      },
+      "36": {
+        "count": 3000,
+        "flagged": 1580,
+        "diagnostics": 2792
+      }
+    }
+  },
+  "current": {
+    "inputs": {
+      "pairs": "7419fcfbbfbd076de2d2f7971a837d64cfc160cf9f07004d2b9a06e207ee5fda",
+      "laws": "0d945cedbf5793927553aa71a6d4639dcaf58602cb463cabda4121dbd32f5628"
+    },
+    "diagnostics": {
+      "pairs": "871d530d6f64f473d29f0548f8cb2653724b98417465fe15448b93e40c91b7a0",
+      "laws": "dd202131771f052a96204cbf5c0f1c7d973b7d6c10493728bff65a4346ad46ca"
+    },
+    "pairs": {
+      "count": 30000,
+      "position": 16009,
+      "correct": 14895,
+      "control": 3138
+    },
+    "categories": {
+      "慣用句": {
+        "count": 10000,
+        "position": 5511,
+        "correct": 5227,
+        "control": 343
+      },
+      "名詞の誤変換": {
+        "count": 5000,
+        "position": 326,
+        "correct": 262,
+        "control": 156
+      },
+      "同訓異字": {
+        "count": 2500,
+        "position": 584,
+        "correct": 484,
+        "control": 10
+      },
+      "誤字脱字": {
+        "count": 2500,
+        "position": 1390,
+        "correct": 1390,
+        "control": 60
+      },
+      "技術表記": {
+        "count": 5000,
+        "position": 4393,
+        "correct": 4141,
+        "control": 200
+      },
+      "公文書への誤り挿入": {
+        "count": 5000,
+        "position": 3805,
+        "correct": 3391,
+        "control": 2369
+      }
+    },
+    "idiomKinds": {
+      "誤変換": {
+        "count": 2000,
+        "position": 551,
+        "correct": 491,
+        "control": 69
+      },
+      "言い間違い": {
+        "count": 2000,
+        "position": 584,
+        "correct": 539,
+        "control": 68
+      },
+      "脱字": {
+        "count": 2000,
+        "position": 972,
+        "correct": 860,
+        "control": 68
+      },
+      "入れ替え": {
+        "count": 2000,
+        "position": 1626,
+        "correct": 1566,
+        "control": 69
+      },
+      "重複": {
+        "count": 2000,
+        "position": 1778,
+        "correct": 1771,
+        "control": 69
+      }
+    },
+    "idiomFamilies": {
+      "肝を冷やす": {
+        "count": 100,
+        "position": 48,
+        "correct": 48,
+        "control": 0
+      },
+      "目を見張る": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "胸を躍らせる": {
+        "count": 100,
+        "position": 60,
+        "correct": 40,
+        "control": 0
+      },
+      "胸をなで下ろす": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "目を丸くする": {
+        "count": 100,
+        "position": 22,
+        "correct": 19,
+        "control": 0
+      },
+      "耳を疑う": {
+        "count": 100,
+        "position": 60,
+        "correct": 56,
+        "control": 0
+      },
+      "頭を悩ませる": {
+        "count": 100,
+        "position": 30,
+        "correct": 26,
+        "control": 0
+      },
+      "首をかしげる": {
+        "count": 100,
+        "position": 61,
+        "correct": 60,
+        "control": 0
+      },
+      "肩を並べる": {
+        "count": 100,
+        "position": 46,
+        "correct": 40,
+        "control": 0
+      },
+      "眉をひそめる": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "腹を立てる": {
+        "count": 100,
+        "position": 40,
+        "correct": 39,
+        "control": 0
+      },
+      "息を吹き返す": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "膝を打つ": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "涙を呑む": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "腕を鳴らす": {
+        "count": 100,
+        "position": 11,
+        "correct": 10,
+        "control": 0
+      },
+      "手をこまねく": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "先手を打つ": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "口を滑らせる": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "腰を抜かす": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "後ろ髪を引かれる": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 20
+      },
+      "火花を散らす": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "油を売る": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "羽を伸ばす": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "道草を食う": {
+        "count": 100,
+        "position": 44,
+        "correct": 40,
+        "control": 0
+      },
+      "心血を注ぐ": {
+        "count": 100,
+        "position": 34,
+        "correct": 18,
+        "control": 0
+      },
+      "身に染みる": {
+        "count": 100,
+        "position": 76,
+        "correct": 40,
+        "control": 0
+      },
+      "火に油を注ぐ": {
+        "count": 100,
+        "position": 64,
+        "correct": 64,
+        "control": 20
+      },
+      "輪を掛ける": {
+        "count": 100,
+        "position": 19,
+        "correct": 14,
+        "control": 0
+      },
+      "太鼓判を押す": {
+        "count": 100,
+        "position": 80,
+        "correct": 80,
+        "control": 0
+      },
+      "看板を下ろす": {
+        "count": 100,
+        "position": 32,
+        "correct": 12,
+        "control": 0
+      },
+      "一石を投じる": {
+        "count": 100,
+        "position": 80,
+        "correct": 80,
+        "control": 0
+      },
+      "白羽の矢が立つ": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "一目置く": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "白紙に戻す": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "一線を画す": {
+        "count": 100,
+        "position": 44,
+        "correct": 44,
+        "control": 0
+      },
+      "花を持たせる": {
+        "count": 100,
+        "position": 40,
+        "correct": 35,
+        "control": 0
+      },
+      "歯止めをかける": {
+        "count": 100,
+        "position": 5,
+        "correct": 5,
+        "control": 0
+      },
+      "音を上げる": {
+        "count": 100,
+        "position": 42,
+        "correct": 40,
+        "control": 0
+      },
+      "波に乗る": {
+        "count": 100,
+        "position": 63,
+        "correct": 60,
+        "control": 18
+      },
+      "鳴りを潜める": {
+        "count": 100,
+        "position": 10,
+        "correct": 9,
+        "control": 0
+      },
+      "袂を分かつ": {
+        "count": 100,
+        "position": 11,
+        "correct": 10,
+        "control": 0
+      },
+      "重い腰を上げる": {
+        "count": 100,
+        "position": 24,
+        "correct": 24,
+        "control": 0
+      },
+      "拍車をかける": {
+        "count": 100,
+        "position": 64,
+        "correct": 64,
+        "control": 0
+      },
+      "苦杯を喫する": {
+        "count": 100,
+        "position": 18,
+        "correct": 18,
+        "control": 0
+      },
+      "金字塔を打ち立てる": {
+        "count": 100,
+        "position": 13,
+        "correct": 10,
+        "control": 0
+      },
+      "しのぎを削る": {
+        "count": 100,
+        "position": 8,
+        "correct": 8,
+        "control": 0
+      },
+      "借りを返す": {
+        "count": 100,
+        "position": 16,
+        "correct": 8,
+        "control": 20
+      },
+      "勝負を挑む": {
+        "count": 100,
+        "position": 15,
+        "correct": 15,
+        "control": 0
+      },
+      "一肌脱ぐ": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "顔に泥を塗る": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "胸を痛める": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "心を鬼にする": {
+        "count": 100,
+        "position": 48,
+        "correct": 16,
+        "control": 20
+      },
+      "心を許す": {
+        "count": 100,
+        "position": 41,
+        "correct": 40,
+        "control": 0
+      },
+      "胸を借りる": {
+        "count": 100,
+        "position": 72,
+        "correct": 60,
+        "control": 0
+      },
+      "腹をくくる": {
+        "count": 100,
+        "position": 74,
+        "correct": 74,
+        "control": 0
+      },
+      "歯を食いしばる": {
+        "count": 100,
+        "position": 55,
+        "correct": 35,
+        "control": 0
+      },
+      "先を越される": {
+        "count": 100,
+        "position": 26,
+        "correct": 22,
+        "control": 0
+      },
+      "見切りをつける": {
+        "count": 100,
+        "position": 5,
+        "correct": 4,
+        "control": 0
+      },
+      "歯が立たない": {
+        "count": 100,
+        "position": 45,
+        "correct": 41,
+        "control": 0
+      },
+      "途方に暮れる": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "鬼に金棒": {
+        "count": 100,
+        "position": 90,
+        "correct": 86,
+        "control": 20
+      },
+      "猫に小判": {
+        "count": 100,
+        "position": 94,
+        "correct": 92,
+        "control": 20
+      },
+      "馬の耳に念仏": {
+        "count": 100,
+        "position": 73,
+        "correct": 69,
+        "control": 20
+      },
+      "焼け石に水": {
+        "count": 100,
+        "position": 70,
+        "correct": 66,
+        "control": 20
+      },
+      "棚からぼた餅": {
+        "count": 100,
+        "position": 86,
+        "correct": 86,
+        "control": 0
+      },
+      "泣きっ面に蜂": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 20
+      },
+      "糠に釘": {
+        "count": 100,
+        "position": 50,
+        "correct": 32,
+        "control": 20
+      },
+      "暖簾に腕押し": {
+        "count": 100,
+        "position": 78,
+        "correct": 78,
+        "control": 0
+      },
+      "雲泥の差": {
+        "count": 100,
+        "position": 68,
+        "correct": 60,
+        "control": 20
+      },
+      "絵に描いた餅": {
+        "count": 100,
+        "position": 72,
+        "correct": 72,
+        "control": 0
+      },
+      "高嶺の花": {
+        "count": 100,
+        "position": 76,
+        "correct": 76,
+        "control": 0
+      },
+      "渡りに船": {
+        "count": 100,
+        "position": 78,
+        "correct": 66,
+        "control": 20
+      },
+      "青天の霹靂": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "氷山の一角": {
+        "count": 100,
+        "position": 11,
+        "correct": 8,
+        "control": 20
+      },
+      "水の泡": {
+        "count": 100,
+        "position": 29,
+        "correct": 29,
+        "control": 0
+      },
+      "鶴の一声": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "三日坊主": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "取らぬ狸の皮算用": {
+        "count": 100,
+        "position": 92,
+        "correct": 92,
+        "control": 20
+      },
+      "二階から目薬": {
+        "count": 100,
+        "position": 75,
+        "correct": 75,
+        "control": 0
+      },
+      "背水の陣": {
+        "count": 100,
+        "position": 82,
+        "correct": 82,
+        "control": 0
+      },
+      "猿も木から落ちる": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "弘法にも筆の誤り": {
+        "count": 100,
+        "position": 60,
+        "correct": 57,
+        "control": 0
+      },
+      "石の上にも三年": {
+        "count": 100,
+        "position": 84,
+        "correct": 84,
+        "control": 0
+      },
+      "急がば回れ": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 0
+      },
+      "ちりも積もれば山となる": {
+        "count": 100,
+        "position": 77,
+        "correct": 77,
+        "control": 0
+      },
+      "笑う門には福来る": {
+        "count": 100,
+        "position": 96,
+        "correct": 96,
+        "control": 0
+      },
+      "郷に入っては郷に従え": {
+        "count": 100,
+        "position": 36,
+        "correct": 30,
+        "control": 1
+      },
+      "案ずるより産むが易し": {
+        "count": 100,
+        "position": 78,
+        "correct": 78,
+        "control": 0
+      },
+      "善は急げ": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 0
+      },
+      "転ばぬ先の杖": {
+        "count": 100,
+        "position": 40,
+        "correct": 40,
+        "control": 20
+      },
+      "二兎を追う者は一兎をも得ず": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "井の中の蛙大海を知らず": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "百聞は一見にしかず": {
+        "count": 100,
+        "position": 100,
+        "correct": 98,
+        "control": 0
+      },
+      "三人寄れば文殊の知恵": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "実るほど頭を垂れる稲穂かな": {
+        "count": 100,
+        "position": 60,
+        "correct": 60,
+        "control": 20
+      },
+      "能ある鷹は爪を隠す": {
+        "count": 100,
+        "position": 76,
+        "correct": 76,
+        "control": 4
+      },
+      "口は災いの元": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "備えあれば憂いなし": {
+        "count": 100,
+        "position": 78,
+        "correct": 78,
+        "control": 0
+      },
+      "好きこそ物の上手なれ": {
+        "count": 100,
+        "position": 100,
+        "correct": 100,
+        "control": 0
+      },
+      "灯台下暗し": {
+        "count": 100,
+        "position": 56,
+        "correct": 56,
+        "control": 0
+      }
+    },
+    "laws": {
+      "count": 30000,
+      "flagged": 13123,
+      "diagnostics": 22088
+    },
+    "sample": {
+      "count": 300,
+      "flagged": 130,
+      "diagnostics": 220
+    },
+    "firstSample": {
+      "count": 300,
+      "flagged": 109,
+      "diagnostics": 184
+    },
+    "legalCategories": {
+      "11": {
+        "count": 3000,
+        "flagged": 1165,
+        "diagnostics": 1883
+      },
+      "12": {
+        "count": 3000,
+        "flagged": 1114,
+        "diagnostics": 1692
+      },
+      "13": {
+        "count": 3000,
+        "flagged": 1613,
+        "diagnostics": 2891
+      },
+      "14": {
+        "count": 3000,
+        "flagged": 1172,
+        "diagnostics": 1864
+      },
+      "16": {
+        "count": 3000,
+        "flagged": 1427,
+        "diagnostics": 2436
+      },
+      "19": {
+        "count": 3000,
+        "flagged": 1202,
+        "diagnostics": 1994
+      },
+      "24": {
+        "count": 3000,
+        "flagged": 1361,
+        "diagnostics": 2357
+      },
+      "27": {
+        "count": 3000,
+        "flagged": 1299,
+        "diagnostics": 2113
+      },
+      "34": {
+        "count": 3000,
+        "flagged": 1203,
+        "diagnostics": 2107
+      },
+      "36": {
+        "count": 3000,
+        "flagged": 1567,
+        "diagnostics": 2751
+      }
+    }
+  },
+  "context": {
+    "inputs": "5ebb0cac8f005596d8068df17b27da3d96891dbd76114e13062829c18c25bc44",
+    "diagnostics": "085a94429c8e663389ac18d7655856232c1d6128679af2ba32b7e8ef76ee5318",
+    "detail": {
+      "同じ述語で二例/脱字": {
+        "count": 200,
+        "position": 165,
+        "correct": 165,
+        "control": 0,
+        "byContext": 0
+      },
+      "一例/脱字": {
+        "count": 200,
+        "position": 0,
+        "correct": 0,
+        "control": 0,
+        "byContext": 0
+      },
+      "述語が異なる二例/脱字": {
+        "count": 200,
+        "position": 165,
+        "correct": 165,
+        "control": 0,
+        "byContext": 0
+      },
+      "同じ述語で二例/重複": {
+        "count": 200,
+        "position": 200,
+        "correct": 200,
+        "control": 0,
+        "byContext": 35
+      },
+      "一例/重複": {
+        "count": 200,
+        "position": 0,
+        "correct": 0,
+        "control": 0,
+        "byContext": 0
+      },
+      "述語が異なる二例/重複": {
+        "count": 200,
+        "position": 165,
+        "correct": 165,
+        "control": 0,
+        "byContext": 0
+      },
+      "同じ述語で二例/入れ替え": {
+        "count": 200,
+        "position": 200,
+        "correct": 200,
+        "control": 0,
+        "byContext": 68
+      },
+      "一例/入れ替え": {
+        "count": 200,
+        "position": 0,
+        "correct": 0,
+        "control": 0,
+        "byContext": 0
+      },
+      "述語が異なる二例/入れ替え": {
+        "count": 200,
+        "position": 132,
+        "correct": 132,
+        "control": 0,
+        "byContext": 0
+      }
+    }
+  }
+}

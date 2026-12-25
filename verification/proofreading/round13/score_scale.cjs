@@ -1,29 +1,8 @@
 // node score_scale.cjs 作業フォルダー 人工例の計測JSONL 法令の計測JSONL [--verify]
 const assert = require('node:assert/strict');
-const { createHash } = require('node:crypto');
-const fs = require('node:fs');
 const path = require('node:path');
 const { summarize } = require('../score.cjs');
-
-const digest = value => createHash('sha256').update(value).digest('hex');
-const load = file => fs.readFileSync(file, 'utf8').trimEnd().split('\n').map(line => JSON.parse(line));
-
-function lookup(file, count) {
-  const results = load(file);
-  const byId = new Map(results.map(r => [r.key, r]));
-  assert.equal(results.length, count);
-  assert.equal(byId.size, count);
-  const hash = createHash('sha256');
-  function hits(key, text, preset) {
-    const result = byId.get(key);
-    assert(result, key);
-    assert.equal(result.text, text, key);
-    assert.equal(result.preset, preset, key);
-    hash.update(JSON.stringify([key, result.hits]) + '\n');
-    return result.hits;
-  }
-  return { hits, hash };
-}
+const { digest, load, lookup } = require('../scale_records.cjs');
 
 function totals(pairs, laws) {
   const [position, correct, control] = summarize(pairs, 'otak');
