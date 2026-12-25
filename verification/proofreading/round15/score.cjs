@@ -37,7 +37,7 @@ function increment(stats, outcome) {
   for (const [key, n] of Object.entries(outcome)) stats[key] = (stats[key] ?? 0) + Number(n);
 }
 
-async function scan(root, file, paired, review, version) {
+async function scan(root, file, paired, review, version, observe) {
   const raw = records(file);
   const checks = createHash('sha256'), inputs = createHash('sha256');
   const totals = {}, categories = {}, idioms = {}, nouns = {}, kinds = {}, sample = {}, codes = {};
@@ -78,6 +78,7 @@ async function scan(root, file, paired, review, version) {
           increment(sample, outcome);
         }
       }
+      observe?.(row, outcome);
       increment(totals, outcome);
       increment(categories[row.category] ??= {}, outcome);
     }

@@ -1,0 +1,4161 @@
+{
+  "baseline": {
+    "pairs": {
+      "inputs": "2da79ba2c9698d302aa9b3c85e62efda753de6cdb01bed8df5f42b1095ad150c",
+      "diagnostics": "1a9e84d88c02bbf53aede3186561d8ced89dc8665ed201bdfee4e1e19d0774aa",
+      "totals": {
+        "count": 300000,
+        "position": 148433,
+        "correct": 130969,
+        "control": 59495
+      },
+      "categories": {
+        "慣用句": {
+          "count": 100000,
+          "position": 35490,
+          "correct": 32846,
+          "control": 13302
+        },
+        "名詞の誤変換": {
+          "count": 50000,
+          "position": 10120,
+          "correct": 7900,
+          "control": 3404
+        },
+        "同訓異字": {
+          "count": 25000,
+          "position": 5200,
+          "correct": 4700,
+          "control": 590
+        },
+        "誤字脱字": {
+          "count": 25000,
+          "position": 16040,
+          "correct": 15900,
+          "control": 668
+        },
+        "技術表記": {
+          "count": 50000,
+          "position": 43605,
+          "correct": 39482,
+          "control": 13000
+        },
+        "公文書への誤り挿入": {
+          "count": 50000,
+          "position": 37978,
+          "correct": 30141,
+          "control": 28531
+        }
+      },
+      "idioms": {
+        "胸を打たれる": {
+          "count": 1000,
+          "position": 632,
+          "correct": 580,
+          "control": 136
+        },
+        "目を奪われる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 130
+        },
+        "耳を澄ます": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 112
+        },
+        "息をひそめる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "目頭を熱くする": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 124
+        },
+        "舌鼓を打つ": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 133
+        },
+        "食指が動く": {
+          "count": 1000,
+          "position": 231,
+          "correct": 200,
+          "control": 136
+        },
+        "目がない": {
+          "count": 1000,
+          "position": 140,
+          "correct": 67,
+          "control": 316
+        },
+        "頬が落ちる": {
+          "count": 1000,
+          "position": 169,
+          "correct": 120,
+          "control": 154
+        },
+        "腹ごしらえをする": {
+          "count": 1000,
+          "position": 33,
+          "correct": 33,
+          "control": 112
+        },
+        "気をもむ": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "気が気でない": {
+          "count": 1000,
+          "position": 366,
+          "correct": 310,
+          "control": 100
+        },
+        "気を落とす": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "胸騒ぎがする": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 100
+        },
+        "居ても立ってもいられない": {
+          "count": 1000,
+          "position": 113,
+          "correct": 60,
+          "control": 100
+        },
+        "顔から火が出る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "穴があったら入りたい": {
+          "count": 1000,
+          "position": 319,
+          "correct": 318,
+          "control": 100
+        },
+        "身の置き所がない": {
+          "count": 1000,
+          "position": 73,
+          "correct": 33,
+          "control": 100
+        },
+        "面目を失う": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "肩身の狭い思いをする": {
+          "count": 1000,
+          "position": 95,
+          "correct": 70,
+          "control": 101
+        },
+        "慎重を期す": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 100
+        },
+        "石橋をたたいて渡る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "念には念を入れる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 100
+        },
+        "布石を打つ": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 100
+        },
+        "万全を期す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "胸を膨らませる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 100
+        },
+        "心を弾ませる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 600,
+          "control": 100
+        },
+        "指折り数える": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 133
+        },
+        "心待ちにする": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 169
+        },
+        "胸が高鳴る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "頭をひねる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 127
+        },
+        "知恵を絞る": {
+          "count": 1000,
+          "position": 416,
+          "correct": 400,
+          "control": 136
+        },
+        "思いを巡らす": {
+          "count": 1000,
+          "position": 790,
+          "correct": 590,
+          "control": 145
+        },
+        "試行錯誤を重ねる": {
+          "count": 1000,
+          "position": 485,
+          "correct": 476,
+          "control": 136
+        },
+        "寝食を忘れる": {
+          "count": 1000,
+          "position": 172,
+          "correct": 160,
+          "control": 127
+        },
+        "腹を据える": {
+          "count": 1000,
+          "position": 660,
+          "correct": 400,
+          "control": 253
+        },
+        "不退転の決意を固める": {
+          "count": 1000,
+          "position": 454,
+          "correct": 454,
+          "control": 100
+        },
+        "一念発起する": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 145
+        },
+        "退路を断つ": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 100
+        },
+        "覚悟を決める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "背筋が凍る": {
+          "count": 1000,
+          "position": 200,
+          "correct": 200,
+          "control": 145
+        },
+        "身の毛がよだつ": {
+          "count": 1000,
+          "position": 106,
+          "correct": 106,
+          "control": 145
+        },
+        "血の気が引く": {
+          "count": 1000,
+          "position": 402,
+          "correct": 400,
+          "control": 146
+        },
+        "鳥肌が立つ": {
+          "count": 1000,
+          "position": 200,
+          "correct": 200,
+          "control": 145
+        },
+        "肝を潰す": {
+          "count": 1000,
+          "position": 456,
+          "correct": 400,
+          "control": 145
+        },
+        "九死に一生を得る": {
+          "count": 1000,
+          "position": 404,
+          "correct": 400,
+          "control": 100
+        },
+        "命拾いをする": {
+          "count": 1000,
+          "position": 103,
+          "correct": 50,
+          "control": 100
+        },
+        "難を逃れる": {
+          "count": 1000,
+          "position": 172,
+          "correct": 120,
+          "control": 460
+        },
+        "危機を脱する": {
+          "count": 1000,
+          "position": 140,
+          "correct": 140,
+          "control": 100
+        },
+        "一命を取り留める": {
+          "count": 1000,
+          "position": 99,
+          "correct": 99,
+          "control": 100
+        },
+        "一歩も譲らない": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 100
+        },
+        "折り合いがつかない": {
+          "count": 1000,
+          "position": 28,
+          "correct": 28,
+          "control": 100
+        },
+        "平行線をたどる": {
+          "count": 1000,
+          "position": 68,
+          "correct": 66,
+          "control": 100
+        },
+        "溝が深まる": {
+          "count": 1000,
+          "position": 113,
+          "correct": 100,
+          "control": 280
+        },
+        "しこりを残す": {
+          "count": 1000,
+          "position": 80,
+          "correct": 80,
+          "control": 100
+        },
+        "力を合わせる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 109
+        },
+        "手を組む": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 109
+        },
+        "足並みをそろえる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "一致団結する": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "一丸となる": {
+          "count": 1000,
+          "position": 65,
+          "correct": 50,
+          "control": 100
+        },
+        "反感を買う": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "ひんしゅくを買う": {
+          "count": 1000,
+          "position": 404,
+          "correct": 400,
+          "control": 280
+        },
+        "墓穴を掘る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 280
+        },
+        "横車を押す": {
+          "count": 1000,
+          "position": 200,
+          "correct": 200,
+          "control": 100
+        },
+        "出鼻をくじく": {
+          "count": 1000,
+          "position": 800,
+          "correct": 750,
+          "control": 100
+        },
+        "後ろ指をさされる": {
+          "count": 1000,
+          "position": 59,
+          "correct": 33,
+          "control": 100
+        },
+        "白い目で見られる": {
+          "count": 1000,
+          "position": 126,
+          "correct": 45,
+          "control": 100
+        },
+        "総すかんを食う": {
+          "count": 1000,
+          "position": 66,
+          "correct": 66,
+          "control": 100
+        },
+        "非難の的になる": {
+          "count": 1000,
+          "position": 67,
+          "correct": 67,
+          "control": 100
+        },
+        "立つ瀬がない": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 101
+        },
+        "目を光らせる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "目を配る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "神経をとがらせる": {
+          "count": 1000,
+          "position": 120,
+          "correct": 87,
+          "control": 100
+        },
+        "耳をそばだてる": {
+          "count": 1000,
+          "position": 586,
+          "correct": 586,
+          "control": 100
+        },
+        "聞き耳を立てる": {
+          "count": 1000,
+          "position": 66,
+          "correct": 66,
+          "control": 100
+        },
+        "道を切り開く": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "突破口を開く": {
+          "count": 1000,
+          "position": 320,
+          "correct": 120,
+          "control": 100
+        },
+        "風穴を開ける": {
+          "count": 1000,
+          "position": 226,
+          "correct": 176,
+          "control": 100
+        },
+        "一歩を踏み出す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "一翼を担う": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "腕に覚えがある": {
+          "count": 1000,
+          "position": 570,
+          "correct": 570,
+          "control": 105
+        },
+        "右に出る者がいない": {
+          "count": 1000,
+          "position": 286,
+          "correct": 86,
+          "control": 145
+        },
+        "一日の長がある": {
+          "count": 1000,
+          "position": 287,
+          "correct": 287,
+          "control": 118
+        },
+        "一家言を持つ": {
+          "count": 1000,
+          "position": 80,
+          "correct": 80,
+          "control": 100
+        },
+        "名人の域に達する": {
+          "count": 1000,
+          "position": 260,
+          "correct": 99,
+          "control": 316
+        },
+        "身を引く": {
+          "count": 1000,
+          "position": 637,
+          "correct": 400,
+          "control": 412
+        },
+        "第一線を退く": {
+          "count": 1000,
+          "position": 280,
+          "correct": 80,
+          "control": 109
+        },
+        "花道を飾る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 109
+        },
+        "終止符を打つ": {
+          "count": 1000,
+          "position": 680,
+          "correct": 600,
+          "control": 289
+        },
+        "有終の美を飾る": {
+          "count": 1000,
+          "position": 133,
+          "correct": 133,
+          "control": 109
+        },
+        "暗礁に乗り上げる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "壁にぶつかる": {
+          "count": 1000,
+          "position": 344,
+          "correct": 344,
+          "control": 100
+        },
+        "窮地に立たされる": {
+          "count": 1000,
+          "position": 112,
+          "correct": 87,
+          "control": 100
+        },
+        "土壇場に追い込まれる": {
+          "count": 1000,
+          "position": 97,
+          "correct": 74,
+          "control": 220
+        },
+        "苦境に陥る": {
+          "count": 1000,
+          "position": 190,
+          "correct": 190,
+          "control": 160
+        },
+        "胸に刻む": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "肝に銘じる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 181
+        },
+        "心に留める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 235
+        },
+        "目に焼き付ける": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 124
+        },
+        "胸に秘める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        }
+      },
+      "nouns": {
+        "署名": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "申請": {
+          "count": 1000,
+          "position": 320,
+          "correct": 320,
+          "control": 0
+        },
+        "請求": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "領収": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "精算": {
+          "count": 1000,
+          "position": 100,
+          "correct": 100,
+          "control": 0
+        },
+        "礼状": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 200
+        },
+        "市長": {
+          "count": 1000,
+          "position": 50,
+          "correct": 0,
+          "control": 50
+        },
+        "会議": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "議事": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "招待": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "専攻": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "工学": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "科学": {
+          "count": 1000,
+          "position": 60,
+          "correct": 60,
+          "control": 0
+        },
+        "校歌": {
+          "count": 1000,
+          "position": 630,
+          "correct": 630,
+          "control": 250
+        },
+        "学生": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "試験": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "資料": {
+          "count": 1000,
+          "position": 10,
+          "correct": 0,
+          "control": 10
+        },
+        "放送": {
+          "count": 1000,
+          "position": 180,
+          "correct": 180,
+          "control": 0
+        },
+        "演技": {
+          "count": 1000,
+          "position": 300,
+          "correct": 0,
+          "control": 400
+        },
+        "映画": {
+          "count": 1000,
+          "position": 500,
+          "correct": 500,
+          "control": 0
+        },
+        "対談": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "記事": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "書店": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "小説": {
+          "count": 1000,
+          "position": 570,
+          "correct": 560,
+          "control": 20
+        },
+        "詩集": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "雨": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "雲": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "花": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 90
+        },
+        "川": {
+          "count": 1000,
+          "position": 180,
+          "correct": 0,
+          "control": 180
+        },
+        "霧": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "晴天": {
+          "count": 1000,
+          "position": 260,
+          "correct": 0,
+          "control": 260
+        },
+        "火星": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 300
+        },
+        "海洋": {
+          "count": 1000,
+          "position": 50,
+          "correct": 0,
+          "control": 50
+        },
+        "生態": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "光線": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "海峡": {
+          "count": 1000,
+          "position": 440,
+          "correct": 110,
+          "control": 330
+        },
+        "糖分": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "果汁": {
+          "count": 1000,
+          "position": 520,
+          "correct": 520,
+          "control": 0
+        },
+        "香辛料": {
+          "count": 1000,
+          "position": 500,
+          "correct": 500,
+          "control": 0
+        },
+        "養殖": {
+          "count": 1000,
+          "position": 250,
+          "correct": 180,
+          "control": 100
+        },
+        "製菓": {
+          "count": 1000,
+          "position": 330,
+          "correct": 270,
+          "control": 120
+        },
+        "工期": {
+          "count": 1000,
+          "position": 350,
+          "correct": 350,
+          "control": 0
+        },
+        "斜面": {
+          "count": 1000,
+          "position": 130,
+          "correct": 0,
+          "control": 304
+        },
+        "地下": {
+          "count": 1000,
+          "position": 450,
+          "correct": 350,
+          "control": 100
+        },
+        "市街": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 70
+        },
+        "人口": {
+          "count": 1000,
+          "position": 300,
+          "correct": 300,
+          "control": 0
+        },
+        "商店": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "階段": {
+          "count": 1000,
+          "position": 670,
+          "correct": 670,
+          "control": 70
+        },
+        "公道": {
+          "count": 1000,
+          "position": 190,
+          "correct": 100,
+          "control": 90
+        },
+        "河口": {
+          "count": 1000,
+          "position": 160,
+          "correct": 80,
+          "control": 110
+        }
+      },
+      "kinds": {
+        "慣用句/誤変換": {
+          "count": 20000,
+          "position": 3849,
+          "correct": 3200,
+          "control": 2658
+        },
+        "慣用句/言い間違い": {
+          "count": 20000,
+          "position": 580,
+          "correct": 80,
+          "control": 2661
+        },
+        "慣用句/脱字": {
+          "count": 20000,
+          "position": 4889,
+          "correct": 4160,
+          "control": 2665
+        },
+        "慣用句/入れ替え": {
+          "count": 20000,
+          "position": 10814,
+          "correct": 10249,
+          "control": 2656
+        },
+        "慣用句/重複": {
+          "count": 20000,
+          "position": 15358,
+          "correct": 15157,
+          "control": 2662
+        },
+        "名詞の誤変換/同音異義語": {
+          "count": 50000,
+          "position": 10120,
+          "correct": 7900,
+          "control": 3404
+        },
+        "同訓異字/動詞の誤変換": {
+          "count": 25000,
+          "position": 5200,
+          "correct": 4700,
+          "control": 590
+        },
+        "誤字脱字/重複": {
+          "count": 3000,
+          "position": 2000,
+          "correct": 2000,
+          "control": 0
+        },
+        "誤字脱字/字形": {
+          "count": 4000,
+          "position": 1100,
+          "correct": 1000,
+          "control": 528
+        },
+        "誤字脱字/転倒": {
+          "count": 5000,
+          "position": 3900,
+          "correct": 3900,
+          "control": 100
+        },
+        "誤字脱字/脱字": {
+          "count": 2000,
+          "position": 40,
+          "correct": 0,
+          "control": 40
+        },
+        "誤字脱字/仮名の誤り": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "誤字脱字/動詞の活用": {
+          "count": 10000,
+          "position": 9000,
+          "correct": 9000,
+          "control": 0
+        },
+        "技術表記/転置": {
+          "count": 16394,
+          "position": 14157,
+          "correct": 13009,
+          "control": 4266
+        },
+        "技術表記/脱字": {
+          "count": 13296,
+          "position": 11534,
+          "correct": 9827,
+          "control": 3545
+        },
+        "技術表記/重複": {
+          "count": 20310,
+          "position": 17914,
+          "correct": 16646,
+          "control": 5189
+        },
+        "公文書への誤り挿入/同音語": {
+          "count": 12500,
+          "position": 9081,
+          "correct": 6427,
+          "control": 7701
+        },
+        "公文書への誤り挿入/脱字": {
+          "count": 12500,
+          "position": 7313,
+          "correct": 4507,
+          "control": 6889
+        },
+        "公文書への誤り挿入/誤変換": {
+          "count": 12500,
+          "position": 9816,
+          "correct": 7803,
+          "control": 6906
+        },
+        "公文書への誤り挿入/重複": {
+          "count": 12500,
+          "position": 11768,
+          "correct": 11404,
+          "control": 7035
+        }
+      }
+    },
+    "laws": {
+      "inputs": "b48c403c7f7dde4cc3308920d78bf0123e446c21f23a0e5ef2891a67d9100f35",
+      "diagnostics": "887b99155954403702d791825488406602931082a97e31053bc5b0c9e2c67c99",
+      "totals": {
+        "count": 300000,
+        "flagged": 173812,
+        "diagnostics": 625643
+      },
+      "categories": {
+        "法令": {
+          "count": 200000,
+          "flagged": 131254,
+          "diagnostics": 536192
+        },
+        "国会会議録": {
+          "count": 100000,
+          "flagged": 42558,
+          "diagnostics": 89451
+        }
+      },
+      "sample": {
+        "count": 300,
+        "flagged": 177,
+        "diagnostics": 553
+      },
+      "codes": {
+        "kanji-run-length": 176755,
+        "noun-chain": 61734,
+        "kanji-opening": 13717,
+        "orthography-variant": 13689,
+        "long-sentence": 89485,
+        "sentence-complexity": 116628,
+        "comma-count": 59227,
+        "even-dash": 3897,
+        "no-particle-chain": 37554,
+        "redundant-expression": 8262,
+        "matawa-wakushikuwa": 1752,
+        "okurigana-variant": 1708,
+        "passive-overuse": 2290,
+        "particle-repetition": 11139,
+        "bracket-depth": 2101,
+        "jouyou-kanji": 7264,
+        "bracket-quote-mismatch": 2685,
+        "hiragana-run-length": 3581,
+        "numeral-style-mix": 2855,
+        "ambiguous-term": 1312,
+        "beki-usage": 294,
+        "oyobi-narabini": 487,
+        "kana-usage": 2497,
+        "katakana-chouon": 408,
+        "verb-particle-mismatch": 285,
+        "style-inconsistency": 777,
+        "punctuation-style-mix": 188,
+        "term-notation": 85,
+        "conjunction-repetition": 10,
+        "homophone": 142,
+        "even-wave": 9,
+        "period-before-close-bracket": 16,
+        "katakana-run-length": 27,
+        "sahen-verb": 93,
+        "monotonous-ending": 3,
+        "double-particle": 49,
+        "idiom-usage": 63,
+        "adversative-ga": 8,
+        "particle-sequence": 9,
+        "sa-ire": 49,
+        "even-leader": 5,
+        "weak-expression": 1245,
+        "adverb-agreement": 551,
+        "space-around-unit": 2,
+        "dash-tilde-normalization": 2,
+        "tautology": 6,
+        "twisted-sentence": 1,
+        "honorific-error": 318,
+        "tari-missing": 124,
+        "redundant-copula": 64,
+        "ambiguous-demonstrative": 73,
+        "double-negation": 24,
+        "ra-nuki": 34,
+        "pronoun-mix": 44,
+        "number-width-mix": 12,
+        "space-after-question-exclamation": 4
+      },
+      "lawCount": 7806,
+      "chars": 38399274
+    },
+    "sources": {
+      "法令": 7638,
+      "国会会議録": 168
+    },
+    "missing": {
+      "count": 35000,
+      "position": 6695,
+      "correct": 5675,
+      "control": 4865
+    },
+    "missingKinds": {
+      "誤変換": {
+        "count": 7000,
+        "position": 473,
+        "correct": 400,
+        "control": 976
+      },
+      "言い間違い": {
+        "count": 7000,
+        "position": 124,
+        "correct": 80,
+        "control": 969
+      },
+      "脱字": {
+        "count": 7000,
+        "position": 1280,
+        "correct": 880,
+        "control": 971
+      },
+      "入れ替え": {
+        "count": 7000,
+        "position": 1016,
+        "correct": 649,
+        "control": 973
+      },
+      "重複": {
+        "count": 7000,
+        "position": 3802,
+        "correct": 3666,
+        "control": 976
+      }
+    },
+    "unmentioned": {
+      "count": 34000,
+      "position": 6376,
+      "correct": 5357,
+      "control": 4765
+    },
+    "reviewed": {
+      "法令": {
+        "count": 200,
+        "flagged": 135,
+        "incorrect": 37,
+        "reasons": 43,
+        "diagnostics": 467
+      },
+      "合計": {
+        "count": 300,
+        "flagged": 177,
+        "incorrect": 51,
+        "reasons": 58,
+        "diagnostics": 553
+      },
+      "国会会議録": {
+        "count": 100,
+        "flagged": 42,
+        "incorrect": 14,
+        "reasons": 15,
+        "diagnostics": 86
+      }
+    }
+  },
+  "initial": {
+    "pairs": {
+      "inputs": "2da79ba2c9698d302aa9b3c85e62efda753de6cdb01bed8df5f42b1095ad150c",
+      "diagnostics": "cdf1ed89a7435347ded9a6cb836560c52743dcbfe6e34f2c61aaf2f4de242224",
+      "totals": {
+        "count": 300000,
+        "position": 161867,
+        "correct": 146823,
+        "control": 56893
+      },
+      "categories": {
+        "慣用句": {
+          "count": 100000,
+          "position": 43784,
+          "correct": 41158,
+          "control": 13359
+        },
+        "名詞の誤変換": {
+          "count": 50000,
+          "position": 10120,
+          "correct": 7900,
+          "control": 3404
+        },
+        "同訓異字": {
+          "count": 25000,
+          "position": 5200,
+          "correct": 4700,
+          "control": 590
+        },
+        "誤字脱字": {
+          "count": 25000,
+          "position": 17040,
+          "correct": 16900,
+          "control": 668
+        },
+        "技術表記": {
+          "count": 50000,
+          "position": 47750,
+          "correct": 46024,
+          "control": 10400
+        },
+        "公文書への誤り挿入": {
+          "count": 50000,
+          "position": 37973,
+          "correct": 30141,
+          "control": 28472
+        }
+      },
+      "idioms": {
+        "胸を打たれる": {
+          "count": 1000,
+          "position": 592,
+          "correct": 540,
+          "control": 136
+        },
+        "目を奪われる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 130
+        },
+        "耳を澄ます": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 169
+        },
+        "息をひそめる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "目頭を熱くする": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 124
+        },
+        "舌鼓を打つ": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 133
+        },
+        "食指が動く": {
+          "count": 1000,
+          "position": 423,
+          "correct": 400,
+          "control": 136
+        },
+        "目がない": {
+          "count": 1000,
+          "position": 140,
+          "correct": 67,
+          "control": 316
+        },
+        "頬が落ちる": {
+          "count": 1000,
+          "position": 250,
+          "correct": 170,
+          "control": 154
+        },
+        "腹ごしらえをする": {
+          "count": 1000,
+          "position": 33,
+          "correct": 33,
+          "control": 112
+        },
+        "気をもむ": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "気が気でない": {
+          "count": 1000,
+          "position": 366,
+          "correct": 310,
+          "control": 100
+        },
+        "気を落とす": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "胸騒ぎがする": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "居ても立ってもいられない": {
+          "count": 1000,
+          "position": 113,
+          "correct": 60,
+          "control": 100
+        },
+        "顔から火が出る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "穴があったら入りたい": {
+          "count": 1000,
+          "position": 319,
+          "correct": 318,
+          "control": 100
+        },
+        "身の置き所がない": {
+          "count": 1000,
+          "position": 664,
+          "correct": 664,
+          "control": 100
+        },
+        "面目を失う": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "肩身の狭い思いをする": {
+          "count": 1000,
+          "position": 640,
+          "correct": 640,
+          "control": 101
+        },
+        "慎重を期す": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 100
+        },
+        "石橋をたたいて渡る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "念には念を入れる": {
+          "count": 1000,
+          "position": 880,
+          "correct": 880,
+          "control": 100
+        },
+        "布石を打つ": {
+          "count": 1000,
+          "position": 248,
+          "correct": 248,
+          "control": 100
+        },
+        "万全を期す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "胸を膨らませる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 100
+        },
+        "心を弾ませる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 692,
+          "control": 100
+        },
+        "指折り数える": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 133
+        },
+        "心待ちにする": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 169
+        },
+        "胸が高鳴る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "頭をひねる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 127
+        },
+        "知恵を絞る": {
+          "count": 1000,
+          "position": 416,
+          "correct": 400,
+          "control": 136
+        },
+        "思いを巡らす": {
+          "count": 1000,
+          "position": 790,
+          "correct": 590,
+          "control": 145
+        },
+        "試行錯誤を重ねる": {
+          "count": 1000,
+          "position": 473,
+          "correct": 464,
+          "control": 136
+        },
+        "寝食を忘れる": {
+          "count": 1000,
+          "position": 730,
+          "correct": 724,
+          "control": 127
+        },
+        "腹を据える": {
+          "count": 1000,
+          "position": 660,
+          "correct": 400,
+          "control": 253
+        },
+        "不退転の決意を固める": {
+          "count": 1000,
+          "position": 454,
+          "correct": 454,
+          "control": 100
+        },
+        "一念発起する": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 145
+        },
+        "退路を断つ": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "覚悟を決める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "背筋が凍る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 145
+        },
+        "身の毛がよだつ": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 145
+        },
+        "血の気が引く": {
+          "count": 1000,
+          "position": 440,
+          "correct": 438,
+          "control": 146
+        },
+        "鳥肌が立つ": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 145
+        },
+        "肝を潰す": {
+          "count": 1000,
+          "position": 456,
+          "correct": 400,
+          "control": 145
+        },
+        "九死に一生を得る": {
+          "count": 1000,
+          "position": 404,
+          "correct": 400,
+          "control": 100
+        },
+        "命拾いをする": {
+          "count": 1000,
+          "position": 103,
+          "correct": 50,
+          "control": 100
+        },
+        "難を逃れる": {
+          "count": 1000,
+          "position": 172,
+          "correct": 120,
+          "control": 460
+        },
+        "危機を脱する": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 100
+        },
+        "一命を取り留める": {
+          "count": 1000,
+          "position": 156,
+          "correct": 156,
+          "control": 100
+        },
+        "一歩も譲らない": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 100
+        },
+        "折り合いがつかない": {
+          "count": 1000,
+          "position": 28,
+          "correct": 28,
+          "control": 100
+        },
+        "平行線をたどる": {
+          "count": 1000,
+          "position": 68,
+          "correct": 66,
+          "control": 100
+        },
+        "溝が深まる": {
+          "count": 1000,
+          "position": 163,
+          "correct": 150,
+          "control": 280
+        },
+        "しこりを残す": {
+          "count": 1000,
+          "position": 80,
+          "correct": 80,
+          "control": 100
+        },
+        "力を合わせる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 109
+        },
+        "手を組む": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 109
+        },
+        "足並みをそろえる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "一致団結する": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "一丸となる": {
+          "count": 1000,
+          "position": 65,
+          "correct": 50,
+          "control": 100
+        },
+        "反感を買う": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "ひんしゅくを買う": {
+          "count": 1000,
+          "position": 404,
+          "correct": 400,
+          "control": 280
+        },
+        "墓穴を掘る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 280
+        },
+        "横車を押す": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "出鼻をくじく": {
+          "count": 1000,
+          "position": 800,
+          "correct": 750,
+          "control": 100
+        },
+        "後ろ指をさされる": {
+          "count": 1000,
+          "position": 658,
+          "correct": 400,
+          "control": 100
+        },
+        "白い目で見られる": {
+          "count": 1000,
+          "position": 775,
+          "correct": 694,
+          "control": 100
+        },
+        "総すかんを食う": {
+          "count": 1000,
+          "position": 33,
+          "correct": 33,
+          "control": 100
+        },
+        "非難の的になる": {
+          "count": 1000,
+          "position": 67,
+          "correct": 67,
+          "control": 100
+        },
+        "立つ瀬がない": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 101
+        },
+        "目を光らせる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "目を配る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "神経をとがらせる": {
+          "count": 1000,
+          "position": 120,
+          "correct": 87,
+          "control": 100
+        },
+        "耳をそばだてる": {
+          "count": 1000,
+          "position": 586,
+          "correct": 586,
+          "control": 100
+        },
+        "聞き耳を立てる": {
+          "count": 1000,
+          "position": 787,
+          "correct": 787,
+          "control": 100
+        },
+        "道を切り開く": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "突破口を開く": {
+          "count": 1000,
+          "position": 320,
+          "correct": 160,
+          "control": 100
+        },
+        "風穴を開ける": {
+          "count": 1000,
+          "position": 286,
+          "correct": 236,
+          "control": 100
+        },
+        "一歩を踏み出す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "一翼を担う": {
+          "count": 1000,
+          "position": 610,
+          "correct": 610,
+          "control": 100
+        },
+        "腕に覚えがある": {
+          "count": 1000,
+          "position": 570,
+          "correct": 570,
+          "control": 105
+        },
+        "右に出る者がいない": {
+          "count": 1000,
+          "position": 800,
+          "correct": 710,
+          "control": 145
+        },
+        "一日の長がある": {
+          "count": 1000,
+          "position": 493,
+          "correct": 493,
+          "control": 118
+        },
+        "一家言を持つ": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 100
+        },
+        "名人の域に達する": {
+          "count": 1000,
+          "position": 260,
+          "correct": 99,
+          "control": 316
+        },
+        "身を引く": {
+          "count": 1000,
+          "position": 637,
+          "correct": 400,
+          "control": 412
+        },
+        "第一線を退く": {
+          "count": 1000,
+          "position": 280,
+          "correct": 120,
+          "control": 109
+        },
+        "花道を飾る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 109
+        },
+        "終止符を打つ": {
+          "count": 1000,
+          "position": 840,
+          "correct": 800,
+          "control": 289
+        },
+        "有終の美を飾る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 109
+        },
+        "暗礁に乗り上げる": {
+          "count": 1000,
+          "position": 830,
+          "correct": 830,
+          "control": 100
+        },
+        "壁にぶつかる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "窮地に立たされる": {
+          "count": 1000,
+          "position": 159,
+          "correct": 134,
+          "control": 100
+        },
+        "土壇場に追い込まれる": {
+          "count": 1000,
+          "position": 152,
+          "correct": 129,
+          "control": 220
+        },
+        "苦境に陥る": {
+          "count": 1000,
+          "position": 231,
+          "correct": 231,
+          "control": 160
+        },
+        "胸に刻む": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "肝に銘じる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 181
+        },
+        "心に留める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 235
+        },
+        "目に焼き付ける": {
+          "count": 1000,
+          "position": 730,
+          "correct": 610,
+          "control": 124
+        },
+        "胸に秘める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        }
+      },
+      "nouns": {
+        "署名": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "申請": {
+          "count": 1000,
+          "position": 320,
+          "correct": 320,
+          "control": 0
+        },
+        "請求": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "領収": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "精算": {
+          "count": 1000,
+          "position": 100,
+          "correct": 100,
+          "control": 0
+        },
+        "礼状": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 200
+        },
+        "市長": {
+          "count": 1000,
+          "position": 50,
+          "correct": 0,
+          "control": 50
+        },
+        "会議": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "議事": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "招待": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "専攻": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "工学": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "科学": {
+          "count": 1000,
+          "position": 60,
+          "correct": 60,
+          "control": 0
+        },
+        "校歌": {
+          "count": 1000,
+          "position": 630,
+          "correct": 630,
+          "control": 250
+        },
+        "学生": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "試験": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "資料": {
+          "count": 1000,
+          "position": 10,
+          "correct": 0,
+          "control": 10
+        },
+        "放送": {
+          "count": 1000,
+          "position": 180,
+          "correct": 180,
+          "control": 0
+        },
+        "演技": {
+          "count": 1000,
+          "position": 300,
+          "correct": 0,
+          "control": 400
+        },
+        "映画": {
+          "count": 1000,
+          "position": 500,
+          "correct": 500,
+          "control": 0
+        },
+        "対談": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "記事": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "書店": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "小説": {
+          "count": 1000,
+          "position": 570,
+          "correct": 560,
+          "control": 20
+        },
+        "詩集": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "雨": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "雲": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "花": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 90
+        },
+        "川": {
+          "count": 1000,
+          "position": 180,
+          "correct": 0,
+          "control": 180
+        },
+        "霧": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "晴天": {
+          "count": 1000,
+          "position": 260,
+          "correct": 0,
+          "control": 260
+        },
+        "火星": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 300
+        },
+        "海洋": {
+          "count": 1000,
+          "position": 50,
+          "correct": 0,
+          "control": 50
+        },
+        "生態": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "光線": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "海峡": {
+          "count": 1000,
+          "position": 440,
+          "correct": 110,
+          "control": 330
+        },
+        "糖分": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "果汁": {
+          "count": 1000,
+          "position": 520,
+          "correct": 520,
+          "control": 0
+        },
+        "香辛料": {
+          "count": 1000,
+          "position": 500,
+          "correct": 500,
+          "control": 0
+        },
+        "養殖": {
+          "count": 1000,
+          "position": 250,
+          "correct": 180,
+          "control": 100
+        },
+        "製菓": {
+          "count": 1000,
+          "position": 330,
+          "correct": 270,
+          "control": 120
+        },
+        "工期": {
+          "count": 1000,
+          "position": 350,
+          "correct": 350,
+          "control": 0
+        },
+        "斜面": {
+          "count": 1000,
+          "position": 130,
+          "correct": 0,
+          "control": 304
+        },
+        "地下": {
+          "count": 1000,
+          "position": 450,
+          "correct": 350,
+          "control": 100
+        },
+        "市街": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 70
+        },
+        "人口": {
+          "count": 1000,
+          "position": 300,
+          "correct": 300,
+          "control": 0
+        },
+        "商店": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "階段": {
+          "count": 1000,
+          "position": 670,
+          "correct": 670,
+          "control": 70
+        },
+        "公道": {
+          "count": 1000,
+          "position": 190,
+          "correct": 100,
+          "control": 90
+        },
+        "河口": {
+          "count": 1000,
+          "position": 160,
+          "correct": 80,
+          "control": 110
+        }
+      },
+      "kinds": {
+        "慣用句/誤変換": {
+          "count": 20000,
+          "position": 4584,
+          "correct": 4079,
+          "control": 2670
+        },
+        "慣用句/言い間違い": {
+          "count": 20000,
+          "position": 1459,
+          "correct": 999,
+          "control": 2673
+        },
+        "慣用句/脱字": {
+          "count": 20000,
+          "position": 7043,
+          "correct": 6000,
+          "control": 2676
+        },
+        "慣用句/入れ替え": {
+          "count": 20000,
+          "position": 14031,
+          "correct": 13585,
+          "control": 2667
+        },
+        "慣用句/重複": {
+          "count": 20000,
+          "position": 16667,
+          "correct": 16495,
+          "control": 2673
+        },
+        "名詞の誤変換/同音異義語": {
+          "count": 50000,
+          "position": 10120,
+          "correct": 7900,
+          "control": 3404
+        },
+        "同訓異字/動詞の誤変換": {
+          "count": 25000,
+          "position": 5200,
+          "correct": 4700,
+          "control": 590
+        },
+        "誤字脱字/重複": {
+          "count": 3000,
+          "position": 2000,
+          "correct": 2000,
+          "control": 0
+        },
+        "誤字脱字/字形": {
+          "count": 4000,
+          "position": 1100,
+          "correct": 1000,
+          "control": 528
+        },
+        "誤字脱字/転倒": {
+          "count": 5000,
+          "position": 3900,
+          "correct": 3900,
+          "control": 100
+        },
+        "誤字脱字/脱字": {
+          "count": 2000,
+          "position": 40,
+          "correct": 0,
+          "control": 40
+        },
+        "誤字脱字/仮名の誤り": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "誤字脱字/動詞の活用": {
+          "count": 10000,
+          "position": 10000,
+          "correct": 10000,
+          "control": 0
+        },
+        "技術表記/転置": {
+          "count": 16394,
+          "position": 15693,
+          "correct": 15184,
+          "control": 3395
+        },
+        "技術表記/脱字": {
+          "count": 13296,
+          "position": 12498,
+          "correct": 11691,
+          "control": 2870
+        },
+        "技術表記/重複": {
+          "count": 20310,
+          "position": 19559,
+          "correct": 19149,
+          "control": 4135
+        },
+        "公文書への誤り挿入/同音語": {
+          "count": 12500,
+          "position": 9079,
+          "correct": 6427,
+          "control": 7686
+        },
+        "公文書への誤り挿入/脱字": {
+          "count": 12500,
+          "position": 7313,
+          "correct": 4507,
+          "control": 6873
+        },
+        "公文書への誤り挿入/誤変換": {
+          "count": 12500,
+          "position": 9813,
+          "correct": 7803,
+          "control": 6892
+        },
+        "公文書への誤り挿入/重複": {
+          "count": 12500,
+          "position": 11768,
+          "correct": 11404,
+          "control": 7021
+        }
+      }
+    },
+    "laws": {
+      "inputs": "b48c403c7f7dde4cc3308920d78bf0123e446c21f23a0e5ef2891a67d9100f35",
+      "diagnostics": "fc4b3ebccb6821bc8ec1ccc67a16004c7bec4fe6379669ad2e6f3f13e819fdff",
+      "totals": {
+        "count": 300000,
+        "flagged": 173766,
+        "diagnostics": 622333
+      },
+      "categories": {
+        "法令": {
+          "count": 200000,
+          "flagged": 131062,
+          "diagnostics": 532613
+        },
+        "国会会議録": {
+          "count": 100000,
+          "flagged": 42704,
+          "diagnostics": 89720
+        }
+      },
+      "sample": {
+        "count": 300,
+        "flagged": 176,
+        "diagnostics": 549
+      },
+      "codes": {
+        "kanji-run-length": 176755,
+        "noun-chain": 59648,
+        "kanji-opening": 13717,
+        "orthography-variant": 13689,
+        "long-sentence": 89485,
+        "sentence-complexity": 116628,
+        "comma-count": 59227,
+        "even-dash": 3897,
+        "no-particle-chain": 37554,
+        "redundant-expression": 8245,
+        "okurigana-variant": 1687,
+        "passive-overuse": 2290,
+        "particle-repetition": 10852,
+        "bracket-depth": 2101,
+        "jouyou-kanji": 7230,
+        "bracket-quote-mismatch": 2685,
+        "matawa-wakushikuwa": 883,
+        "hiragana-run-length": 3581,
+        "numeral-style-mix": 2804,
+        "ambiguous-term": 1312,
+        "beki-usage": 294,
+        "oyobi-narabini": 326,
+        "kana-usage": 2689,
+        "katakana-chouon": 408,
+        "verb-particle-mismatch": 285,
+        "style-inconsistency": 777,
+        "punctuation-style-mix": 188,
+        "term-notation": 85,
+        "conjunction-repetition": 10,
+        "even-wave": 9,
+        "homophone": 111,
+        "period-before-close-bracket": 16,
+        "katakana-run-length": 27,
+        "sahen-verb": 93,
+        "monotonous-ending": 3,
+        "double-particle": 49,
+        "idiom-usage": 118,
+        "adversative-ga": 8,
+        "particle-sequence": 9,
+        "sa-ire": 49,
+        "even-leader": 5,
+        "weak-expression": 1245,
+        "adverb-agreement": 551,
+        "space-around-unit": 2,
+        "dash-tilde-normalization": 2,
+        "tautology": 6,
+        "twisted-sentence": 1,
+        "honorific-error": 318,
+        "tari-missing": 124,
+        "redundant-copula": 64,
+        "ambiguous-demonstrative": 73,
+        "double-negation": 24,
+        "ra-nuki": 34,
+        "pronoun-mix": 44,
+        "number-width-mix": 12,
+        "space-after-question-exclamation": 4
+      },
+      "lawCount": 7806,
+      "chars": 38399274
+    },
+    "sources": {
+      "法令": 7638,
+      "国会会議録": 168
+    },
+    "missing": {
+      "count": 35000,
+      "position": 7838,
+      "correct": 6867,
+      "control": 4865
+    },
+    "missingKinds": {
+      "誤変換": {
+        "count": 7000,
+        "position": 673,
+        "correct": 600,
+        "control": 976
+      },
+      "言い間違い": {
+        "count": 7000,
+        "position": 124,
+        "correct": 80,
+        "control": 969
+      },
+      "脱字": {
+        "count": 7000,
+        "position": 1480,
+        "correct": 1080,
+        "control": 971
+      },
+      "入れ替え": {
+        "count": 7000,
+        "position": 1426,
+        "correct": 1105,
+        "control": 973
+      },
+      "重複": {
+        "count": 7000,
+        "position": 4135,
+        "correct": 4002,
+        "control": 976
+      }
+    },
+    "unmentioned": {
+      "count": 34000,
+      "position": 7519,
+      "correct": 6549,
+      "control": 4765
+    },
+    "reviewed": {
+      "法令": {
+        "count": 200,
+        "flagged": 134,
+        "incorrect": 34,
+        "reasons": 39,
+        "diagnostics": 463
+      },
+      "合計": {
+        "count": 300,
+        "flagged": 176,
+        "incorrect": 48,
+        "reasons": 54,
+        "diagnostics": 549
+      },
+      "国会会議録": {
+        "count": 100,
+        "flagged": 42,
+        "incorrect": 14,
+        "reasons": 15,
+        "diagnostics": 86
+      }
+    }
+  },
+  "current": {
+    "pairs": {
+      "inputs": "2da79ba2c9698d302aa9b3c85e62efda753de6cdb01bed8df5f42b1095ad150c",
+      "diagnostics": "8a4d5691efceb29eb5cf5427ce2c2f6112ccd5bbbbc35ae145356a32bd3514fd",
+      "totals": {
+        "count": 300000,
+        "position": 169081,
+        "correct": 154152,
+        "control": 56726
+      },
+      "categories": {
+        "慣用句": {
+          "count": 100000,
+          "position": 44903,
+          "correct": 42277,
+          "control": 13359
+        },
+        "名詞の誤変換": {
+          "count": 50000,
+          "position": 16230,
+          "correct": 14110,
+          "control": 3404
+        },
+        "同訓異字": {
+          "count": 25000,
+          "position": 5200,
+          "correct": 4700,
+          "control": 590
+        },
+        "誤字脱字": {
+          "count": 25000,
+          "position": 17040,
+          "correct": 16900,
+          "control": 668
+        },
+        "技術表記": {
+          "count": 50000,
+          "position": 47750,
+          "correct": 46024,
+          "control": 10400
+        },
+        "公文書への誤り挿入": {
+          "count": 50000,
+          "position": 37958,
+          "correct": 30141,
+          "control": 28305
+        }
+      },
+      "idioms": {
+        "胸を打たれる": {
+          "count": 1000,
+          "position": 592,
+          "correct": 540,
+          "control": 136
+        },
+        "目を奪われる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 130
+        },
+        "耳を澄ます": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 169
+        },
+        "息をひそめる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "目頭を熱くする": {
+          "count": 1000,
+          "position": 288,
+          "correct": 288,
+          "control": 124
+        },
+        "舌鼓を打つ": {
+          "count": 1000,
+          "position": 528,
+          "correct": 528,
+          "control": 133
+        },
+        "食指が動く": {
+          "count": 1000,
+          "position": 423,
+          "correct": 400,
+          "control": 136
+        },
+        "目がない": {
+          "count": 1000,
+          "position": 140,
+          "correct": 67,
+          "control": 316
+        },
+        "頬が落ちる": {
+          "count": 1000,
+          "position": 250,
+          "correct": 170,
+          "control": 154
+        },
+        "腹ごしらえをする": {
+          "count": 1000,
+          "position": 33,
+          "correct": 33,
+          "control": 112
+        },
+        "気をもむ": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "気が気でない": {
+          "count": 1000,
+          "position": 366,
+          "correct": 310,
+          "control": 100
+        },
+        "気を落とす": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "胸騒ぎがする": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "居ても立ってもいられない": {
+          "count": 1000,
+          "position": 113,
+          "correct": 60,
+          "control": 100
+        },
+        "顔から火が出る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "穴があったら入りたい": {
+          "count": 1000,
+          "position": 319,
+          "correct": 318,
+          "control": 100
+        },
+        "身の置き所がない": {
+          "count": 1000,
+          "position": 664,
+          "correct": 664,
+          "control": 100
+        },
+        "面目を失う": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "肩身の狭い思いをする": {
+          "count": 1000,
+          "position": 640,
+          "correct": 640,
+          "control": 101
+        },
+        "慎重を期す": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 100
+        },
+        "石橋をたたいて渡る": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "念には念を入れる": {
+          "count": 1000,
+          "position": 880,
+          "correct": 880,
+          "control": 100
+        },
+        "布石を打つ": {
+          "count": 1000,
+          "position": 248,
+          "correct": 248,
+          "control": 100
+        },
+        "万全を期す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "胸を膨らませる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 100
+        },
+        "心を弾ませる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 692,
+          "control": 100
+        },
+        "指折り数える": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 133
+        },
+        "心待ちにする": {
+          "count": 1000,
+          "position": 50,
+          "correct": 50,
+          "control": 169
+        },
+        "胸が高鳴る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "頭をひねる": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 127
+        },
+        "知恵を絞る": {
+          "count": 1000,
+          "position": 416,
+          "correct": 400,
+          "control": 136
+        },
+        "思いを巡らす": {
+          "count": 1000,
+          "position": 790,
+          "correct": 590,
+          "control": 145
+        },
+        "試行錯誤を重ねる": {
+          "count": 1000,
+          "position": 473,
+          "correct": 464,
+          "control": 136
+        },
+        "寝食を忘れる": {
+          "count": 1000,
+          "position": 730,
+          "correct": 724,
+          "control": 127
+        },
+        "腹を据える": {
+          "count": 1000,
+          "position": 660,
+          "correct": 400,
+          "control": 253
+        },
+        "不退転の決意を固める": {
+          "count": 1000,
+          "position": 454,
+          "correct": 454,
+          "control": 100
+        },
+        "一念発起する": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 145
+        },
+        "退路を断つ": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "覚悟を決める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "背筋が凍る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 145
+        },
+        "身の毛がよだつ": {
+          "count": 1000,
+          "position": 714,
+          "correct": 714,
+          "control": 145
+        },
+        "血の気が引く": {
+          "count": 1000,
+          "position": 440,
+          "correct": 438,
+          "control": 146
+        },
+        "鳥肌が立つ": {
+          "count": 1000,
+          "position": 514,
+          "correct": 514,
+          "control": 145
+        },
+        "肝を潰す": {
+          "count": 1000,
+          "position": 456,
+          "correct": 400,
+          "control": 145
+        },
+        "九死に一生を得る": {
+          "count": 1000,
+          "position": 404,
+          "correct": 400,
+          "control": 100
+        },
+        "命拾いをする": {
+          "count": 1000,
+          "position": 103,
+          "correct": 50,
+          "control": 100
+        },
+        "難を逃れる": {
+          "count": 1000,
+          "position": 172,
+          "correct": 120,
+          "control": 460
+        },
+        "危機を脱する": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 100
+        },
+        "一命を取り留める": {
+          "count": 1000,
+          "position": 156,
+          "correct": 156,
+          "control": 100
+        },
+        "一歩も譲らない": {
+          "count": 1000,
+          "position": 40,
+          "correct": 40,
+          "control": 100
+        },
+        "折り合いがつかない": {
+          "count": 1000,
+          "position": 28,
+          "correct": 28,
+          "control": 100
+        },
+        "平行線をたどる": {
+          "count": 1000,
+          "position": 68,
+          "correct": 66,
+          "control": 100
+        },
+        "溝が深まる": {
+          "count": 1000,
+          "position": 163,
+          "correct": 150,
+          "control": 280
+        },
+        "しこりを残す": {
+          "count": 1000,
+          "position": 80,
+          "correct": 80,
+          "control": 100
+        },
+        "力を合わせる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 109
+        },
+        "手を組む": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 109
+        },
+        "足並みをそろえる": {
+          "count": 1000,
+          "position": 672,
+          "correct": 672,
+          "control": 100
+        },
+        "一致団結する": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "一丸となる": {
+          "count": 1000,
+          "position": 65,
+          "correct": 50,
+          "control": 100
+        },
+        "反感を買う": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "ひんしゅくを買う": {
+          "count": 1000,
+          "position": 404,
+          "correct": 400,
+          "control": 280
+        },
+        "墓穴を掘る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 280
+        },
+        "横車を押す": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "出鼻をくじく": {
+          "count": 1000,
+          "position": 800,
+          "correct": 750,
+          "control": 100
+        },
+        "後ろ指をさされる": {
+          "count": 1000,
+          "position": 658,
+          "correct": 400,
+          "control": 100
+        },
+        "白い目で見られる": {
+          "count": 1000,
+          "position": 775,
+          "correct": 694,
+          "control": 100
+        },
+        "総すかんを食う": {
+          "count": 1000,
+          "position": 33,
+          "correct": 33,
+          "control": 100
+        },
+        "非難の的になる": {
+          "count": 1000,
+          "position": 67,
+          "correct": 67,
+          "control": 100
+        },
+        "立つ瀬がない": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 101
+        },
+        "目を光らせる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "目を配る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "神経をとがらせる": {
+          "count": 1000,
+          "position": 120,
+          "correct": 87,
+          "control": 100
+        },
+        "耳をそばだてる": {
+          "count": 1000,
+          "position": 586,
+          "correct": 586,
+          "control": 100
+        },
+        "聞き耳を立てる": {
+          "count": 1000,
+          "position": 787,
+          "correct": 787,
+          "control": 100
+        },
+        "道を切り開く": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "突破口を開く": {
+          "count": 1000,
+          "position": 651,
+          "correct": 491,
+          "control": 100
+        },
+        "風穴を開ける": {
+          "count": 1000,
+          "position": 286,
+          "correct": 236,
+          "control": 100
+        },
+        "一歩を踏み出す": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "一翼を担う": {
+          "count": 1000,
+          "position": 610,
+          "correct": 610,
+          "control": 100
+        },
+        "腕に覚えがある": {
+          "count": 1000,
+          "position": 570,
+          "correct": 570,
+          "control": 105
+        },
+        "右に出る者がいない": {
+          "count": 1000,
+          "position": 800,
+          "correct": 710,
+          "control": 145
+        },
+        "一日の長がある": {
+          "count": 1000,
+          "position": 493,
+          "correct": 493,
+          "control": 118
+        },
+        "一家言を持つ": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 100
+        },
+        "名人の域に達する": {
+          "count": 1000,
+          "position": 260,
+          "correct": 99,
+          "control": 316
+        },
+        "身を引く": {
+          "count": 1000,
+          "position": 637,
+          "correct": 400,
+          "control": 412
+        },
+        "第一線を退く": {
+          "count": 1000,
+          "position": 280,
+          "correct": 120,
+          "control": 109
+        },
+        "花道を飾る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 109
+        },
+        "終止符を打つ": {
+          "count": 1000,
+          "position": 840,
+          "correct": 800,
+          "control": 289
+        },
+        "有終の美を飾る": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 109
+        },
+        "暗礁に乗り上げる": {
+          "count": 1000,
+          "position": 830,
+          "correct": 830,
+          "control": 100
+        },
+        "壁にぶつかる": {
+          "count": 1000,
+          "position": 600,
+          "correct": 600,
+          "control": 100
+        },
+        "窮地に立たされる": {
+          "count": 1000,
+          "position": 331,
+          "correct": 306,
+          "control": 100
+        },
+        "土壇場に追い込まれる": {
+          "count": 1000,
+          "position": 152,
+          "correct": 129,
+          "control": 220
+        },
+        "苦境に陥る": {
+          "count": 1000,
+          "position": 251,
+          "correct": 251,
+          "control": 160
+        },
+        "胸に刻む": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        },
+        "肝に銘じる": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 181
+        },
+        "心に留める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 235
+        },
+        "目に焼き付ける": {
+          "count": 1000,
+          "position": 730,
+          "correct": 610,
+          "control": 124
+        },
+        "胸に秘める": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 100
+        }
+      },
+      "nouns": {
+        "署名": {
+          "count": 1000,
+          "position": 630,
+          "correct": 630,
+          "control": 0
+        },
+        "申請": {
+          "count": 1000,
+          "position": 320,
+          "correct": 320,
+          "control": 0
+        },
+        "請求": {
+          "count": 1000,
+          "position": 720,
+          "correct": 720,
+          "control": 0
+        },
+        "領収": {
+          "count": 1000,
+          "position": 900,
+          "correct": 900,
+          "control": 0
+        },
+        "精算": {
+          "count": 1000,
+          "position": 100,
+          "correct": 100,
+          "control": 0
+        },
+        "礼状": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 200
+        },
+        "市長": {
+          "count": 1000,
+          "position": 50,
+          "correct": 0,
+          "control": 50
+        },
+        "会議": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "議事": {
+          "count": 1000,
+          "position": 800,
+          "correct": 800,
+          "control": 0
+        },
+        "招待": {
+          "count": 1000,
+          "position": 540,
+          "correct": 540,
+          "control": 0
+        },
+        "専攻": {
+          "count": 1000,
+          "position": 630,
+          "correct": 630,
+          "control": 0
+        },
+        "工学": {
+          "count": 1000,
+          "position": 240,
+          "correct": 240,
+          "control": 0
+        },
+        "科学": {
+          "count": 1000,
+          "position": 60,
+          "correct": 60,
+          "control": 0
+        },
+        "校歌": {
+          "count": 1000,
+          "position": 630,
+          "correct": 630,
+          "control": 250
+        },
+        "学生": {
+          "count": 1000,
+          "position": 280,
+          "correct": 210,
+          "control": 100
+        },
+        "試験": {
+          "count": 1000,
+          "position": 560,
+          "correct": 560,
+          "control": 0
+        },
+        "資料": {
+          "count": 1000,
+          "position": 10,
+          "correct": 0,
+          "control": 10
+        },
+        "放送": {
+          "count": 1000,
+          "position": 180,
+          "correct": 180,
+          "control": 0
+        },
+        "演技": {
+          "count": 1000,
+          "position": 300,
+          "correct": 0,
+          "control": 400
+        },
+        "映画": {
+          "count": 1000,
+          "position": 500,
+          "correct": 500,
+          "control": 0
+        },
+        "対談": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "記事": {
+          "count": 1000,
+          "position": 630,
+          "correct": 630,
+          "control": 0
+        },
+        "書店": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "小説": {
+          "count": 1000,
+          "position": 570,
+          "correct": 560,
+          "control": 20
+        },
+        "詩集": {
+          "count": 1000,
+          "position": 120,
+          "correct": 120,
+          "control": 0
+        },
+        "雨": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "雲": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "花": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 90
+        },
+        "川": {
+          "count": 1000,
+          "position": 180,
+          "correct": 0,
+          "control": 180
+        },
+        "霧": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "晴天": {
+          "count": 1000,
+          "position": 540,
+          "correct": 350,
+          "control": 260
+        },
+        "火星": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 300
+        },
+        "海洋": {
+          "count": 1000,
+          "position": 50,
+          "correct": 0,
+          "control": 50
+        },
+        "生態": {
+          "count": 1000,
+          "position": 100,
+          "correct": 0,
+          "control": 100
+        },
+        "光線": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "海峡": {
+          "count": 1000,
+          "position": 440,
+          "correct": 110,
+          "control": 330
+        },
+        "糖分": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "果汁": {
+          "count": 1000,
+          "position": 520,
+          "correct": 520,
+          "control": 0
+        },
+        "香辛料": {
+          "count": 1000,
+          "position": 500,
+          "correct": 500,
+          "control": 0
+        },
+        "養殖": {
+          "count": 1000,
+          "position": 250,
+          "correct": 180,
+          "control": 100
+        },
+        "製菓": {
+          "count": 1000,
+          "position": 330,
+          "correct": 270,
+          "control": 120
+        },
+        "工期": {
+          "count": 1000,
+          "position": 350,
+          "correct": 350,
+          "control": 0
+        },
+        "斜面": {
+          "count": 1000,
+          "position": 130,
+          "correct": 0,
+          "control": 304
+        },
+        "地下": {
+          "count": 1000,
+          "position": 450,
+          "correct": 350,
+          "control": 100
+        },
+        "市街": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 70
+        },
+        "人口": {
+          "count": 1000,
+          "position": 300,
+          "correct": 300,
+          "control": 0
+        },
+        "商店": {
+          "count": 1000,
+          "position": 1000,
+          "correct": 1000,
+          "control": 0
+        },
+        "階段": {
+          "count": 1000,
+          "position": 670,
+          "correct": 670,
+          "control": 70
+        },
+        "公道": {
+          "count": 1000,
+          "position": 190,
+          "correct": 100,
+          "control": 90
+        },
+        "河口": {
+          "count": 1000,
+          "position": 160,
+          "correct": 80,
+          "control": 110
+        }
+      },
+      "kinds": {
+        "慣用句/誤変換": {
+          "count": 20000,
+          "position": 4845,
+          "correct": 4340,
+          "control": 2670
+        },
+        "慣用句/言い間違い": {
+          "count": 20000,
+          "position": 2317,
+          "correct": 1857,
+          "control": 2673
+        },
+        "慣用句/脱字": {
+          "count": 20000,
+          "position": 7043,
+          "correct": 6000,
+          "control": 2676
+        },
+        "慣用句/入れ替え": {
+          "count": 20000,
+          "position": 14031,
+          "correct": 13585,
+          "control": 2667
+        },
+        "慣用句/重複": {
+          "count": 20000,
+          "position": 16667,
+          "correct": 16495,
+          "control": 2673
+        },
+        "名詞の誤変換/同音異義語": {
+          "count": 50000,
+          "position": 16230,
+          "correct": 14110,
+          "control": 3404
+        },
+        "同訓異字/動詞の誤変換": {
+          "count": 25000,
+          "position": 5200,
+          "correct": 4700,
+          "control": 590
+        },
+        "誤字脱字/重複": {
+          "count": 3000,
+          "position": 2000,
+          "correct": 2000,
+          "control": 0
+        },
+        "誤字脱字/字形": {
+          "count": 4000,
+          "position": 1100,
+          "correct": 1000,
+          "control": 528
+        },
+        "誤字脱字/転倒": {
+          "count": 5000,
+          "position": 3900,
+          "correct": 3900,
+          "control": 100
+        },
+        "誤字脱字/脱字": {
+          "count": 2000,
+          "position": 40,
+          "correct": 0,
+          "control": 40
+        },
+        "誤字脱字/仮名の誤り": {
+          "count": 1000,
+          "position": 0,
+          "correct": 0,
+          "control": 0
+        },
+        "誤字脱字/動詞の活用": {
+          "count": 10000,
+          "position": 10000,
+          "correct": 10000,
+          "control": 0
+        },
+        "技術表記/転置": {
+          "count": 16394,
+          "position": 15693,
+          "correct": 15184,
+          "control": 3395
+        },
+        "技術表記/脱字": {
+          "count": 13296,
+          "position": 12498,
+          "correct": 11691,
+          "control": 2870
+        },
+        "技術表記/重複": {
+          "count": 20310,
+          "position": 19559,
+          "correct": 19149,
+          "control": 4135
+        },
+        "公文書への誤り挿入/同音語": {
+          "count": 12500,
+          "position": 9069,
+          "correct": 6427,
+          "control": 7648
+        },
+        "公文書への誤り挿入/脱字": {
+          "count": 12500,
+          "position": 7313,
+          "correct": 4507,
+          "control": 6834
+        },
+        "公文書への誤り挿入/誤変換": {
+          "count": 12500,
+          "position": 9808,
+          "correct": 7803,
+          "control": 6850
+        },
+        "公文書への誤り挿入/重複": {
+          "count": 12500,
+          "position": 11768,
+          "correct": 11404,
+          "control": 6973
+        }
+      }
+    },
+    "laws": {
+      "inputs": "b48c403c7f7dde4cc3308920d78bf0123e446c21f23a0e5ef2891a67d9100f35",
+      "diagnostics": "2200fd81073f21257ec5d16cf3167a7e037746053417cd0b6e8962d7a9dee728",
+      "totals": {
+        "count": 300000,
+        "flagged": 173260,
+        "diagnostics": 612123
+      },
+      "categories": {
+        "法令": {
+          "count": 200000,
+          "flagged": 130626,
+          "diagnostics": 522619
+        },
+        "国会会議録": {
+          "count": 100000,
+          "flagged": 42634,
+          "diagnostics": 89504
+        }
+      },
+      "sample": {
+        "count": 300,
+        "flagged": 175,
+        "diagnostics": 544
+      },
+      "codes": {
+        "kanji-run-length": 176755,
+        "noun-chain": 49438,
+        "kanji-opening": 13717,
+        "orthography-variant": 13689,
+        "long-sentence": 89485,
+        "sentence-complexity": 116628,
+        "comma-count": 59227,
+        "even-dash": 3897,
+        "no-particle-chain": 37554,
+        "redundant-expression": 8245,
+        "okurigana-variant": 1687,
+        "passive-overuse": 2290,
+        "particle-repetition": 10852,
+        "bracket-depth": 2101,
+        "jouyou-kanji": 7230,
+        "bracket-quote-mismatch": 2685,
+        "matawa-wakushikuwa": 883,
+        "hiragana-run-length": 3581,
+        "numeral-style-mix": 2804,
+        "ambiguous-term": 1312,
+        "beki-usage": 294,
+        "oyobi-narabini": 326,
+        "kana-usage": 2689,
+        "katakana-chouon": 408,
+        "verb-particle-mismatch": 285,
+        "style-inconsistency": 777,
+        "punctuation-style-mix": 188,
+        "term-notation": 85,
+        "conjunction-repetition": 10,
+        "even-wave": 9,
+        "homophone": 111,
+        "period-before-close-bracket": 16,
+        "katakana-run-length": 27,
+        "sahen-verb": 93,
+        "monotonous-ending": 3,
+        "double-particle": 49,
+        "idiom-usage": 118,
+        "adversative-ga": 8,
+        "particle-sequence": 9,
+        "sa-ire": 49,
+        "even-leader": 5,
+        "weak-expression": 1245,
+        "adverb-agreement": 551,
+        "space-around-unit": 2,
+        "dash-tilde-normalization": 2,
+        "tautology": 6,
+        "twisted-sentence": 1,
+        "honorific-error": 318,
+        "tari-missing": 124,
+        "redundant-copula": 64,
+        "ambiguous-demonstrative": 73,
+        "double-negation": 24,
+        "ra-nuki": 34,
+        "pronoun-mix": 44,
+        "number-width-mix": 12,
+        "space-after-question-exclamation": 4
+      },
+      "lawCount": 7806,
+      "chars": 38399274
+    },
+    "sources": {
+      "法令": 7638,
+      "国会会議録": 168
+    },
+    "missing": {
+      "count": 35000,
+      "position": 8529,
+      "correct": 7558,
+      "control": 4865
+    },
+    "missingKinds": {
+      "誤変換": {
+        "count": 7000,
+        "position": 934,
+        "correct": 861,
+        "control": 976
+      },
+      "言い間違い": {
+        "count": 7000,
+        "position": 554,
+        "correct": 510,
+        "control": 969
+      },
+      "脱字": {
+        "count": 7000,
+        "position": 1480,
+        "correct": 1080,
+        "control": 971
+      },
+      "入れ替え": {
+        "count": 7000,
+        "position": 1426,
+        "correct": 1105,
+        "control": 973
+      },
+      "重複": {
+        "count": 7000,
+        "position": 4135,
+        "correct": 4002,
+        "control": 976
+      }
+    },
+    "unmentioned": {
+      "count": 34000,
+      "position": 8210,
+      "correct": 7240,
+      "control": 4765
+    },
+    "reviewed": {
+      "法令": {
+        "count": 200,
+        "flagged": 133,
+        "incorrect": 31,
+        "reasons": 36,
+        "diagnostics": 458
+      },
+      "合計": {
+        "count": 300,
+        "flagged": 175,
+        "incorrect": 45,
+        "reasons": 51,
+        "diagnostics": 544
+      },
+      "国会会議録": {
+        "count": 100,
+        "flagged": 42,
+        "incorrect": 14,
+        "reasons": 15,
+        "diagnostics": 86
+      }
+    }
+  },
+  "development": {
+    "baseline": {
+      "totals": {
+        "count": 4000,
+        "position": 1200,
+        "correct": 1092,
+        "control": 179
+      },
+      "kinds": {
+        "慣用句/重複": {
+          "count": 400,
+          "position": 299,
+          "correct": 292,
+          "control": 30
+        },
+        "慣用句/誤変換": {
+          "count": 400,
+          "position": 56,
+          "correct": 44,
+          "control": 30
+        },
+        "慣用句/言い間違い": {
+          "count": 400,
+          "position": 22,
+          "correct": 12,
+          "control": 30
+        },
+        "慣用句/脱字": {
+          "count": 400,
+          "position": 128,
+          "correct": 96,
+          "control": 30
+        },
+        "慣用句/入れ替え": {
+          "count": 400,
+          "position": 195,
+          "correct": 178,
+          "control": 35
+        },
+        "名詞の誤変換": {
+          "count": 1000,
+          "position": 95,
+          "correct": 85,
+          "control": 0
+        },
+        "同訓異字": {
+          "count": 500,
+          "position": 70,
+          "correct": 70,
+          "control": 2
+        },
+        "誤字脱字": {
+          "count": 500,
+          "position": 335,
+          "correct": 315,
+          "control": 22
+        }
+      },
+      "inputs": "4f46cb287e7041054f7336c3423fed1b3f0002f337e206a588d6e55c8c2559ce",
+      "diagnostics": "802f227a43a98bbf09ce191433307d5e2875a51b454c0c430e79a40a50b240a7",
+      "publicDiagnostics": "2adbe4c51f2646cec831bd0f2f5be87b550d02934118e240a337302d814d1505",
+      "publicIncorrect": 33
+    },
+    "current": {
+      "totals": {
+        "count": 4000,
+        "position": 3343,
+        "correct": 3315,
+        "control": 179
+      },
+      "kinds": {
+        "慣用句/重複": {
+          "count": 400,
+          "position": 360,
+          "correct": 355,
+          "control": 30
+        },
+        "慣用句/誤変換": {
+          "count": 400,
+          "position": 176,
+          "correct": 170,
+          "control": 30
+        },
+        "慣用句/言い間違い": {
+          "count": 400,
+          "position": 259,
+          "correct": 255,
+          "control": 30
+        },
+        "慣用句/脱字": {
+          "count": 400,
+          "position": 188,
+          "correct": 180,
+          "control": 30
+        },
+        "慣用句/入れ替え": {
+          "count": 400,
+          "position": 365,
+          "correct": 360,
+          "control": 35
+        },
+        "名詞の誤変換": {
+          "count": 1000,
+          "position": 995,
+          "correct": 995,
+          "control": 0
+        },
+        "同訓異字": {
+          "count": 500,
+          "position": 500,
+          "correct": 500,
+          "control": 2
+        },
+        "誤字脱字": {
+          "count": 500,
+          "position": 500,
+          "correct": 500,
+          "control": 22
+        }
+      },
+      "inputs": "4f46cb287e7041054f7336c3423fed1b3f0002f337e206a588d6e55c8c2559ce",
+      "diagnostics": "cc2f4d3fdfda1d482434a14bec259f6081d8fea5a9dc4ecb94479b61253b7a77",
+      "publicDiagnostics": "1d2e735aa3626adde3c8261db58527b1e0e376bf3525fbcf74e66052496d0b53",
+      "publicIncorrect": 0
+    },
+    "initial": {
+      "totals": {
+        "count": 4000,
+        "position": 3339,
+        "correct": 3311,
+        "control": 179
+      },
+      "kinds": {
+        "慣用句/重複": {
+          "count": 400,
+          "position": 360,
+          "correct": 355,
+          "control": 30
+        },
+        "慣用句/誤変換": {
+          "count": 400,
+          "position": 174,
+          "correct": 168,
+          "control": 30
+        },
+        "慣用句/言い間違い": {
+          "count": 400,
+          "position": 257,
+          "correct": 253,
+          "control": 30
+        },
+        "慣用句/脱字": {
+          "count": 400,
+          "position": 188,
+          "correct": 180,
+          "control": 30
+        },
+        "慣用句/入れ替え": {
+          "count": 400,
+          "position": 365,
+          "correct": 360,
+          "control": 35
+        },
+        "名詞の誤変換": {
+          "count": 1000,
+          "position": 995,
+          "correct": 995,
+          "control": 0
+        },
+        "同訓異字": {
+          "count": 500,
+          "position": 500,
+          "correct": 500,
+          "control": 2
+        },
+        "誤字脱字": {
+          "count": 500,
+          "position": 500,
+          "correct": 500,
+          "control": 22
+        }
+      },
+      "inputs": "4f46cb287e7041054f7336c3423fed1b3f0002f337e206a588d6e55c8c2559ce",
+      "diagnostics": "209d0fd5d94dd99ae090752308e470c9efbb6126c9742f8e6f30941b4fde8a2e",
+      "publicDiagnostics": "1d2e735aa3626adde3c8261db58527b1e0e376bf3525fbcf74e66052496d0b53",
+      "publicIncorrect": 0
+    }
+  },
+  "context": {
+    "baseline": {
+      "inputs": "32d105fd255440e3471e675634f81454bea3ac8c4b61502e58a614057584371b",
+      "diagnostics": "cad7079d84680d31e7882ba3682f449a52e7d181f71cd006d91867c3346ba06b",
+      "detail": {
+        "単独/誤変換": {
+          "count": 35,
+          "position": 3,
+          "correct": 2,
+          "control": 2
+        },
+        "二例/誤変換": {
+          "count": 35,
+          "position": 7,
+          "correct": 3,
+          "control": 7
+        },
+        "単独/言い間違い": {
+          "count": 35,
+          "position": 0,
+          "correct": 0,
+          "control": 2
+        },
+        "二例/言い間違い": {
+          "count": 35,
+          "position": 3,
+          "correct": 0,
+          "control": 7
+        },
+        "単独/脱字": {
+          "count": 35,
+          "position": 6,
+          "correct": 4,
+          "control": 2
+        },
+        "二例/脱字": {
+          "count": 35,
+          "position": 9,
+          "correct": 4,
+          "control": 7
+        },
+        "単独/入れ替え": {
+          "count": 35,
+          "position": 5,
+          "correct": 3,
+          "control": 2
+        },
+        "二例/入れ替え": {
+          "count": 35,
+          "position": 8,
+          "correct": 3,
+          "control": 7
+        },
+        "単独/重複": {
+          "count": 35,
+          "position": 11,
+          "correct": 10,
+          "control": 4
+        },
+        "二例/重複": {
+          "count": 35,
+          "position": 12,
+          "correct": 11,
+          "control": 6
+        },
+        "単独/名詞": {
+          "count": 50,
+          "position": 13,
+          "correct": 11,
+          "control": 4
+        },
+        "一例/名詞": {
+          "count": 50,
+          "position": 13,
+          "correct": 11,
+          "control": 4
+        },
+        "二例/名詞": {
+          "count": 50,
+          "position": 50,
+          "correct": 25,
+          "control": 50
+        },
+        "述語違い/名詞": {
+          "count": 50,
+          "position": 49,
+          "correct": 19,
+          "control": 46
+        }
+      }
+    },
+    "initial": {
+      "inputs": "32d105fd255440e3471e675634f81454bea3ac8c4b61502e58a614057584371b",
+      "diagnostics": "ffcab38741f873e31e697e633d81381193d4af2725e872afc0e87395d31f9315",
+      "detail": {
+        "単独/誤変換": {
+          "count": 35,
+          "position": 4,
+          "correct": 3,
+          "control": 2
+        },
+        "二例/誤変換": {
+          "count": 35,
+          "position": 7,
+          "correct": 4,
+          "control": 7
+        },
+        "単独/言い間違い": {
+          "count": 35,
+          "position": 0,
+          "correct": 0,
+          "control": 2
+        },
+        "二例/言い間違い": {
+          "count": 35,
+          "position": 3,
+          "correct": 0,
+          "control": 7
+        },
+        "単独/脱字": {
+          "count": 35,
+          "position": 7,
+          "correct": 5,
+          "control": 2
+        },
+        "二例/脱字": {
+          "count": 35,
+          "position": 9,
+          "correct": 5,
+          "control": 7
+        },
+        "単独/入れ替え": {
+          "count": 35,
+          "position": 6,
+          "correct": 4,
+          "control": 2
+        },
+        "二例/入れ替え": {
+          "count": 35,
+          "position": 8,
+          "correct": 4,
+          "control": 7
+        },
+        "単独/重複": {
+          "count": 35,
+          "position": 16,
+          "correct": 16,
+          "control": 4
+        },
+        "二例/重複": {
+          "count": 35,
+          "position": 17,
+          "correct": 17,
+          "control": 6
+        },
+        "単独/名詞": {
+          "count": 50,
+          "position": 13,
+          "correct": 11,
+          "control": 4
+        },
+        "一例/名詞": {
+          "count": 50,
+          "position": 13,
+          "correct": 11,
+          "control": 4
+        },
+        "二例/名詞": {
+          "count": 50,
+          "position": 50,
+          "correct": 25,
+          "control": 50
+        },
+        "述語違い/名詞": {
+          "count": 50,
+          "position": 49,
+          "correct": 19,
+          "control": 46
+        }
+      }
+    },
+    "current": {
+      "inputs": "32d105fd255440e3471e675634f81454bea3ac8c4b61502e58a614057584371b",
+      "diagnostics": "97c68fa57ea8e824fc147eab4322e47f9fb8f28cf772a3fc6a59fd4fd2f1eb5a",
+      "detail": {
+        "単独/誤変換": {
+          "count": 35,
+          "position": 5,
+          "correct": 4,
+          "control": 2
+        },
+        "二例/誤変換": {
+          "count": 35,
+          "position": 8,
+          "correct": 5,
+          "control": 7
+        },
+        "単独/言い間違い": {
+          "count": 35,
+          "position": 2,
+          "correct": 2,
+          "control": 2
+        },
+        "二例/言い間違い": {
+          "count": 35,
+          "position": 5,
+          "correct": 2,
+          "control": 7
+        },
+        "単独/脱字": {
+          "count": 35,
+          "position": 7,
+          "correct": 5,
+          "control": 2
+        },
+        "二例/脱字": {
+          "count": 35,
+          "position": 9,
+          "correct": 5,
+          "control": 7
+        },
+        "単独/入れ替え": {
+          "count": 35,
+          "position": 6,
+          "correct": 4,
+          "control": 2
+        },
+        "二例/入れ替え": {
+          "count": 35,
+          "position": 8,
+          "correct": 4,
+          "control": 7
+        },
+        "単独/重複": {
+          "count": 35,
+          "position": 16,
+          "correct": 16,
+          "control": 4
+        },
+        "二例/重複": {
+          "count": 35,
+          "position": 17,
+          "correct": 17,
+          "control": 6
+        },
+        "単独/名詞": {
+          "count": 50,
+          "position": 24,
+          "correct": 22,
+          "control": 4
+        },
+        "一例/名詞": {
+          "count": 50,
+          "position": 24,
+          "correct": 22,
+          "control": 4
+        },
+        "二例/名詞": {
+          "count": 50,
+          "position": 50,
+          "correct": 29,
+          "control": 50
+        },
+        "述語違い/名詞": {
+          "count": 50,
+          "position": 49,
+          "correct": 27,
+          "control": 46
+        }
+      }
+    }
+  }
+}

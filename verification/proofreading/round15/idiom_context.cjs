@@ -5,9 +5,8 @@ const idiomPairs = require('./idiom_pairs.cjs');
 const { summarize } = require('../score.cjs');
 const { digest, lookup } = require('../scale_records.cjs');
 
-function build(missing) {
+function build(missing, rows = idiomPairs()) {
   const families = new Set(missing);
-  const rows = idiomPairs();
   const out = [];
   for (let i = 0; i < rows.length; i += 1000) {
     const family = rows[i].family;
