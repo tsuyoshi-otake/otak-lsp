@@ -103,3 +103,39 @@ test('第12回の記録だけを集計し、存在しない回を初回扱いし
   assert.match(output, /jr 公文書 300 指摘・誤・保留 117 27 7/);
   assert.throws(() => score('--round99'), /指定した比較回はありません/);
 });
+
+test('比較対象を固定した回では同一原文の結果だけを結合し、比較対象の上書きを拒む', () => {
+  const row = { id: 'R', source: 1, sha256: 'a', jr: { mode: 4, n: 0, b: 0, v: 0, ms: 2, status: 'なし' } };
+  const result = { id: 'R', sha256: 'a', otak: { preset: 'official-notice', ms: 1, status: 'なし' } };
+  assert.equal(attachResults([row], [result], true, true)[0].jr, row.jr);
+  assert.throws(() => attachResults([row], [{ ...result, jr: row.jr }], true, true));
+  assert.throws(() => attachResults([row], [{ ...result, sha256: 'b' }], true, true));
+  assert.throws(() => attachResults([row], [result], true));
+  const output = execFileSync(process.execPath, [require.resolve('./score.cjs'), '--round13'],
+    { encoding: 'utf8', timeout: 10000, windowsHide: true });
+  assert.match(output, /全体 3000 \[ 2751, 2708, 85 \] \[ 1568, 917, 440 \]/);
+  assert.match(output, /otak 公文書 300 指摘・誤・保留 113 0 0/);
+  assert.match(output, /jr 公文書 300 指摘・誤・保留 117 27 7/);
+});
+
+test('3万組と法令3万文の集計が分割と整合し、目視判定は追加調整に使った100文を含まない', () => {
+  const { baseline, latest } = require('./round13/scale.json');
+  assert.deepEqual(latest.inputs, baseline.inputs);
+  const sample = readFileSync(path.join(__dirname, 'round13/law-review.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.equal(new Set(sample.map(r => r.sha256)).size, 100);
+  sample.forEach((r, i) => assert.equal(r.id, 'R000_' + String(10 + i * 300).padStart(5, '0')));
+  for (const [record, name, errors] of [[baseline, 'baseline', 10], [latest, 'current', 3]]) {
+    for (const type of ['pairs', 'laws']) {
+      assert.equal(record.all[type].count, 30000);
+      for (const [key, n] of Object.entries(record.all[type])) {
+        assert.equal(record.development[type][key] + record.held[type][key], n);
+      }
+    }
+    for (const part of ['all', 'held']) {
+      for (const [key, n] of Object.entries(record[part].pairs)) {
+        assert.equal(Object.values(record.categories).reduce((sum, r) => sum + r[part][key], 0), n);
+      }
+    }
+    assert.equal(sample.filter(r => r[name].reason).length, errors);
+  }
+});

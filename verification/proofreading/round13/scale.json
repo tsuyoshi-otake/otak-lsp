@@ -1,0 +1,318 @@
+{
+  "archives": {
+    "15.zip": "1e6e1ab60905da43efb38d9f45a90f7db1065b0072388f51b8da9d7022a0dc92",
+    "20.zip": "0c9a399a6e22b9c01558b2dfde5c6a5a4a63bfc6d06bd3c602f674b0013caa0c",
+    "21.zip": "fa3955c798b884dfffd21d31bdc28b41c4612067028c6f0c6e23fb3f0f4b5235",
+    "25.zip": "089c6aae25ad18180fd4f8383093dd5879f70c68c8e44ce9e8b980bd2d2a7b73",
+    "28.zip": "c2106f8edd39d1a4d93ba722bef3b3c62e39de20739eaf73016767a94e686d7e",
+    "30.zip": "18c3d0c4151256bb5b9ca374dba0c95993ace960aab801968f5969fb3969766a",
+    "31.zip": "14c1abe881ffd41f992633dc1befb017f0dcebb53523dbc2e64f46613658a9ad",
+    "32.zip": "0db00f0e920b57ad2b49e7d04e9158463f87cf0120cc610f74905cd53c428022",
+    "35.zip": "c07e7b8d0cb59cc4bbd9a01d9ca3d0a6138be2c52f64abea1d92b3d40dc4bbc7",
+    "42.zip": "c56ae7ca3fa8bfacf98983d02c71a492f51e56d886a4646ef9e9af80a7227f1e"
+  },
+  "baseline": {
+    "inputs": {
+      "pairs": "894ba152fd997ca202735f44d2a6238767117dcd4fb0a8136f5ef6a944932e94",
+      "laws": "07aa028aae8c8604e4dec15052df1303d91e89477392dece2de1a0c3c2653f7a"
+    },
+    "diagnostics": {
+      "pairs": "5f1cf51b402f7c8deddb0e1f7fcfd48ad7175574eb29db8afde09c728d2f25e4",
+      "laws": "80afad587e2583d6391316a9d7d703ddf83bad24ec871e8f278c5fd075ef474b"
+    },
+    "all": {
+      "pairs": {
+        "count": 30000,
+        "position": 12251,
+        "correct": 10520,
+        "control": 2799
+      },
+      "laws": {
+        "count": 30000,
+        "flagged": 15049,
+        "diagnostics": 28039,
+        "obsoleteKana": 374
+      }
+    },
+    "development": {
+      "pairs": {
+        "count": 24000,
+        "position": 9760,
+        "correct": 8318,
+        "control": 2246
+      },
+      "laws": {
+        "count": 24100,
+        "flagged": 12148,
+        "diagnostics": 22667,
+        "obsoleteKana": 301
+      }
+    },
+    "held": {
+      "pairs": {
+        "count": 6000,
+        "position": 2491,
+        "correct": 2202,
+        "control": 553
+      },
+      "laws": {
+        "count": 5900,
+        "flagged": 2901,
+        "diagnostics": 5372,
+        "obsoleteKana": 73
+      }
+    },
+    "categories": {
+      "名詞の誤変換": {
+        "all": {
+          "count": 5000,
+          "position": 605,
+          "correct": 605,
+          "control": 0
+        },
+        "held": {
+          "count": 1000,
+          "position": 190,
+          "correct": 190,
+          "control": 0
+        }
+      },
+      "同訓異字": {
+        "all": {
+          "count": 5000,
+          "position": 1375,
+          "correct": 1325,
+          "control": 0
+        },
+        "held": {
+          "count": 1000,
+          "position": 275,
+          "correct": 275,
+          "control": 0
+        }
+      },
+      "慣用句": {
+        "all": {
+          "count": 5000,
+          "position": 75,
+          "correct": 25,
+          "control": 0
+        },
+        "held": {
+          "count": 1000,
+          "position": 25,
+          "correct": 25,
+          "control": 0
+        }
+      },
+      "音便": {
+        "all": {
+          "count": 2500,
+          "position": 2450,
+          "correct": 2450,
+          "control": 0
+        },
+        "held": {
+          "count": 500,
+          "position": 475,
+          "correct": 475,
+          "control": 0
+        }
+      },
+      "誤字脱字": {
+        "all": {
+          "count": 2500,
+          "position": 1740,
+          "correct": 1740,
+          "control": 0
+        },
+        "held": {
+          "count": 500,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        }
+      },
+      "技術表記": {
+        "all": {
+          "count": 5000,
+          "position": 3920,
+          "correct": 3195,
+          "control": 300
+        },
+        "held": {
+          "count": 1000,
+          "position": 716,
+          "correct": 603,
+          "control": 50
+        }
+      },
+      "公文書への誤り挿入": {
+        "all": {
+          "count": 5000,
+          "position": 2086,
+          "correct": 1180,
+          "control": 2499
+        },
+        "held": {
+          "count": 1000,
+          "position": 410,
+          "correct": 234,
+          "control": 503
+        }
+      }
+    }
+  },
+  "latest": {
+    "inputs": {
+      "pairs": "894ba152fd997ca202735f44d2a6238767117dcd4fb0a8136f5ef6a944932e94",
+      "laws": "07aa028aae8c8604e4dec15052df1303d91e89477392dece2de1a0c3c2653f7a"
+    },
+    "diagnostics": {
+      "pairs": "0641fecd801442ba3ddf63d87b21bf07a56bae6282ec70060524876905fdfe4d",
+      "laws": "cec1a50ff389f2a22b4d39a16be21396c33144c9b13406f31a54e26e8aa66c76"
+    },
+    "all": {
+      "pairs": {
+        "count": 30000,
+        "position": 24527,
+        "correct": 23867,
+        "control": 2224
+      },
+      "laws": {
+        "count": 30000,
+        "flagged": 13167,
+        "diagnostics": 22260,
+        "obsoleteKana": 0
+      }
+    },
+    "development": {
+      "pairs": {
+        "count": 24000,
+        "position": 21018,
+        "correct": 20465,
+        "control": 1766
+      },
+      "laws": {
+        "count": 24100,
+        "flagged": 10600,
+        "diagnostics": 17890,
+        "obsoleteKana": 0
+      }
+    },
+    "held": {
+      "pairs": {
+        "count": 6000,
+        "position": 3509,
+        "correct": 3402,
+        "control": 458
+      },
+      "laws": {
+        "count": 5900,
+        "flagged": 2567,
+        "diagnostics": 4370,
+        "obsoleteKana": 0
+      }
+    },
+    "categories": {
+      "名詞の誤変換": {
+        "all": {
+          "count": 5000,
+          "position": 4150,
+          "correct": 4150,
+          "control": 0
+        },
+        "held": {
+          "count": 1000,
+          "position": 315,
+          "correct": 315,
+          "control": 0
+        }
+      },
+      "同訓異字": {
+        "all": {
+          "count": 5000,
+          "position": 4000,
+          "correct": 4000,
+          "control": 0
+        },
+        "held": {
+          "count": 1000,
+          "position": 400,
+          "correct": 400,
+          "control": 0
+        }
+      },
+      "慣用句": {
+        "all": {
+          "count": 5000,
+          "position": 3100,
+          "correct": 3100,
+          "control": 0
+        },
+        "held": {
+          "count": 1000,
+          "position": 150,
+          "correct": 150,
+          "control": 0
+        }
+      },
+      "音便": {
+        "all": {
+          "count": 2500,
+          "position": 2500,
+          "correct": 2500,
+          "control": 0
+        },
+        "held": {
+          "count": 500,
+          "position": 500,
+          "correct": 500,
+          "control": 0
+        }
+      },
+      "誤字脱字": {
+        "all": {
+          "count": 2500,
+          "position": 2445,
+          "correct": 2445,
+          "control": 0
+        },
+        "held": {
+          "count": 500,
+          "position": 480,
+          "correct": 480,
+          "control": 0
+        }
+      },
+      "技術表記": {
+        "all": {
+          "count": 5000,
+          "position": 4848,
+          "correct": 4769,
+          "control": 0
+        },
+        "held": {
+          "count": 1000,
+          "position": 967,
+          "correct": 967,
+          "control": 0
+        }
+      },
+      "公文書への誤り挿入": {
+        "all": {
+          "count": 5000,
+          "position": 3484,
+          "correct": 2903,
+          "control": 2224
+        },
+        "held": {
+          "count": 1000,
+          "position": 697,
+          "correct": 590,
+          "control": 458
+        }
+      }
+    }
+  }
+}
