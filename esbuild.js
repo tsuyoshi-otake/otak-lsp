@@ -1,6 +1,7 @@
 const esbuild = require('esbuild');
 const path = require('path');
 const fs = require('fs');
+const { buildPackedDictionary } = require('./scripts/contextual-nouns/kuromoji.cjs');
 
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
@@ -10,15 +11,22 @@ const watch = process.argv.includes('--watch');
  */
 async function buildServer() {
   const ctx = await esbuild.context({
-    entryPoints: ['server/src/main.ts'],
+    entryPoints: {
+      main: 'server/src/main.ts',
+      generatedGlossaryData: 'server/src/hover/generatedGlossaryData.ts',
+      contextualNounsWorker: 'server/src/contextualNouns/worker.ts',
+    },
     bundle: true,
     format: 'cjs',
     minify: production,
     sourcemap: !production,
     sourcesContent: false,
     platform: 'node',
-    outfile: 'server/out/main.js',
-    external: ['vscode', 'kuromoji'],
+    outdir: 'server/out',
+    define: { OTAK_PACKED_IPADIC: 'true' },
+    // ブラウザー向けの内蔵ローダーを避け、WASM 専用の CommonJS 版を固定する。
+    alias: { 'onnxruntime-web/wasm': require.resolve('onnxruntime-web/wasm') },
+    external: ['vscode', 'kuromoji', './generatedGlossaryData'],
     logLevel: 'warning'
   });
 
@@ -130,9 +138,28 @@ async function buildClient() {
   }
 }
 
+async function buildNounAssets() {
+  // モデルと、各行列のファイル内位置を記録した配置情報の取り違えを防ぐ。
+  const { createHash } = require('node:crypto');
+  for (const name of ['detector', 'mlm']) {
+    const base = path.join(__dirname, 'resources/contextual-nouns', name);
+    const digest = createHash('sha256');
+    for await (const bytes of fs.createReadStream(base + '.onnx')) digest.update(bytes);
+    if (digest.digest('hex') !== JSON.parse(fs.readFileSync(base + '.json', 'utf8')).sha256) {
+      throw new Error(name + ' の重みと配置情報が一致しません。layout.py で再生成してください。');
+    }
+  }
+  await require('./scripts/contextual-nouns/readings.cjs')();
+  const dist = path.dirname(require.resolve('onnxruntime-web/wasm'));
+  for (const extension of ['mjs', 'wasm']) {
+    const file = 'ort-wasm-simd-threaded.' + extension;
+    fs.copyFileSync(path.join(dist, file), path.join(__dirname, 'server/out', file));
+  }
+}
+
 async function main() {
   try {
-    await Promise.all([buildServer(), buildAdvancedRulesWorker(), buildDictionaryWorker(), buildClient()]);
+    await Promise.all([buildServer(), buildNounAssets(), buildPackedDictionary(), buildAdvancedRulesWorker(), buildDictionaryWorker(), buildClient()]);
     if (!watch) {
       console.log('Build completed successfully');
     }

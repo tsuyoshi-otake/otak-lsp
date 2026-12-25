@@ -1,4 +1,5 @@
-// node verification/proofreading/score.cjs [--round11|--round12|--round13|--round17] [人工例のJSONL] [公文書のJSONL] [第11回のみ補助試験のJSONL]
+// node verification/proofreading/score.cjs [--round11|--round12|--round13|--round17|--round18|--round19|--round20|--round21] [人工例のJSONL] [公文書のJSONL] [第11回のみ補助試験のJSONL]
+// --compare 旧版.jsonl 新版.jsonl で、measure.cjs の出力のうち時間以外が同一か確認する。
 // 引数なしでは記録済みの初回値を集計する。比較用の文や判断は言語サーバーには渡さない。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -98,7 +99,7 @@ function validateResult(row, { otak, jr }, isPublic) {
   }
 }
 
-// 第13回と第17回では比較対象を第12回に固定し、otak-lsp の結果だけを差し替える。
+// 同じ入力での再比較では、初回の比較対象を固定し、otak-lsp の結果だけを差し替える。
 // 測定値が欠けているときに他の回の診断や判定を補わない。
 function attachResults(original, results, isPublic, fixedComparator = false) {
   assert.equal(results.length, original.length);
@@ -115,16 +116,33 @@ function attachResults(original, results, isPublic, fixedComparator = false) {
   });
 }
 
-// 改善後に固定した入力の順序・文面・出典を照合する。改行コードの差は無視する。
-function validateRound12(rows, publicRows, sources) {
+// 測定前に固定した入力の順序・文面・出典を照合する。改行コードの差は無視する。
+const inputHashes = {
+  round12: {
+    pairs: '94334c8e5a2d12363ecb78cea1ba63f3c9a0e660743438b33964b02d26cb998f',
+    passages: '221630781ccf698bbdb66502a16d52c287c986467723d2419bf8db8de6813e5a',
+    sources: '28d49921f2959c81a18a095d5adb3fc7e72a9b2f33bf1483175fac339ed5cc4d'
+  },
+  round18: {
+    pairs: '79af79c895afd98d87a78a687567ffdeb3f8d07acf2397e0b6e791684adce8f1',
+    passages: '43dd6b9e5c0c16a647d48dcb138c6d69c30eb4acd9b49da061eafc8be997a3b9',
+    sources: '8f4c851c6bae4f5bf07a783d1f01a696d8f2cb14fc67c18fe7d559ff54382c00'
+  },
+  round20: {
+    pairs: '46db16c1b07e0dd5b3e3919a5179a8f1c7ee50fdf8d24f171b3e2bc938686755',
+    passages: 'ea5b7fa61f0b4c0f79f78f66c8f0e0117a1dd03e8f8aad7454c06e7ad14aa9b1',
+    sources: '768b122643f99063efbe9597ea7e83d465c749d9429f5085dcdc4d02b80a2d3e'
+  }
+};
+
+function validateInputs(rows, publicRows, sources, hashes) {
   const hashLines = list => digest(list.map(r => JSON.stringify(r)).join('\n') + '\n');
   assert.equal(hashLines(rows.map(({ id, category, kind, bad, good }) => ({ id, category, kind, bad, good }))),
-    '94334c8e5a2d12363ecb78cea1ba63f3c9a0e660743438b33964b02d26cb998f', '人工例の入力が変わっています');
+    hashes.pairs, '人工例の入力が変わっています');
   assert.equal(hashLines(publicRows.map(({ id, source, location, length, sha256 }) =>
     ({ id, source, location, length, sha256 }))),
-    '221630781ccf698bbdb66502a16d52c287c986467723d2419bf8db8de6813e5a', '原文の参照情報が変わっています');
-  assert.equal(digest(JSON.stringify(sources)),
-    '28d49921f2959c81a18a095d5adb3fc7e72a9b2f33bf1483175fac339ed5cc4d', '出典が変わっています');
+    hashes.passages, '原文の参照情報が変わっています');
+  assert.equal(digest(JSON.stringify(sources)), hashes.sources, '出典が変わっています');
   const expected = { 技術文書: modes[1], '告示・通知': modes[2], '解説・広報': modes[3] };
   for (const row of rows) {
     assert.equal(row.otak.preset, expected[row.category] ?? modes[0], row.id);
@@ -163,23 +181,57 @@ function scoreProbes(fresh) {
     '公文書想定12文の指摘あり', official.filter(hits => hits.length > 0).length);
 }
 
+function compareRuns(before, after) {
+  assert.ok(before.length, '比較する文書がありません');
+  assert.equal(before.length, after.length, '文書数が異なります');
+  const keys = new Set();
+  for (let i = 0; i < before.length; i++) {
+    const { ms: oldMs, ...a } = before[i];
+    const { ms: newMs, ...b } = after[i];
+    assert.ok(a.key && !keys.has(a.key) && Array.isArray(a.hits), '測定記録が不正です');
+    keys.add(a.key);
+    assert.ok(Number.isFinite(oldMs) && Number.isFinite(newMs), '測定時間が不正です');
+    assert.deepEqual(a, b, a.key + ' の入力・設定・診断・候補・修正に差があります');
+  }
+  return [before, after].map(rows => {
+    const ms = rows.map(row => row.ms);
+    const total = ms.reduce((sum, t) => sum + t, 0);
+    return { documents: rows.length, meanMs: (total / rows.length).toFixed(2), medianAndP95Ms: quantiles(ms) };
+  });
+}
+
 function run() {
   const args = process.argv.slice(2);
+  if (args[0] === '--compare') {
+    assert.equal(args.length, 3, '--compare 旧版.jsonl 新版.jsonl');
+    const [before, after] = compareRuns(load(args[1]), load(args[2]));
+    console.log('時間以外の全項目が一致', { before, after });
+    return;
+  }
   const round = args[0]?.startsWith('--') ? args.shift().slice(2) : 'round10';
-  assert(['round10', 'round11', 'round12', 'round13', 'round17'].includes(round), '指定した比較回はありません');
+  assert(['round10', 'round11', 'round12', 'round13', 'round17', 'round18', 'round19', 'round20', 'round21'].includes(round), '指定した比較回はありません');
   const repeat = round === 'round11';
-  const fixedComparator = round === 'round13' || round === 'round17';
-  const parent = fixedComparator ? 'round12' : repeat ? 'round10' : round;
+  const parent = ({ round11: 'round10', round13: 'round12', round17: 'round12', round19: 'round18',
+    round21: 'round20' })[round] ?? round;
+  const fixedComparator = parent !== round && !repeat;
   const read = (name, isPublic) => parent === round ? data(name, round) :
     attachResults(data(name, parent), data(name, round), isPublic, fixedComparator);
   const rows = read('pairs', false);
   const publicRows = read('public', true);
   const sources = require('./' + parent + '/sources.json');
-  if (parent === 'round12') validateRound12(rows, publicRows, sources);
+  if (inputHashes[parent]) validateInputs(rows, publicRows, sources, inputHashes[parent]);
+  if (round === 'round20') {
+    for (const row of rows) validateResult(row, row, false);
+    for (const row of publicRows) validateResult(row, row, true);
+  }
   if (fixedComparator) {
-    assert.equal(digest(JSON.stringify([...rows, ...publicRows].map(r => r.jr))),
-      'ab2c26437337c5dceb88cb5b3b80f16c037fc3803da5bbd905bcf267a0ca60f1', '比較対象の実測値が変わっています');
-    console.log('Just Right!7 は同じ入力での第12回の実測値を使用。');
+    const expected = {
+      round12: 'ab2c26437337c5dceb88cb5b3b80f16c037fc3803da5bbd905bcf267a0ca60f1',
+      round18: 'e4c2d3721ace18ff43bf38954b2b51d8a63663a6406fc53bd1264f2cfb368b5c',
+      round20: '4796e4231cca8ad3aad660d55723816210087f729b63986da0e0a33ec906d83c',
+    }[parent];
+    assert.equal(digest(JSON.stringify([...rows, ...publicRows].map(r => r.jr))), expected, '比較対象の実測値が変わっています');
+    console.log('Just Right!7 は同じ入力での第' + parent.slice(5) + '回の実測値を使用。');
   }
   assert.equal(rows.length, 3000);
   assert.equal(new Set(rows.map(r => r.id)).size, rows.length);
@@ -217,6 +269,17 @@ function run() {
     assert.equal(list.length, [500, 500, 500, 500, 500, 400, 100, 3000][i]);
     console.log(category, list.length, summarize(list, 'otak'), summarize(list, 'jr'));
   }
+  if (round === 'round21') {
+    const { splitChanges } = require('./round20/changes.cjs');
+    for (const row of splitChanges(rows, summarize).filter(item => item[1] === '未出')) console.log(...row);
+  }
+  if (parent === 'round18' || parent === 'round20') {
+    for (const [name, list] of [
+      ['名詞の誤変換', rows.filter(r => r.category === '同音異義語' && r.kind.startsWith('名詞・'))],
+      ['語句の重複', rows.filter(r => r.kind === '語句の重複')],
+      ['用語の取り違え', rows.filter(r => r.kind === '用語の取り違え')],
+    ]) console.log(name, list.length, summarize(list, 'otak'), summarize(list, 'jr'));
+  }
   if (publicInput) {
     const records = load(publicInput);
     assert.equal(records.length, 300);
@@ -251,4 +314,4 @@ function run() {
 }
 
 if (require.main === module) run();
-module.exports = { difference, overlaps, flags, summarize, quantiles, attachResults };
+module.exports = { difference, overlaps, flags, summarize, quantiles, attachResults, compareRuns };

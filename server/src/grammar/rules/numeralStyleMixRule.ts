@@ -14,27 +14,7 @@ import {
   AdvancedDiagnostic
 } from '../../../../shared/src/advancedTypes';
 import { isEmpty } from '../../utils/arrayUtils';
-
-/**
- * 漢数字からアラビア数字への変換マップ
- */
-const KANJI_TO_ARABIC: Map<string, string> = new Map([
-  ['〇', '0'], ['零', '0'],
-  ['一', '1'], ['壱', '1'],
-  ['二', '2'], ['弐', '2'],
-  ['三', '3'], ['参', '3'],
-  ['四', '4'],
-  ['五', '5'],
-  ['六', '6'],
-  ['七', '7'],
-  ['八', '8'],
-  ['九', '9'],
-  ['十', '10'],
-  ['百', '100'],
-  ['千', '1000'],
-  ['万', '10000'],
-  ['億', '100000000'],
-]);
+import { isKanjiNumeral, kanjiToArabic } from '../../utils/kanjiNumeral';
 
 /**
  * 漢数字のパターン
@@ -59,6 +39,25 @@ function isRateUnit(text: string, start: number, end: number): boolean {
     /^(?:日|週|月|年|時間|人|回|台|件)[一-龯]{1,8}(?:量|率|額|数|費|高|値|限度)/u.test(text.slice(end, end + 12));
 }
 
+// 基数と、表記を比較・変換する数値は文章中の数量と役割が異なる。「十進数の二十問」は通常の数量。
+function isRadixExpression(text: string, start: number, end: number): boolean {
+  const before = text.slice(Math.max(0, start - 18), start);
+  const after = text.slice(end, end + 14);
+  if (/^進(?:法|数|表記|演算|展開|符号|コード)/u.test(after)) return true;
+  if (!/^(?:[はをにとが、，。）」』]|です|である|だ|$)/u.test(after)) return false;
+  return /進(?:数|法)(?:の|なら|で(?:は|表すと|書くと|示すと)?|に(?:直すと|変換すると))$/u.test(before) ||
+    /^[をは][〇零一二三四五六七八九十百0-9０-９]{1,4}進(?:数|法)[でに]/u.test(after);
+}
+
+// 「同一」「統一」の末尾や資格区分の数字は、本文の数量の表記に合わせない。
+// 「二種類」「三種の資料」のように実際に数を表す場合は比較対象に残す。
+function isDesignation(text: string, start: number, end: number): boolean {
+  const tail = text.slice(end, end + 16);
+  if (end === start + 1 && text[start] === '一' &&
+      (/[同統均唯単画]/u.test(text[start - 1] ?? '') || /^の\p{Script=Han}/u.test(tail))) return true;
+  return /^(?:種|等|級|類)(?!類)[\p{Script=Han}ァ-ヺー]{0,8}(?:免許|資格|登録|許可|認定|検定|技能|技師|士|職|事業|施設|区域|建築|設備)/u.test(tail);
+}
+
 /**
  * 数字表記混在バリデーター
  */
@@ -70,7 +69,7 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
    * 漢数字かどうかを判定
    */
   isKanjiNumeral(char: string): boolean {
-    return KANJI_TO_ARABIC.has(char);
+    return isKanjiNumeral(char);
   }
 
   /**
@@ -96,8 +95,9 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
       // 一文字は数詞として独立したトークンだけを対象にする。
       // 慣用表記、複合語の接頭辞、住所の丁目と「第」に続く序数は除外する。
       const next = match.index + match[0].length;
+      if (isRadixExpression(text, match.index, next)) continue;
       if (preceding === '第' && /^[条項号編章節款目]/u.test(text[next] ?? '')) continue;
-      if (isAnnexNumber(text, match.index, next)) continue;
+      if (isAnnexNumber(text, match.index, next) || isDesignation(text, match.index, next)) continue;
       // 異なる階層を示す漢数字と枝番号は、それぞれの表記を維持する。
       if (/^の[0-9０-９]+(?:の|[をがはにでと、。）」]|$)/u.test(text.slice(next, next + 12)) &&
           (!preceding || /[第、。\s（「]/u.test(preceding))) continue;
@@ -121,6 +121,7 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
       if ((!before || /[\r\n]$/u.test(before)) && after.startsWith('　')) continue;
       // 表の「１の一、二」などは、項とその中の区分を異なる数字で参照する。
       const end = match.index + match[0].length;
+      if (isRadixExpression(text, match.index, end)) continue;
       // 「別表第十（３）」や「（３）の欄」は他の項目と照合するための符号。
       // 括弧付きの数量（定員（３）名など）まで一律に除外しない。
       if (/[（(]$/u.test(before) && /^[）)]/u.test(after) &&
@@ -138,46 +139,8 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
     return { kanji, arabic };
   }
 
-  /**
-   * 桁数字または万・億までの位取り表記を変換。不正・曖昧な表記は変換しない。
-   */
   kanjiToArabic(kanjiNum: string): string | null {
-    if (!kanjiNum || [...kanjiNum].some(char => !KANJI_TO_ARABIC.has(char))) return null;
-    if (!/[十百千万億]/.test(kanjiNum)) {
-      return [...kanjiNum].map(char => KANJI_TO_ARABIC.get(char)).join('');
-    }
-
-    const smallUnits: Record<string, number> = { 十: 10, 百: 100, 千: 1000 };
-    const largeUnits: Record<string, number> = { 万: 10000, 億: 100000000 };
-    let total = 0;
-    let group = 0;
-    let pending: number | null = null;
-    let previousSmall = 10000;
-    let previousLarge = Infinity;
-    for (const char of kanjiNum) {
-      const digit = KANJI_TO_ARABIC.get(char)!;
-      if (digit.length === 1) {
-        if (digit === '0' || pending !== null) return null;
-        pending = Number(digit);
-      } else if (smallUnits[char]) {
-        const unit = smallUnits[char];
-        if (unit >= previousSmall) return null;
-        group += (pending ?? 1) * unit;
-        pending = null;
-        previousSmall = unit;
-      } else {
-        const unit = largeUnits[char];
-        if (!unit || unit >= previousLarge) return null;
-        group += pending ?? 0;
-        if (group === 0) return null;
-        total += group * unit;
-        group = 0;
-        pending = null;
-        previousSmall = 10000;
-        previousLarge = unit;
-      }
-    }
-    return String(total + group + (pending ?? 0));
+    return kanjiToArabic(kanjiNum);
   }
 
   /**

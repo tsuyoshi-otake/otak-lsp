@@ -94,6 +94,9 @@ function replacementFor(
       if (hint === '句点「。」を追加する' && japaneseWord.test(oldText)) return oldText + '。';
       return undefined;
     case 'bracket-quote-mismatch':
+      if ((/^[にと]$/u.test(oldText) && /^[」』][にと]$/u.test(hint) ||
+          /^[」』】]$/u.test(oldText) && /^[）)][」』】]$/u.test(hint)) && hint.endsWith(oldText)) return hint;
+      if (oldText === '。' && /^。[)）]$/u.test(hint)) return hint;
       if (closeBracket.test(oldText) && closeBracket.test(hint)) return hint;
       if (hint === '不要な括弧を削除する' && (closeBracket.test(oldText) || /^[「『（【〈《〔｛［]$/u.test(oldText))) return '';
       return undefined;

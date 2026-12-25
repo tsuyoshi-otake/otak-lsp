@@ -187,6 +187,9 @@ function verbRepair(text: string, tokens: readonly Token[], i: number): Repair |
     return { start: first.start, end: extra.end, replacement: extra.surface };
   }
   if (!first.isVerb() || first.posDetail1 !== '自立' || first.baseForm === '*') return;
+  // 「建て／て／売る」のような連用形と接続助詞の並びは重複ではない。
+  if (extra.posDetail1 === '接続助詞' && /^[てで]$/u.test(extra.surface) &&
+      first.conjugationForm.startsWith('連用') && last?.isVerb() && last.posDetail1 === '自立') return;
   // 動詞の末尾を二度打ちすると、二文字目が「いる」「する」や次の名詞に吸収される。
   // 原形から生成した活用のうち、その一文字を外したときだけ接続できる形に限る。
   const final = first.surface.slice(-1);

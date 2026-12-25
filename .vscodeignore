@@ -10,10 +10,20 @@
 # esbuild が出力する拡張ホスト・言語サーバー・ワーカー
 !client/out/extension.js
 !server/out/main.js
+!server/out/generatedGlossaryData.js
 !server/out/advancedRulesWorker.js
 !server/out/dictionaryWorker.js
+!server/out/contextualNounsWorker.js
+!server/out/nounReadings.bin
+!server/out/nounVocabulary.bin
+!server/out/ort-wasm-simd-threaded.wasm
+!server/out/ort-wasm-simd-threaded.mjs
+!resources/contextual-nouns/*.onnx
+!resources/contextual-nouns/detector.json
+!resources/contextual-nouns/mlm.json
+!resources/contextual-nouns/*.txt
 
 # ライブラリ本体はバンドル済み。外部ファイルとして読む辞書とライセンスを同梱する。
-!node_modules/kuromoji-optimized/dict/*.dat.gz
+!server/out/ipadic/*.dat.gz
 !node_modules/*/LICENSE*
 !node_modules/*/NOTICE*

@@ -22,6 +22,11 @@ export function preserveKanji(
   start: number,
   token?: Token | null
 ): boolean {
+  // 文化審議会「公用文作成の考え方」Ⅰ-1（3）。告示では「既に」を漢字で表記する。
+  // https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93651301_01.pdf#page=24
+  if (config.proofreadingOkuriganaMode === 'public-text-honkoku' && word === '既に') return true;
+  // 直後の状態を表す「出来たて」では、接尾辞の前半までを助動詞扱いしない。
+  if (word === '出来た' && /^て(?:の|を|は|で|だ|が|に|から|[、。！]|$)/u.test(documentText.slice(start + word.length, start + word.length + 3))) return true;
   if (config.enableOyobiNarabini && (word === '及び' || word === '並びに')) return true;
   if (config.enableMatawaWakushikuwa &&
       (word === '若しくは' || word === '又は' || (word === '又' && documentText.startsWith('又は', start)))) return true;
@@ -47,6 +52,6 @@ export function preserveKanji(
   // 「揚げ物」「食べ物」や、別トークンの接尾語になった「物」は形式名詞として開かない。
   if (token !== undefined && (token?.surface !== '物' || token.pos !== '名詞' || token.posDetail1 !== '非自立')) return true;
   // 「物を棚に置く」など、目的地を挟んで物理的な操作を表す用法も対象にする。
-  return /^物を(?:[\p{Script=Han}ぁ-ゖァ-ヺー]{1,12}[にへ])?(?:持参|持ち|持つ|持っ|運|置|買|送|受け取|渡|保管|提出|入れ|並べ|載せ)/u
+  return /^物を(?:[\p{Script=Han}ぁ-ゖァ-ヺー]{1,12}[にへ])?(?:持参|持ち|持つ|持っ|運|置|買|送|受け取|渡|保管|提出|入れ|並べ|載せ|食べ|召し上が|飲|口に|味わ|調理|動か|移動|移[さしすせそ]|落と|押[さしすせそ]|引[いかきくけこ]|拾|洗|壊|捨て|つか[まみむめもん])/u
     .test(documentText.slice(start, start + 18));
 }

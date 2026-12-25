@@ -49,6 +49,18 @@ register('工場', material, /出荷額|生産額|生産量|稼働率|生産性|
 register('血管', /心臓|脳|肺|皮膚|腕|手首|脚|毛細|眼底|網膜|首|腹部|筋肉/u,
   /太さ|走行|断面|壁|血流|内径|狭窄/u, /超音波|画像|顕微鏡|造影|測定|観察|検査/u);
 
+// 一般名詞にもなる姓・地名には、通常の読み候補だけを使わない。
+// 採掘するものと施設固有の属性の双方がそろうときだけ普通名詞の意味を考える。
+register('鉱山',
+  /(?:鉱石|鉱物|金|銀|銅|鉄|水銀|鉄鉱石|石炭|石灰石|石英|亜鉛|ニッケル|ウラン|ダイヤモンド)(?:を|が)(?:採掘|産出|採取)(?:す[るべ]|した|してい[るた]|され[たる]|されてい[るた])/u,
+  /埋蔵量|採掘量|産出量|鉱脈|規模|坑道|坑口|閉山時期|操業期間|生産量|鉱床/u,
+  /分か|わか|知[るりっ]|調べ|記録|推定|確認|測定|見積も|見学|探[しす]|比較|増[え加]|減[っ少]/u,
+  '高山');
+
+export function hasCommonNounReading(word: string, observed: string, expected: string): boolean {
+  return word === '高山' && observed === 'タカヤマ' && expected === 'コウザン';
+}
+
 export function matchesAttribute(word: string, context: NounContext, region?: string): boolean {
   return uses.get(word)?.some(use => (!region || use.geographicAlias === region) && use.matches(context)) ?? false;
 }

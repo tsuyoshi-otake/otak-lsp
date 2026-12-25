@@ -150,7 +150,8 @@ export function checkTariMissing(ctx: ProofreadingRuleContext, tokens: Token[]):
         // 「屋根のある広場」のように後ろの名詞を修飾する節は後置の述語ではない。
         if (token.surface === token.baseForm && next?.isNoun() && !endsPredicate(next)) continue;
         // 「乾燥して縮む」の前半のように、対象や手段を伴わない接続形は後の述語につなぐ。
-        if (!argument && !indirectArgument && !circumstance && connectsByTe(next)) {
+        if (!argument && !indirectArgument && !circumstance && connectsByTe(next) &&
+            (!afterComma || token.baseForm === 'する')) {
           circumstance = true;
           afterComma = false;
           continue;

@@ -246,7 +246,9 @@ describe('generateSplitTypeScriptSources', () => {
     const awsIndexFile = files.find((file) => file.relativePath.endsWith(path.join('aws-services', 'index.ts')));
     const awsPartFile = files.find((file) => file.relativePath.endsWith(path.join('aws-services', 'part-001.ts')));
 
-    expect(files).toHaveLength(5);
+    const defaults = files.find((file) => file.relativePath === path.join('generatedGlossaryData', 'defaults.ts'));
+    expect(files).toHaveLength(6);
+    expect(defaults?.source).toContain("  'it',\n  'awsServices',\n  'otakLspSettings',");
     expect(aggregate?.source).toContain("import { GLOSSARY_ENTRIES as itEntries }");
     expect(aggregate?.source).toContain("entries: itEntries");
     expect(aggregate?.source).toContain("entries: awsServicesEntries");

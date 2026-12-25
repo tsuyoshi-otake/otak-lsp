@@ -1,9 +1,9 @@
 import { HonorificError } from '../../../../shared/src/advancedTypes';
 
 // 内外関係を本文だけで確定できない動作主体には、敬語の向きの確認を促す。
-const SPEAKER = /(?:私(?:ども|たち)?|わたくし|わたし|僕|弊社(?:の[^、。]{1,14})?|当社(?:の[^、。]{1,14})?)(?:が|は|も|から)/gu;
-const RESPECTED_SUBJECT = /(?:先生|教授|講師|恩師|委員長|座長|会長|学長|理事長|校長|館長|部長|所長|お客様)(?:が|は|も)/gu;
-const DESTINATION = /(?:ご自宅|御自宅|そちら|貴社|会場|窓口|受付|庁舎|校舎|[室館店所宅席方面])(?:へ|に)|へ/u;
+const SPEAKER = /(?:私(?:ども|たち)?|わたくし|わたし|僕|弊社(?:の[^、。]{1,14})?|当社(?:の[^、。]{1,14})?)(?:が|は|も|から|一人で|の(?:ほう|方)で)/gu;
+const RESPECTED_SUBJECT = /(?:先生|教授|講師|恩師|委員長|座長|会長|学長|理事長|校長|館長|部長|所長|社長|店長|市長|お客様|ご家族)(?:が|は|も)/gu;
+const DESTINATION = /(?:ご自宅|御自宅|そちら|貴社|会場|窓口|受付|庁舎|校舎|[室館店所宅席方面])(?:へ|に|まで)|へ/u;
 const FOOD = /(?:弁当|菓子|食事|料理|食|茶|水|コーヒー|紅茶|酒|飲み物|食べ物|パン)(?:を|も)/u;
 const FILLABLE_FIELD = /(?:名前|氏名|住所|連絡先|電話番号|所属|メールアドレス)(?:を|も)/u;
 const FORM = /(?:申込書|申請書|届出書|フォーム|用紙|記入欄|この欄)/u;
@@ -42,6 +42,14 @@ export function subjectSide(before: string): 'speaker' | 'respected' | undefined
 const speakerSide = (before: string): boolean => subjectSide(before) === 'speaker';
 const otherSide = (before: string): boolean => subjectSide(before) === 'respected';
 
+// 「私が用意した物を召し上がりますか」のような連体節や相手への質問を除く。
+function speakerStatement(before: string, after: string): boolean {
+  if (!speakerSide(before) || /^(?:か|[？?]|ように|と(?:聞|尋|思|言))/u.test(after)) return false;
+  const speaker = lastMatch(before, SPEAKER)!;
+  const clause = before.slice(speaker.index! + speaker[0].length);
+  return !/(?:した|する|したい|った|いた|けた|せた|ったら|れば|ですが|ますが|ので|のに)[^、]{0,20}(?:を|は|が|も|、)/u.test(clause);
+}
+
 function conjugatedPair(expression: RegExp, forms: Readonly<Record<string, string>>,
   scope: (before: string) => boolean, contextual = false): DirectionPattern {
   return {
@@ -51,6 +59,39 @@ function conjugatedPair(expression: RegExp, forms: Readonly<Record<string, strin
 }
 
 const PATTERNS: DirectionPattern[] = [
+  {
+    // 「ます」以降の時制や否定は原文を保持する。
+    expression: /(拝見|拝読|拝聴)なさい(?=ま[すしせ])/gu,
+    suggest: ([, stem], before) => otherSide(before) ? {
+      replacement: (stem === '拝見' ? 'ご覧' : stem === '拝読' ? 'お読み' : 'お聞き') + 'になり', contextual: true
+    } : undefined
+  },
+  {
+    expression: /申し上げ(まし[たて]|ます|ません)/gu,
+    suggest: ([, suffix], before, after) => otherSide(before) && (/(?:と|そう)$/u.test(before) || after.startsWith('ように'))
+      ? { replacement: 'おっしゃい' + suffix, contextual: true } : undefined
+  },
+  {
+    expression: /参り(?=ま[すしせ])/gu,
+    suggest: (_match, before) => otherSide(before) && /(?:へ|に|まで)$/u.test(before) &&
+      !/(?:墓|お寺|寺院|仏前|墓地|神社|参拝|初詣|お宮|神宮|お堂)(?:へ|に|まで)$/u.test(before)
+      ? { replacement: 'いらっしゃい', contextual: true } : undefined
+  },
+  {
+    expression: /お目にかか(?=りま[すしせ]|っ[たて]|る|らな|れば)/gu,
+    suggest: (_match, before) => otherSide(before) && /に$/u.test(before)
+      ? { replacement: 'お会いにな', contextual: true } : undefined
+  },
+  {
+    expression: /召し(?:上|あ)がり(ませんでした|まし[たて]|ます|ません)/gu,
+    suggest: ([, suffix], before, after) => speakerStatement(before, after)
+      ? { replacement: 'いただき' + suffix, contextual: true } : undefined
+  },
+  {
+    expression: /ご存[じ知](です|でした)/gu,
+    suggest: ([, suffix], before, after) => speakerStatement(before, after)
+      ? { replacement: '存じており' + (suffix === 'です' ? 'ます' : 'ました'), contextual: true } : undefined
+  },
   // ラ行特殊活用の敬語は「ます」の前がイ音便、「た・て」の前が促音便になる。
   {
     expression: /(おっしゃ|仰|いらっしゃ|なさ|くださ|下さ|ござ|御座)(り|る)(?=ま(?:す|し|せ))/gu,
@@ -149,8 +190,8 @@ const PATTERNS: DirectionPattern[] = [
   conjugatedPair(/いただきました|いただきます|いただいた|いただいて|いただく/gu,
     { いただきました: '召し上がりました', いただきます: '召し上がります', いただいた: '召し上がった', いただいて: '召し上がって', いただく: '召し上がる' },
     before => otherSide(before) && FOOD.test(before), true),
-  conjugatedPair(/いらっしゃいました|いらっしゃいます|いらっしゃった|いらっしゃって|いらっしゃらない|いらっしゃる/gu,
-    { いらっしゃいました: '伺いました', いらっしゃいます: '伺います', いらっしゃった: '伺った',
+  conjugatedPair(/いらっしゃいました|いらっしゃいます|いらっしゃいましょう|いらっしゃった|いらっしゃって|いらっしゃらない|いらっしゃる/gu,
+    { いらっしゃいました: '伺いました', いらっしゃいます: '伺います', いらっしゃいましょう: '伺いましょう', いらっしゃった: '伺った',
       いらっしゃって: '伺って', いらっしゃらない: '伺わない', いらっしゃる: '伺う' },
     before => speakerSide(before) && DESTINATION.test(before), true),
   conjugatedPair(/ご覧になりました|ご覧になります|ご覧になった|ご覧になって|ご覧にならない|ご覧になる/gu,
@@ -182,6 +223,12 @@ const PATTERNS: DirectionPattern[] = [
       const suru = ending.replace(/^なさ(?:い|っ|ら|る)/u, inflection => inflection === 'なさる' ? 'する' : 'し');
       return { replacement: stem + (stem.startsWith('ご') ? 'いた' : '') + suru, contextual: phone };
     }
+  },
+  {
+    expression: /おっしゃい(まし[たて]|ます|ません)/gu,
+    suggest: ([, suffix], before, after) => /(?:と|そう)$/u.test(before) &&
+      (speakerStatement(before, after) || /(?:私|わたし|わたくし)の名(?:前)?は[^、]{1,20}と$/u.test(before))
+      ? { replacement: '申し' + suffix, contextual: true } : undefined
   },
   conjugatedPair(/おっしゃいました|おっしゃいます|おっしゃった|おっしゃって|おっしゃらない|おっしゃる/gu,
     { おっしゃいました: '申し上げました', おっしゃいます: '申し上げます', おっしゃった: '申し上げた',

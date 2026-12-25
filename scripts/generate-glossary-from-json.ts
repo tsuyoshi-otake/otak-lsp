@@ -1006,6 +1006,24 @@ export function generateSplitTypeScriptSources(
   const categoryEntries = [...grouped.entries()];
   const aggregateLines: string[] = [];
 
+  // サーバー起動時の設定解決はカテゴリの順序だけを使い、約1万語の本文を読み込まない。
+  files.push({
+    relativePath: path.join('generatedGlossaryData', 'defaults.ts'),
+    source: [
+      '// このファイルは自動生成です。手動で編集しないでください。',
+      '// 生成コマンド: npx ts-node scripts/generate-glossary-from-json.ts',
+      '',
+      "import type { GlossaryId } from '../../../../shared/src/types';",
+      '',
+      '// glossaryData.ts の辞書と同じ順序で、末尾に手動定義の設定用語を加える。',
+      'export const DEFAULT_ENABLED_GLOSSARIES: ReadonlyArray<GlossaryId> = [',
+      ...categoryEntries.map(([id]) => `  '${id}',`),
+      "  'otakLspSettings',",
+      '];',
+      ''
+    ].join('\n'),
+  });
+
   aggregateLines.push('// このファイルは自動生成です。手動で編集しないでください。');
   aggregateLines.push(`// 生成元: ja.json (${totalEntries} エントリ, ${totalDomains} ドメイン)`);
   aggregateLines.push('// 生成コマンド: npx ts-node scripts/generate-glossary-from-json.ts');

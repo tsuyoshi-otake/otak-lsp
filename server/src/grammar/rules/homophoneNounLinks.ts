@@ -1,5 +1,6 @@
 import type { Token } from '../../../../shared/src/types';
 import type { NounContext, NounEntry } from './homophoneNounClues';
+import { modifierWidth } from './homophoneCaseModifiers';
 
 // 「A の B」「A を B する」「B した A」で辞書を共有するための索引。
 // 登録済みの二つの条件が修飾と動作・部位の組になっているときだけ扱う。
@@ -70,6 +71,7 @@ interface Dependency {
   heads: string[];
   before: string;
   independent: boolean;
+  adjuncts?: string[];
 }
 
 function fits(token: Token | undefined, source: string, offset: number): token is Token {
@@ -79,10 +81,73 @@ function fits(token: Token | undefined, source: string, offset: number): token i
 // 動詞は辞書形と活用した表層の両方で照合する。「観測者」「点灯式」を
 // 「観測する」「点灯する」とみなさず、サ変名詞には活用語尾を要求する。
 function verbHeads(token: Token, source: string): string[] {
-  if (token.pos === '動詞' && token.posDetail1 === '自立') return [token.baseForm, token.surface];
+  if (token.pos === '動詞' && token.posDetail1 === '自立') {
+    const forms = [token.baseForm, token.surface];
+    // 既存の動作辞書にある動詞だけは、活用語尾を含まない語幹でも探す。
+    if ((objectAction.has(token.baseForm) || subjectAction.has(token.baseForm)) && token.baseForm.length >= 3) {
+      forms.push(token.baseForm.slice(0, -1));
+      if (/[上下]げる$/u.test(token.baseForm)) forms.push(token.baseForm.slice(0, -2));
+    }
+    return forms;
+  }
   if (token.posDetail1 !== 'サ変接続' ||
       !/^(?:す[るればべ]|し(?:た|て|な|ま|よ|つ|、|，|$)|さ[れせ])/u.test(source.slice(token.surface.length))) return [];
   return [token.surface];
+}
+
+// 「設備を北棟の新しい実習室で担当員に慎重に～」のような補語。
+// 形態素の境界と格を確認する。読点、別の主語・目的語、引用節、
+// 述語を含む連体節は飛び越さず、最初の動作にだけ結び付ける。
+function actionDependency(
+  context: NounContext, end: number, tokens: ReadonlyMap<number, Token>, particle: string
+): Dependency | undefined {
+  const { right, afterCase } = context;
+  if (!afterCase || !right.endsWith(afterCase)) return;
+  let cursor = right.length - afterCase.length;
+  if (/[、，]/u.test(right.slice(0, cursor))) return;
+  const adjuncts: string[] = [];
+  let phrases = 0;
+  let nounStart = cursor;
+  let nounEnd = cursor;
+  for (let count = 0; count < 16 && cursor < right.length; count++) {
+    const t = tokens.get(end + cursor);
+    if (!fits(t, right, cursor)) break;
+    const source = right.slice(cursor);
+    if (cursor === nounStart) {
+      const heads = verbHeads(t, source);
+      if (heads.length) {
+        const independent = particle === 'を' ? objectAction.has(heads[0]) : particle === 'が' && subjectAction.has(heads[0]);
+        return { kind: 'action', particle, heads, before: context.leftClause, independent, adjuncts };
+      }
+      const width = modifierWidth(source, t, tokens.get(t.end));
+      if (width > 0) {
+        cursor += width;
+        nounEnd = nounStart = cursor;
+        continue;
+      }
+    }
+    if (phrases >= 2) break;
+    if (t.pos === '名詞' && t.posDetail1 !== '非自立') {
+      cursor += t.surface.length;
+      nounEnd = cursor;
+      continue;
+    }
+    if (t.pos === '接頭詞' || t.pos === '連体詞' ||
+        (t.pos === '形容詞' && t.conjugationForm === '基本形') ||
+        (t.surface === 'な' && t.pos === '助動詞' && nounEnd > nounStart) ||
+        (t.surface === 'の' && t.posDetail1 === '連体化' && nounEnd > nounStart)) {
+      cursor += t.surface.length;
+      nounEnd = nounStart;
+      continue;
+    }
+    if (!/^(?:格助詞|副詞化)$/u.test(t.posDetail1) || !/^(?:で|に|へ|から)$/u.test(t.surface) ||
+        nounEnd !== cursor || cursor <= nounStart) break;
+    adjuncts.push(...fieldHeads(right.slice(nounStart, cursor), end + nounStart, tokens));
+    cursor += t.surface.length;
+    nounEnd = nounStart = cursor;
+    phrases++;
+  }
+  return;
 }
 
 function rightDependency(
@@ -111,19 +176,16 @@ function rightDependency(
     }
     if (cursor === begin || !/^(?:[をはもがのにでへと、，]|から|まで|だ|です|$)/u.test(right.slice(cursor))) return;
     const head = right.slice(begin, cursor);
-    return { kind: 'part', particle, heads: [head], before: context.leftClause, independent: definingPart.has(head) };
+    // 「後部駆動車輪」などの末尾が属性を表しても、先頭部分だけで
+    // 「車輪止め」を「車輪」として扱わない。
+    const heads = [head];
+    for (let p = begin + 1; p < cursor - 1; p++) {
+      if (tokens.has(end + p) && definingPart.has(right.slice(p, cursor))) heads.push(right.slice(p, cursor));
+    }
+    return { kind: 'part', particle, heads, before: context.leftClause, independent: definingPart.has(head) };
   }
   if (!/^[をがはも]$/u.test(particle)) return;
-  for (const phrase of [context.afterCase, context.afterAdjunct]) {
-    if (!phrase || !right.endsWith(phrase) || /[、，]/u.test(right.slice(0, -phrase.length))) continue;
-    const t = tokens.get(end + right.length - phrase.length);
-    if (!fits(t, phrase, 0)) continue;
-    const heads = verbHeads(t, phrase);
-    if (heads.length === 0) continue;
-    const independent = particle === 'を' ? objectAction.has(heads[0]) : particle === 'が' && subjectAction.has(heads[0]);
-    return { kind: 'action', particle, heads, before: context.leftClause, independent };
-  }
-  return;
+  return actionDependency(context, end, tokens, particle);
 }
 
 // 「山頂で計測された気温」の述語を、形態素の境界から戻って認定する。
@@ -168,6 +230,19 @@ function fieldHeads(before: string, origin: number, tokens: ReadonlyMap<number, 
         !/^(?:一般|サ変接続|形容動詞語幹)$/u.test(t.posDetail1)) continue;
     const rest = before.slice(t.end - origin);
     if (/^(?:の|に|で|から|が|へ|を|$)/u.test(rest)) heads.push(t.surface);
+    // 「山頂観測所」「航空気象観測」といった未知の複合分野を境界ごとに戻す。
+    // 直前の語も後続の分野を修飾するときだけ、語の中の部分一致を認める。
+    if (verbs > 0) continue;
+    let cursor = t.end - origin;
+    for (let count = 0; count < 3; count++) {
+      const following = tokens.get(origin + cursor);
+      if (!fits(following, before, cursor) || following.pos !== '名詞' ||
+          !/^(?:一般|サ変接続|接尾)$/u.test(following.posDetail1)) break;
+      cursor += following.surface.length;
+      if (!/^(?:の|に|で|から|が|へ|を|$)/u.test(before.slice(cursor))) continue;
+      heads.push(before.slice(p, cursor), t.surface);
+      break;
+    }
   }
   return heads;
 }
@@ -187,13 +262,20 @@ export function linkedNoun(
 ): string | undefined {
   const { word, start, known, tokens, context } = input;
   const token = tokens.get(start);
-  if (token?.surface !== word || token.pos !== '名詞' ||
-      !/^(?:一般|サ変接続|形容動詞語幹)$/u.test(token.posDetail1) ||
-      !/^(?:[のがはをもにへでと、，]|から|まで|だ|です|$)/u.test(context.right) ||
-      /[一-龯ァ-ヺー]$/u.test(context.leftClause)) return;
+  if (!token || !/^(?:[のがはをもにへでと、，]|から|まで|だ|です|$)/u.test(context.right)) return;
   if (!words.some(w => w !== word && index.has(w))) return;
+  const compound = token.surface !== word || /[一-龯ァ-ヺー]$/u.test(context.leftClause);
+  const end = start + word.length;
+  let cursor = start;
+  while (cursor < end) {
+    const part = tokens.get(cursor);
+    if (!part || part.end <= cursor || part.end > end || !word.startsWith(part.surface, cursor - start) ||
+        !(part.pos === '名詞' && /^(?:一般|サ変接続|形容動詞語幹)$/u.test(part.posDetail1) ||
+          (compound && part.pos === '接頭詞' && cursor === start))) return;
+    cursor = part.end;
+  }
   const links = [
-    rightDependency(context, token.end, tokens),
+    rightDependency(context, end, tokens),
     relativeDependency(context.leftClause, start, tokens),
   ];
   let candidate: string | undefined;
@@ -207,6 +289,7 @@ export function linkedNoun(
     if (link.kind === 'relative' && !link.independent &&
         !/^(?:$|だ(?:った)?$|でした$|です$|である$)/u.test(context.right)) continue;
     const fields = fieldHeads(link.before, start - context.leftClause.length, tokens);
+    if (link.adjuncts) fields.push(...link.adjuncts);
     if (!link.independent && !fields.length) continue;
     for (const w of words) {
       for (const { modifier, relation, particles } of index.get(w) ?? []) {
@@ -214,7 +297,7 @@ export function linkedNoun(
         const associated = link.heads.some(head => relation.test(head));
         if (w === word && (inField || associated)) return;
         if (!associated || (particles && link.particle && !particles.includes(link.particle))) continue;
-        if (!inField && (!known || !link.independent)) continue;
+        if (!inField && (!known || !link.independent || compound)) continue;
         if (candidate && candidate !== w) return;
         candidate = w;
       }

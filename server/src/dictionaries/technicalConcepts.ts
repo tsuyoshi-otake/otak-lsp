@@ -1,3 +1,9 @@
+import { definitionConcept, definitionTerms } from './technicalDefinitions';
+import { relationConcept, relationTerms } from './technicalRelations';
+import { calculationContrasts } from './technicalCalculations';
+import { bindingContrasts } from './technicalBindings';
+import { trendConcept, trendTerms } from './technicalTrends';
+
 // 定義の特徴と混同しやすい用語の対応。対象語自体の正誤を断定しない。
 // 一つの特徴で複数の語を区別できるようにし、説明が曖昧なら候補を返さない。
 type Distinction = readonly [string, string, RegExp];
@@ -95,32 +101,54 @@ for (const distinction of distinctions) {
   }
 }
 // 一文ごとに全定義を走査せず、取り違えの候補語から対応する定義のみを引く。
-const terms = new RegExp([...byTerm.keys()].sort((a, b) => b.length - a.length).join('|'), 'gu');
+const terms = new RegExp([...new Set([...byTerm.keys(), ...definitionTerms, ...relationTerms, ...trendTerms])].sort((a, b) => b.length - a.length).join('|'), 'gu');
 
 export function* technicalContrasts(text: string) {
+  yield* calculationContrasts(text);
+  yield* bindingContrasts(text);
   for (const match of text.matchAll(terms)) {
     const word = match[0];
     const start = match.index!;
     const end = start + word.length;
-    const left = text.slice(Math.max(0, start - 40), start).split(/[。！？\r\n「」『』\x60]|[ \t]{2,}/u).pop() ?? '';
-    const right = text.slice(end, end + 40).split(/[。！？\r\n「」『』\x60]|[ \t]{2,}/u)[0];
+    // 欄名と数値範囲の引用は一まとまりとして扱い、別の引用や除外範囲まで越えない。
+    const prefix = text.slice(Math.max(0, start - 48), start);
+    const suffix = text.slice(end, end + 48);
+    const quoted = /「(?:[0-9０-９一二三四五六七八九十以上]+)?$/u.test(prefix) && suffix.startsWith('」') ||
+      prefix.endsWith('『') && suffix.startsWith('』');
+    const left = (quoted ? prefix.replace(/[「『]([^「」『』]*)$/u, '$1') : prefix).split(/[。！？\r\n「」『』\x60]|[ \t]{2,}/u).pop() ?? '';
+    const right = (quoted ? suffix.slice(1) : suffix).split(/[。！？\r\n「」『』\x60]|[ \t]{2,}/u)[0];
     // 長い複合語の一部、識別子、並列・否定・比較を伴う記述は根拠が弱い。
     if (/[ァ-ヺー]$/u.test(left) && /^[ァ-ヺー]/u.test(word)) continue;
     if (/[ァ-ヺー]$/u.test(word) && /^[ァ-ヺー]/u.test(right)) continue;
     if (/^[a-zA-Z]/u.test(word) && (/[\w.\/@-]$/u.test(left) || /^[\w\/@-]/u.test(right))) continue;
     if (/(?:非|反|不|未|無|誤って|誤っても|でなく|との違い|とは異なり|ではなく|や|より)$/u.test(left)) continue;
     if (/^(?:ではな|ではありま|でなく|と(?:は違|は異|区別|比較|呼ばな)|じゃな|以外|や|といった|を(?:避け|使わ|用いな|禁止|やめ|除|行わ))/u.test(right)) continue;
-    const reversed = /^(?:とは|の定義は|の意味は)/u.test(right);
+    if (/(?:とは呼ば|ではな|と呼ぶのは誤|と呼ぶべきでな|とは言えな|とは限ら|にあらず|に該当しな|にならな|ません)/u.test(right)) continue;
+    if (/^(?:という(?:名|商品|製品|ツール|アプリ|会社|例|語の例)|と名付けた|を例に|の一例|に似た|を使った(?:例|用例|製品)|として(?:利用|使用|格納|渡|登録|指定|与え|使))/u.test(right)) continue;
+    const reversed = /^(?:とは|というのは|という語は|の定義は|の意味は|が意味するのは|[：:＝=]|は、?.{1,40}(?:のこと|を指す|を意味|(?:仕組み|方式|処理|操作|動作|方法|値|構造|単位|機能|技術|手法)(?:です|である)))/u.test(right);
     const definition = reversed ? right : left;
-    if (!definition || /(?:とは異な|ではな|と違|比較|区別(?!せず)|の代わり|に対して|と呼ばな|ではありま)/u.test(definition)) continue;
-    const candidates = byTerm.get(word)!.filter(([correct, , meaning]) => {
+    if (!definition || /(?:とは異な|ではな|と違|比較(?!し(?:て|、))|区別(?!せず)|の代わり|に対して|と呼ばな|ではありま)/u.test(definition)) continue;
+    if (/(?:たとえば|例えば|の例として|実例として|仮に|という名の|と呼ぶのは誤り)/u.test(definition)) continue;
+    const trend = trendConcept(word, left, right);
+    const inferred = trend ?? definitionConcept(word, left, right, reversed) ??
+      relationConcept(word, left, right, reversed);
+    if (inferred) {
+      if (inferred !== word && (trend || !definition.includes(inferred))) {
+        yield {
+          start, end, replacement: inferred,
+          scopeStart: start - left.length - Number(quoted), scopeEnd: end + right.length + Number(quoted)
+        };
+      }
+      continue;
+    }
+    const candidates = byTerm.get(word)?.filter(([correct, , meaning]) => {
       const evidence = meaning.exec(definition);
       if (!evidence || definition.includes(correct)) return false;
       // 説明の後で別の動作に移った場合、後続の用語にその説明を結び付けない。
       const between = reversed ? definition.slice(0, evidence.index) : definition.slice(evidence.index + evidence[0].length);
       return !/(?:その後|から、|た後|たあと|続いて|次に|一方|しかし|ただし|ものの|したら|たら、|[しきてで]、)/u.test(between);
     });
-    if (candidates.length !== 1) continue;
+    if (candidates?.length !== 1) continue;
     const replacement = candidates[0][0];
     yield {
       start, end, replacement,

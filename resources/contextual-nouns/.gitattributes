@@ -1,0 +1,3 @@
+*.onnx binary
+*.txt -text
+*.json text eol=lf

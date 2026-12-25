@@ -262,6 +262,51 @@ describe('OkuriganaVariantRule', () => {
       expect(rule.check(tokens, createContext(text))).toEqual([]);
     });
 
+    it('告示・通知では書式・検査の名称全体を選び、動詞の活用を保つ', async () => {
+      const analyzer = new MeCabAnalyzer();
+      for (const [text, expected] of [
+        ['乗船体験の申込み書を返送する。', '乗船体験の申込書を返送する。'],
+        ['年間登録申し込み書を受理する。', '年間登録申込書を受理する。'],
+        ['機材の見積もり書を取得する。', '機材の見積書を取得する。'],
+        ['研究室への立入り検査を予告する。', '研究室への立入検査を予告する。'],
+        ['水路の立ち入り調査を実施する。', '水路の立入調査を実施する。'],
+        ['特例として取扱う。', '特例として取り扱う。'],
+        ['冷凍品を取扱わない。', '冷凍品を取り扱わない。'],
+        ['標本を取扱います。', '標本を取り扱います。'],
+        ['改築に伴なう制限を設ける。', '改築に伴う制限を設ける。'],
+        ['出費を伴なった。', '出費を伴った。']
+      ]) {
+        const tokens = await analyzer.analyze(text);
+        const diagnostics = rule.check(tokens, createContext(text, 'public-text-honkoku'));
+        expect(diagnostics).toHaveLength(1);
+        const { range, suggestions } = diagnostics[0];
+        const replacement = suggestions?.[0].match(/「(.+)」/u)?.[1];
+        expect(text.slice(0, range.start.character) + replacement + text.slice(range.end.character)).toBe(expected);
+        expect(rule.check(tokens, createContext(text, 'public-text'))).toEqual([]);
+      }
+    });
+
+    it('告示・通知でも名詞単独や支払いに行く動作には省略を強制しない', async () => {
+      const analyzer = new MeCabAnalyzer();
+      for (const text of [
+        '研修の申込みと施設への立入りを許可する。',
+        '帳票の取扱いは別途定める。',
+        '保管庫に立ち入り検査を行う。',
+        '前払金の支払いは翌日とする。',
+        '代金を支払いに行く。支払を記録する。',
+        '光熱費の支払を記録する。代金の支払いを受ける。',
+        '支払の前に手付金を支払い、残金を支払います。'
+      ]) {
+        expect(rule.check(await analyzer.analyze(text), createContext(text, 'public-text-honkoku'))).toEqual([]);
+      }
+      const text = '給与の支払を毎月行い、賞与の支払いを年末に行う。';
+      const tokens = await analyzer.analyze(text);
+      expect(rule.check(tokens, createContext(text, 'public-text-honkoku'))).toMatchObject([
+        { severity: DiagnosticSeverity.Information, suggestions: ['「支払」に変更する'] }
+      ]);
+      expect(rule.check(tokens, createContext(text, 'public-text'))).toEqual([]);
+    });
+
     it('告示・通知の提案は名詞トークン全体が対象の表記と一致するときだけ出す', () => {
       const text = '申し込み書・取り扱い';
       const tokens = [createToken('申し込み書', '名詞', 0)];

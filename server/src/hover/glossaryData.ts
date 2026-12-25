@@ -67,14 +67,14 @@ const BASE_GLOSSARIES: ReadonlyArray<GlossaryDefinition> = (() => {
 
   // 生成データからカテゴリを構築
   for (const category of GENERATED_GLOSSARY_DATA) {
-    result.push({ id: category.id, title: category.title, entries: [...category.entries] });
+    result.push(category);
   }
 
   // otakLspSettingsは手動定義を維持（ja.jsonに含まれない）
   result.push({
     id: 'otakLspSettings',
     title: 'otak-lsp設定用語図鑑',
-    entries: [...OTAK_LSP_SETTINGS_ENTRIES],
+    entries: OTAK_LSP_SETTINGS_ENTRIES,
   });
 
   return result;
@@ -84,14 +84,6 @@ const BASE_GLOSSARIES: ReadonlyArray<GlossaryDefinition> = (() => {
  * 用語表記統一辞書をBASE_GLOSSARIESに統合
  */
 function mergeTermNotationIntoGlossaries(glossaries: ReadonlyArray<GlossaryDefinition>): ReadonlyArray<GlossaryDefinition> {
-  type EntryRef = { glossaryIndex: number; entryIndex: number };
-
-  type MutableGlossaryDefinition = {
-    id: GlossaryId;
-    title: string;
-    entries: GlossaryEntry[];
-  };
-
   const targets: Readonly<Record<TermNotationDictionaryId, GlossaryId>> = {
     webTech: 'it',
     generativeAI: 'aiLlm',
@@ -100,27 +92,11 @@ function mergeTermNotationIntoGlossaries(glossaries: ReadonlyArray<GlossaryDefin
     oci: 'ociServices'
   };
 
-  const mergedGlossaries: MutableGlossaryDefinition[] = glossaries.map((glossary) => ({
-    id: glossary.id,
-    title: glossary.title,
-    entries: [...glossary.entries]
-  }));
-
-  const refsByTermKey = new Map<string, EntryRef[]>();
-  for (let glossaryIndex = 0; glossaryIndex < mergedGlossaries.length; glossaryIndex += 1) {
-    const entries = mergedGlossaries[glossaryIndex].entries;
-    for (let entryIndex = 0; entryIndex < entries.length; entryIndex += 1) {
-      const key = normalizeKey(entries[entryIndex].term);
-      const bucket = refsByTermKey.get(key) ?? [];
-      bucket.push({ glossaryIndex, entryIndex });
-      refsByTermKey.set(key, bucket);
-    }
-  }
-
   interface TermNotationGroup {
     correct: string;
     kind: TermNotationDictionaryId;
     aliases: Set<string>;
+    found: boolean;
   }
 
   const groups = new Map<string, TermNotationGroup>();
@@ -132,7 +108,8 @@ function mergeTermNotationIntoGlossaries(glossaries: ReadonlyArray<GlossaryDefin
       const group = groups.get(correctKey) ?? {
         correct,
         kind,
-        aliases: new Set<string>()
+        aliases: new Set<string>(),
+        found: false
       };
 
       if (normalizeKey(incorrect) !== correctKey) {
@@ -146,12 +123,8 @@ function mergeTermNotationIntoGlossaries(glossaries: ReadonlyArray<GlossaryDefin
   const mergeAliases = (
     term: string,
     existing: ReadonlyArray<string> | undefined,
-    additions: ReadonlyArray<string>
+    additions: ReadonlySet<string>
   ): string[] | undefined => {
-    if (additions.length === 0) {
-      return existing ? [...existing] : undefined;
-    }
-
     const termKey = normalizeKey(term);
     const base = [...(existing ?? [])];
     const seen = new Set<string>(base.map((v) => normalizeKey(v)));
@@ -173,30 +146,28 @@ function mergeTermNotationIntoGlossaries(glossaries: ReadonlyArray<GlossaryDefin
     return [...base, ...extra];
   };
 
+  // 図鑑全体の逆引き表を作らず、表記統一の対象語だけを照合する。
+  // 同じ用語が複数のカテゴリにあれば、それぞれに別名を追加する。
+  const mergedGlossaries = glossaries.map(({ id, title, entries }) => ({
+    id,
+    title,
+    entries: entries.map(entry => {
+      const group = groups.get(normalizeKey(entry.term));
+      if (!group) return entry;
+      group.found = true;
+      if (!group.aliases.size) return entry;
+      const aliases = mergeAliases(entry.term, entry.aliases, group.aliases);
+      return aliases ? { ...entry, aliases } : entry;
+    })
+  }));
+  const byId = new Map(mergedGlossaries.map(glossary => [glossary.id, glossary]));
   for (const group of groups.values()) {
-    const correctKey = normalizeKey(group.correct);
-    const refs = refsByTermKey.get(correctKey);
-
-    if (refs && refs.length > 0) {
-      if (group.aliases.size === 0) {
-        continue;
-      }
-
-      const additions = [...group.aliases];
-      for (const ref of refs) {
-        const glossary = mergedGlossaries[ref.glossaryIndex];
-        const entry = glossary.entries[ref.entryIndex];
-        const merged = mergeAliases(entry.term, entry.aliases, additions);
-        if (merged) {
-          glossary.entries[ref.entryIndex] = { ...entry, aliases: merged };
-        }
-      }
+    if (group.found) {
       continue;
     }
 
-    const targetId = targets[group.kind];
-    const targetIndex = mergedGlossaries.findIndex((g) => g.id === targetId);
-    if (targetIndex === -1) {
+    const target = byId.get(targets[group.kind]);
+    if (!target) {
       continue;
     }
 
@@ -207,15 +178,7 @@ function mergeTermNotationIntoGlossaries(glossaries: ReadonlyArray<GlossaryDefin
       description: `技術用語の推奨表記は「${group.correct}」です。`
     };
 
-    const newGlossary = mergedGlossaries[targetIndex];
-    mergedGlossaries[targetIndex] = {
-      ...newGlossary,
-      entries: [...newGlossary.entries, newEntry]
-    };
-
-    refsByTermKey.set(correctKey, [
-      { glossaryIndex: targetIndex, entryIndex: mergedGlossaries[targetIndex].entries.length - 1 }
-    ]);
+    target.entries.push(newEntry);
   }
 
   return mergedGlossaries;
@@ -226,12 +189,7 @@ function mergeTermNotationIntoGlossaries(glossaries: ReadonlyArray<GlossaryDefin
  */
 export const GLOSSARIES: ReadonlyArray<GlossaryDefinition> = mergeTermNotationIntoGlossaries(BASE_GLOSSARIES);
 
-/**
- * グループ優先度ベースのデフォルト有効カテゴリ
- */
-export const DEFAULT_ENABLED_GLOSSARIES: ReadonlyArray<GlossaryId> = (() => {
-  return GLOSSARIES.map((g) => g.id);
-})();
+export { DEFAULT_ENABLED_GLOSSARIES } from './generatedGlossaryData/defaults';
 
 /**
  * 用語検索用インデックス（正規化キー → GlossaryHit配列）

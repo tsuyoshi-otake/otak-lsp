@@ -1,8 +1,8 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { HOMOPHONE_CONTEXT_LIMIT } from './homophoneContextPatterns';
-import { modifierWidth } from './homophoneCaseModifiers';
+import { modifierWidth, previousCase } from './homophoneCaseModifiers';
 import { compoundStem, matchesCompoundUse } from './homophoneNounCompounds';
-import { matchesAttribute } from './homophoneNounAttributes';
+import { hasCommonNounReading, matchesAttribute } from './homophoneNounAttributes';
 import { stemBeforeUnit } from './homophoneNounScene';
 import { acceptsNounUse, extendNounGroups, inferLinkedNoun, nounSenseEvidence } from './homophoneNounFrames';
 import {
@@ -25,6 +25,7 @@ interface CandidateOccurrence {
   joinedStem?: boolean;
   region?: boolean;
   compoundOnly?: boolean;
+  linkedOnly?: boolean;
 }
 
 interface ContextWindow {
@@ -300,6 +301,32 @@ for (const [sound, letters] of [
   for (const letter of letters) COMPOUND_SOUNDS.set(letter, sound);
 }
 
+// 読みが「*」の一字を、既存の語義辞書の二字熟語から補う。
+// もう一方の音が既知で、異なる二語以上の切り分け結果が一致する場合だけ。
+// 新しく得た音を連鎖的に根拠にしない。異読や固有名詞の形態素は上書きしない。
+const soundsByLetter = new Map<string, Map<string, Set<string>>>();
+for (const [word, { group, observed }] of WORDS) {
+  if (!/^[一-龯]{2}$/u.test(word) || group.inflection || observed?.reading) continue;
+  for (const i of [0, 1]) {
+    const other = COMPOUND_SOUNDS.get(word[1 - i]);
+    if (!other || COMPOUND_SOUNDS.has(word[i])) continue;
+    if (i ? !group.reading.startsWith(other) : !group.reading.endsWith(other)) continue;
+    const sound = i ? group.reading.slice(other.length) : group.reading.slice(0, -other.length);
+    if (!/^[ァ-ヺ]{1,3}$/u.test(sound)) continue;
+    const alternatives = soundsByLetter.get(word[i]) ?? new Map<string, Set<string>>();
+    const words = alternatives.get(sound) ?? new Set<string>();
+    words.add(word);
+    alternatives.set(sound, words);
+    soundsByLetter.set(word[i], alternatives);
+  }
+}
+for (const [letter, alternatives] of soundsByLetter) {
+  if (alternatives.size !== 1) continue;
+  const [sound, examples] = [...alternatives][0];
+  if (examples.size >= 2) COMPOUND_SOUNDS.set(letter, sound);
+}
+soundsByLetter.clear();
+
 // 末尾の名詞が直前の文字と一緒に切り出される場合は、複合語全体の読みと
 // 共通する表記を確認して語幹だけを復元する。既知の語や活用語は上書きしない。
 function joinedNoun(surface: string, reading: string, start: number): CandidateOccurrence | undefined {
@@ -347,11 +374,15 @@ function splitNounOccurrence(
       }
       continue;
     }
-    if (prefixed || first.pos === '接頭詞' || first.posDetail1 === '接尾') return;
+    if (first.posDetail1 === '接尾') return;
     const group = READINGS.get(reading);
     if (!group || group.inflection) return;
     if (group.senses.some(sense => sense.word === word)) return;
-    return { group, start: first.start, word };
+    // 接頭詞＋名詞・長い複合名詞の末尾は通常の語としても成立する。
+    // 分野と直接の係り先を形態素で確認する場合に限り追加検査する。
+    const linkedOnly = prefixed || first.pos === '接頭詞';
+    if (linkedOnly && (word.length !== 2 || part.posDetail1 === '接尾')) return;
+    return { group, start: first.start, word, linkedOnly };
   }
   return;
 }
@@ -379,7 +410,9 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
     if (existing !== undefined && existing.word === token.surface) {
       // 辞書が異なる読みや固有名詞を示す位置は、文字列だけで置き換えない。
       const expectedReading = existing.observed?.reading ?? existing.group.reading;
-      if (token.posDetail1 === '固有名詞' && token.posDetail2 === '地域' && reading === expectedReading) {
+      if (token.posDetail1 === '固有名詞' &&
+          ((token.posDetail2 === '地域' && reading === expectedReading) ||
+            hasCommonNounReading(token.surface, reading, expectedReading))) {
         // 地名と普通名詞の両用が明示された語は、部品と動作の照合だけに限定する。
         existing.region = true;
         continue;
@@ -399,6 +432,7 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
     if (tokens[i + 1]?.pos === '名詞' && tokens[i + 1].start === token.end) {
       const split = splitNounOccurrence(text, tokens, i, reading);
       if (split && split.word.length > (existing?.word.length ?? 0)) {
+        if (split.linkedOnly && existing) continue;
         // 読みを結合した長い候補にも同じ接尾辞が付く場合、語幹の規則には
         // 後続の単位や料金を判定する根拠がある。未知の一語で上書きしない。
         if (existing && compoundStem(split.word, split.group.reading)?.word === existing.word) continue;
@@ -430,9 +464,38 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
   return [...found.values()];
 }
 
+// 「費用を新しい端末で精算」のように、対象と動作の間に手段や修飾が入る。
+// 本文と連続する名詞句だけを戻り、別の主語・目的語、読点、述語を境に止める。
+function precedingCase(
+  tokens: readonly Token[], index: number, clause: string, particles: string, head: RegExp
+): boolean {
+  if (index <= 0) return false;
+  const offset = tokens[index].start - clause.length;
+  let cursor = index;
+  for (let count = 0; count < 3 && cursor > 0; count++) {
+    const marker = previousCase(tokens, cursor);
+    const token = tokens[marker];
+    if (!token || token.start <= offset || token.pos !== '助詞') break;
+    const phrase = clause.slice(0, token.start - offset);
+    if (particles.includes(token.surface)) return head.test(phrase);
+    if (!/^(?:に|で|へ|から|まで)$/u.test(token.surface) || token.posDetail1 !== '格助詞') break;
+    cursor = marker;
+    while (cursor > 0 && index - cursor < 14) {
+      const t = tokens[cursor - 1];
+      if (t.start < offset || t.end !== tokens[cursor].start ||
+          !(t.pos === '名詞' || t.pos === '連体詞' || t.pos === '接頭詞' ||
+            t.pos === '形容詞' && t.conjugationForm === '基本形' || t.surface === 'の')) break;
+      cursor--;
+    }
+    if (cursor === marker) break;
+  }
+  return false;
+}
+
 export function detectSemanticHomophones(text: string, tokens: readonly Token[]): SemanticHomophoneFinding[] {
   const findings: SemanticHomophoneFinding[] = [];
   const tokensAt = new Map(tokens.map(token => [token.start, token]));
+  const indices = new Map(tokens.map((token, index) => [token.start, index]));
   for (const occurrence of collectOccurrences(text, tokens)) {
     const { word, start, group, observed, ending } = occurrence;
     if (word.length === 1 && tokens.length > 0 && tokensAt.get(start)?.surface !== word) continue;
@@ -440,7 +503,17 @@ export function detectSemanticHomophones(text: string, tokens: readonly Token[])
     const left = text.slice(Math.max(0, start - HOMOPHONE_CONTEXT_LIMIT), start).split(SENTENCE_BREAK).pop() ?? '';
     const right = text.slice(end, end + HOMOPHONE_CONTEXT_LIMIT).split(SENTENCE_BREAK, 1)[0];
     const leftClause = left.slice(Math.max(left.lastIndexOf('、'), left.lastIndexOf('，')) + 1);
+    const head = tokensAt.get(start);
+    // 漢字二字のサ変名詞が動詞語幹と名詞に割れた場合だけ、辞書の
+    // 完全一致で名詞の境界を復元する。固有名詞や送り仮名は対象外。
+    const splitVerb = !!observed && /^[一-龯]{2}$/u.test(word) && head?.pos === '動詞' &&
+      head.end === start + 1 && tokensAt.get(head.end)?.posDetail1 === '一般';
     const context = {
+      surface: word,
+      nominal: (splitVerb || head?.pos === '名詞' && head.posDetail1 !== '固有名詞') &&
+        (tokensAt.has(end) || end === text.length || !!observed && /^[一-龯][のをがにでへ]/u.test(right)),
+      preceding: (particles: string, head: RegExp) =>
+        precedingCase(tokens, indices.get(start) ?? -1, leftClause, particles, head),
       left,
       leftClause,
       right,
@@ -459,7 +532,7 @@ export function detectSemanticHomophones(text: string, tokens: readonly Token[])
     let score = occurrence.joinedStem ? 2 : observed === undefined || guarded ? 1 : 0;
     let suggestion: HomophoneSense | undefined;
     let inferred = false;
-    for (const sense of group.senses) {
+    for (const sense of occurrence.linkedOnly ? [] : group.senses) {
       if (sense === observed) continue;
       const attribute = matchesAttribute(sense.word, context, occurrence.region ? word : undefined);
       if (occurrence.region && !attribute) continue;

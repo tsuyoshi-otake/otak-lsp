@@ -41,7 +41,8 @@ const terms = [
   'Neovim', 'PhpStorm', 'RubyMine', 'Atom', 'Notepad++', 'CodeMirror', 'Vimscript', 'Objective-C',
   'Vagrant', 'Istio', 'Rancher', 'Kustomize', 'OpenTofu', 'Buildkite', 'Fluentd',
   'DuckDuckGo', 'SeaMonkey', 'Waterfox', 'WebView2', 'GStreamer',
-  'scikit-learn', 'Matplotlib', 'Keras', 'LightGBM', 'XGBoost', 'Seaborn', 'PyArrow'
+  'scikit-learn', 'Matplotlib', 'Keras', 'LightGBM', 'XGBoost', 'Seaborn', 'PyArrow',
+  'Photoshop', 'InDesign', 'Illustrator', 'Lightroom', 'Acrobat', 'VirtualBox', 'VMware'
 ];
 const domainHints = new Map([
   ['Rust', /メモリ|実装|言語|コード|開発|コンパイラ|ビルド|移植|プログラム|パッケージ/],
@@ -190,6 +191,10 @@ for (const term of terms) {
     const head = term.slice(0, i);
     const tail = term.slice(i + 1);
     const char = term[i];
+    // 大文字の連続部分は、輪郭の似た字形の誤認も起こり得る。短い略語は除く。
+    if (term.length >= 5 && /[A-Z]{2}/u.test(term) && /[QG]/u.test(char)) {
+      add(head + (char === 'Q' ? 'G' : 'Q') + tail, term);
+    }
     // 母音の打ち違いは長い語か分野を確認できる固有名詞に限定する。
     if ((term.length >= 7 || domainHints.has(term)) && /[aeiou]/.test(char) && tail) {
       for (const vowel of 'aeiou') if (vowel !== char) add(head + vowel + tail, term);

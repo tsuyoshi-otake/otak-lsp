@@ -400,7 +400,47 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-=== kuromoji-optimized 1.1.0 ===
+=== 日本語の名詞校正に使用するモデルと語彙 ===
+
+SB Intuitions が公開した次のモデルを ONNX 形式に変換して同梱しています。
+vocab.json は両モデルの tokenizer.json に共通する語彙とスコアから作成しました。
+
+誤変換の検出用モデル（MIT License）
+sbintuitions/ja-typo-detector-modernbert-ja-base-30m
+Copyright (c) 2026 SB Intuitions
+https://huggingface.co/sbintuitions/ja-typo-detector-modernbert-ja-base-30m/tree/8d640720bddeb64c89dc1fa7780c3ea29fa523e8
+ライセンス全文は resources/contextual-nouns/detector-LICENSE.txt にあります。
+
+同音語の比較用モデル（MIT License）
+sbintuitions/modernbert-ja-30m
+Copyright (c) 2025 SB Intuitions
+https://huggingface.co/sbintuitions/modernbert-ja-30m/tree/8cb03f54cb9e30e72459e5f1cedc6d89c7d8dcb5
+ライセンス全文は resources/contextual-nouns/mlm-LICENSE.txt にあります。
+
+
+=== ONNX Runtime Web 1.31.1 ===
+
+Copyright (c) Microsoft Corporation
+https://github.com/microsoft/onnxruntime/tree/v1.31.1
+
+ローカル推論用のワーカーに onnxruntime-web の ort.wasm.min.js を組み込み、
+ort-wasm-simd-threaded.mjs と ort-wasm-simd-threaded.wasm を同梱しています。
+MIT ライセンスと第三者の権利表示は次のファイルに収録しています。
+
+resources/contextual-nouns/onnxruntime-LICENSE.txt
+resources/contextual-nouns/onnxruntime-ThirdPartyNotices.txt
+
+
+=== kuromoji-optimized 1.4.0 ===
+
+https://github.com/tsuyoshi-otake/kuromoji-optimized/tree/v1.4.0
+
+otak-lsp では、上記の版に付属する packFeatures.js で IPADIC の品詞表を
+圧縮し、復元したバイト列を配布前に元の辞書と照合しています。
+
+名詞校正用の読み索引は kuromoji-optimized に付属する IPADIC から
+名詞の表記と読みを抽出して作成しました。以下の IPADIC の利用条件は
+この索引にも適用されます。
 
 Library dependencies
 ====================
@@ -419,8 +459,29 @@ http://jaist.dl.sourceforge.net/project/mecab/mecab-ipadic/2.7.0-20070801/mecab-
 
 
 
+Definitions of characters and unknown words in src/sudachi/characters.js are ported from
+
+* sudachi.rs (char.def, unk.def and rewrite.def)
+
+which can be obtained from
+
+https://github.com/WorksApplications/sudachi.rs
+
+Expected tokens in test/resource/sudachi-golden.json are the output of SudachiPy with SudachiDict.
+The dictionary itself is not included.
+
+
+
 Copyright and license
 =====================
+
+
+sudachi.rs, SudachiDict
+-----------------------
+
+Copyright Works Applications Co., Ltd.
+
+Licensed under the Apache License, Version 2.0. See LICENSE-2.0.txt.
 
 
 mecab-ipadic-2.7.0-20070801

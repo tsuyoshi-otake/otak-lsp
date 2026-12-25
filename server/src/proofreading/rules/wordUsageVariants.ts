@@ -178,7 +178,8 @@ const KANJI_FORMS: readonly SpellingForm[] = [
   { canonical: '再開', after: /$|[はがをにの、。]|[すし]|時刻|予定/u },
   { canonical: '講師', after: /$|[はがをにのと、。]|陣|室|役/u },
   { canonical: '教師', after: JAPANESE_NOUN_END },
-  { canonical: '劣化', after: /$|[はがをにの、。]|[すし]|防止/u },
+  // 並列化・直列化・文字列化など「列」に接尾辞の「化」が付く場合を区別する。
+  { canonical: '劣化', excludeBefore: /[並直配整行系数縦横隊羅]|文字/u, after: /$|[はがをにの、。]|[すし]|防止/u },
   { canonical: '疎通', after: /$|[はがをにの、。]|でき|不良/u },
   { canonical: '散布', after: /$|[すしはがをの、。]|[剤量機]|作業/u },
   { canonical: '配布', after: /$|[すしはがをの、。]|資料|先|用/u },

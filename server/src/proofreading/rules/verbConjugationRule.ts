@@ -26,6 +26,9 @@ const GODAN: Readonly<Record<string, readonly [string, string, string, string, b
 
 const CONCRETE_POTENTIAL_VERBS = new Set(['買う', '売る', '払う', '使う', '運ぶ', '拾う', '選ぶ', '書く']);
 const MISREAD_KA_VERBS = new Set(['乾', '渇', '沸', '湧', '咲', '歩', '開']);
+// 一段動詞の語幹と区別できる可能動詞のみ、五段の未然形に戻す。「離れる」「見える」は対象外。
+const POTENTIAL_STEMS = /^(?:[作造創取送売守削彫切貼塗撮飾掘]れ|縫い取れ|打ち切れ|[運選呼結学]べ|[使買拾払洗]え|[書描磨築]け|[読盗編包頼]め)$/u;
+const IRREALIS_FROM_POTENTIAL: Readonly<Record<string, string>> = { れ: 'ら', べ: 'ば', え: 'わ', け: 'か', め: 'ま' };
 const PAST = /^(?:た|たり|たら|だ|だり|だら)$/u;
 const MODERN_END = /^[。！？!?、，]$/u;
 
@@ -104,6 +107,36 @@ function checkBoundAuxiliaries(verb: Token, form: Inflection, next: Token, after
   const suffix = next.posDetail1 === '接尾';
   const dictionaryForm = verb.surface === verb.baseForm;
 
+  if (suffix && verb.surface === stem + irrealis) {
+    // 活用している末尾はそのまま保ち、重なった助動詞だけを取り除く。
+    if (after?.posDetail1 === '接尾' && next.baseForm === 'れる' && after.baseForm === 'られる') {
+      return { from: next, to: after, suggestions: [after.surface.slice(potential ? 1 : 0)],
+        message: '受身・可能の「れる」「られる」が重複しています。' };
+    }
+    if (potential && after?.posDetail1 === '接尾' && next.baseForm === 'せる' && after.baseForm === 'させる') {
+      return { from: next, to: after, suggestions: [after.surface.slice(1)], severity: DiagnosticSeverity.Information,
+        message: '一人に動作をさせる意味なら、使役の助動詞は一つで表せます。' };
+    }
+    if (potential && next.baseForm === 'られる' && verb.baseForm !== '来る') {
+      return { from: next, to: next, suggestions: [next.surface.slice(1)],
+        message: '五段動詞の未然形には「れる」を続けます。' };
+    }
+    if (!potential && verb.posDetail1 === '自立' && next.baseForm === 'せる') {
+      return { from: next, to: next, suggestions: ['さ' + next.surface],
+        message: '一段動詞の使役には「させる」を使います。' };
+    }
+  }
+  if (potential && verb.surface === stem + irrealis && next.surface === 'く' && isTe(after)) {
+    return { from: next, to: next, suggestions: ['なく'], message: '動詞の否定を「て」でつなぐ場合は「なくて」と書きます。' };
+  }
+  if (potential && verb.surface === stem + continuative && next.surface === 'よう' &&
+      (after && /^[。！？!?]$/u.test(after.surface) ||
+       (after?.surface === 'と' && last && /^(?:思う|する|考える|決める)$/u.test(last.baseForm))) &&
+      verb.posDetail1 === '自立' && !verb.conjugation.includes('特殊')) {
+    const volition = 'おこごそとのぼもろ'['うくぐすつぬぶむる'.indexOf(verb.baseForm.slice(-1))];
+    return { to: next, suggestions: [stem + volition + 'う'], severity: DiagnosticSeverity.Information,
+      message: '意向を表す五段動詞の場合は、語尾をオ段にして「う」を続けます。' };
+  }
   if (potential && dictionaryForm && next.surface === 'ら' && after?.baseForm === 'ない') {
     return { to: next, suggestions: [stem + irrealis], message: '否定の「ない」は動詞の未然形に続けます。' };
   }
@@ -169,6 +202,15 @@ function checkBoundAuxiliaries(verb: Token, form: Inflection, next: Token, after
 }
 
 function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: Token, previous?: Token): Change | undefined {
+  // IPA辞書では、誤った「来らない」に五段活用の「来る」が付くことがある。
+  if (verb.baseForm === '来る' && verb.surface === '来ら' && next.baseForm === 'ない') {
+    return { to: verb, suggestions: ['来'], message: '「来る」を否定する場合は「来ない」と書きます。' };
+  }
+  if (verb.surface === verb.baseForm && verb.conjugation.startsWith('サ変') && verb.surface.endsWith('する') &&
+      next.pos === '助動詞' && /^(?:ます|ない)$/u.test(next.baseForm)) {
+    return { to: verb, suggestions: [verb.surface.slice(0, -2) + 'し'],
+      message: '「する」に「ない」「ます」を続ける場合は「し」に活用させます。' };
+  }
   if (next.surface === 'ない' && after?.surface === 'ず' && after.baseForm === 'ぬ' && verb.conjugationForm.startsWith('未然')) {
     const prefix = verb.baseForm === 'する' ? 'せ' : verb.surface;
     return { to: after, suggestions: [prefix + 'ず'], message: '否定の「ない」と「ず」を重ねず、未然形に「ず」を続けます。' };
@@ -361,14 +403,79 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
   return undefined;
 }
 
+function contextualInflection(text: string, token: Token, next: Token, after?: Token): Change | undefined {
+  const before = () => text.slice(Math.max(0, token.start - 24), token.start);
+  const replaceStem = (replacement: string, message: string): Change =>
+    ({ to: token, suggestions: [replacement], message, severity: DiagnosticSeverity.Information });
+  if (next.surface === 'ば' && token.conjugationForm === '仮定形') {
+    // 雨や雪が「降る」と、人が乗り物から「降りる」は仮定形が異なる。
+    if (token.surface === '降りれ' && /(?:雨|雪|雹|霰|みぞれ|あられ|火山灰|灰|砂)が$/u.test(before())) {
+      return replaceStem('降れ', '空から物が降ってくる意味では「降れば」を使います。');
+    }
+    if (token.surface === 'あれれ' && /(?:時間|機会|席|余裕|条件|資格|理由|希望|予定|問題|連絡|証明|書|券|質問|意見|不明点|相談|異議|支障|変更|必要|要望|申し出)が$/u.test(before())) {
+      return replaceStem('あれ', '存在を表す「ある」の仮定形は「あれ」です。');
+    }
+  }
+  if (next.baseForm === 'られる' && next.posDetail1 === '接尾' && token.conjugation.startsWith('一段') &&
+      POTENTIAL_STEMS.test(token.surface)) {
+    const irrealis = token.surface.slice(0, -1) + IRREALIS_FROM_POTENTIAL[token.surface.slice(-1)];
+    return { to: next, suggestions: [irrealis + next.surface.slice(1)], severity: DiagnosticSeverity.Information,
+      message: '受身を表す場合は、可能動詞を介さず五段動詞の未然形に「れる」を続けます。' };
+  }
+  if (token.isNoun() && next.surface === 'で' && after?.baseForm === 'いる' &&
+      /^(?:泳ぎ|漕ぎ|急ぎ|稼ぎ|注ぎ|担ぎ)$/u.test(token.surface) && /(?:を|で|に|が)$/u.test(before())) {
+    return replaceStem(token.surface.slice(0, -1) + 'い', 'ガ行五段動詞の「ている」の形ではイ音便を使います。');
+  }
+  if (token.surface === '話' && next.surface === 'って' && after && /^(?:いる|みる|くださる|もらう|くれる|しまう)$/u.test(after.baseForm) &&
+      /(?:で|と|そうに)$/u.test(before())) {
+    return { to: next, suggestions: ['話して'], severity: DiagnosticSeverity.Information,
+      message: '発言する動作を述べる場合は「話す」の「て形」を使います。' };
+  }
+  if (next.surface === 'よう' && /^(?:帰|戻|座|走|渡|乗|登|踊|集ま|頑張|泊ま|曲が)り$/u.test(token.surface) &&
+      /^(?:かと|と(?:[一-龯]{1,4}から)?(?:し|す|思|考|決め))/u.test(text.slice(next.end, next.end + 10))) {
+    return { to: next, suggestions: [token.surface.slice(0, -1) + 'ろう'], severity: DiagnosticSeverity.Information,
+      message: 'ラ行五段動詞で意向を表す場合は「ろう」を使います。' };
+  }
+  return undefined;
+}
+
 function findChange(token: Token, next: Token, after?: Token, last?: Token, previous?: Token): Change | undefined {
+  // 「届く次第発送する」は、事情を説明する「お伝えする次第です」と違い、動作の直後を表す。
+  if (next.surface === '次第' && token.isVerb() && token.conjugationForm === '基本形') {
+    const following = after && /^[、，]$/u.test(after.surface) ? last : after;
+    const form = verbContinuative(token);
+    if (form && following && (following.isVerb() || following.isAdverb() ||
+        following.posDetail1 === 'サ変接続' || following.pos === '接頭詞')) {
+      return { to: token, suggestions: [form], message: '直後に続く動作を表す「次第」には、動詞の連用形を使います。' };
+    }
+  }
+  if (token.isVerb() && token.conjugation.startsWith('一段') && token.conjugationForm === '連用形' &&
+      next.surface === 'だ' && next.conjugation === '特殊・タ' && after &&
+      /^(?:場合|とき|際|時|時点|日|後|者|方|人|もの|こと|ため|ので)$/u.test(after.surface)) {
+    return { from: next, to: next, suggestions: ['た'], message: '一段動詞の過去形には「た」を続けます。' };
+  }
+  if (token.isVerb() && token.conjugationForm === '基本形' && next.surface === '必要' &&
+      after?.baseForm === 'する' && after.surface === 'し' && last?.baseForm === 'ます') {
+    return { from: next, to: after, suggestions: ['必要があり'], message: '動作が必要なことを伝える場合は「必要があります」と書きます。' };
+  }
+  if (token.posDetail1 === '接尾' && /^(?:ら?れる|さ?せる)$/u.test(token.baseForm) &&
+      next.surface === 'い' && after && /^(?:者|方|人|場合|とき|際|もの|こと|まま|理由|ため|ので)$/u.test(after.surface)) {
+    return { from: next, to: next, suggestions: ['ない'], severity: DiagnosticSeverity.Information,
+      message: '動作を否定する場合は、助動詞の後に「ない」を続けます。' };
+  }
+  // 「通知さました」では、直前がサ変名詞のときだけ「れ」の脱落を疑う。
+  if (token.surface === 'さ' && token.baseForm === 'する' && previous?.posDetail1 === 'サ変接続' &&
+      next.baseForm === 'ます' && next.surface === 'まし' && after?.surface === 'た') {
+    return { to: token, suggestions: ['され', 'し'], severity: DiagnosticSeverity.Information,
+      message: '受身なら「されました」、自分が行った動作なら「しました」と書きます。' };
+  }
   if (previous?.surface === 'を' && token.pos === '名詞' && /^[一-龯]+[えけげせてねべめれ]$/u.test(token.surface) &&
       next.surface === 'ろうと' && next.isNoun() && after && !after.isParticle()) {
     return { from: next, to: next, suggestions: ['ようと'], severity: DiagnosticSeverity.Information,
       message: '一段動詞で意向を表す場合は「ようと」と書きます。' };
   }
   // 連用形が動作を表す名詞や「～よう（方法）」と解析されたときは、前後の接続を限定する。
-  if (previous?.posDetail1 === '格助詞' && token.pos === '名詞' &&
+  if ((previous?.posDetail1 === '格助詞' || previous?.isAdverb()) && token.pos === '名詞' &&
       /^(?:走り|座り|踊り|戻り|動き|届き|歩き|働き|泳ぎ|運び|使い|遊び|読み|書き|休み)$/u.test(token.surface) &&
       (next.surface === 'ない' || next.surface === 'ず') && previous.surface !== 'の') {
     const irrealis: Record<string, string> = { り: 'ら', き: 'か', ぎ: 'が', び: 'ば', い: 'わ', み: 'ま' };
@@ -462,7 +569,7 @@ export function checkVerbConjugation(ctx: ProofreadingRuleContext, tokens: reado
         ctx.text.slice(token.start, token.end + 100).split(/[。！？\s]/u)[0];
       if (/第[〇一二三四五六七八九十百千０-９0-9]+[条項号]|当該|規定|法令|に係る|において|により|による|この限り|及び|又は|各号|に掲げる|をいう|とする|なければならない|ことができる|を有する|あつ[たて]|よつて|ことをもつて|をもつて[一-龯]{1,4}(?:す|し|てる|める)/u.test(clause)) continue;
     }
-    const change = findChange(token, next, after, last, previous);
+    const change = findChange(token, next, after, last, previous) ?? contextualInflection(ctx.text, token, next, after);
     const start = change?.from ?? token;
     if (!change || (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(start.start, ctx.bracketRanges))) {
       continue;

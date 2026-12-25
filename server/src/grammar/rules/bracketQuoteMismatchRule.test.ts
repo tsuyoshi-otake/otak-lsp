@@ -107,7 +107,12 @@ describe('BracketQuoteMismatchRule', () => {
       ['😀面接室（別館の奥〕へ進む。', '〕', '）'],
       ['操作画面で【字幕を表示する］を選ぶ。', '］', '】'],
       ['彼は『船出」と題した。', '」', '』'],
+      ['表示を「低速』から「高速」に変更します。', '』', '」'],
+      ['機材（予備を含む。は別館で保管します。', '。', '。）'],
+      ['日付(以下「開始日」という。)は「初日』から「基準日」に直す。', '』', '」'],
       ['点検報告（確認欄【済）】は保存する。', '）】', '】）'],
+      ['案内を『赤』から『黄緑に変更します。', 'に', '』に'],
+      ['😀「白い庭（別名雪原」に集合します。', '」', '）」'],
     ])('「%s」の不一致を一つの候補にまとめる', (text, target, replacement) => {
       const found = rule.check([], createContext(text));
       expect(found).toHaveLength(1);
@@ -116,6 +121,12 @@ describe('BracketQuoteMismatchRule', () => {
       expect(suggestions).toEqual([replacement]);
       const fixed = text.slice(0, range.start.character) + replacement + text.slice(range.end.character);
       expect(rule.check([], createContext(fixed))).toEqual([]);
+    });
+
+    it('単独の発言や改行をまたぐ注釈の終端は推測しない', () => {
+      for (const text of ['彼は「方針を早めに変更するそうだ。', '「白い庭（別名\n雪原」を紹介する。']) {
+        expect(rule.check([], createContext(text))[0].suggestions?.[0]).toContain('追加する');
+      }
     });
 
     it('対応する閉じ括弧が後続する場合、途中の余分な括弧を置換しない', () => {

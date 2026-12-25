@@ -11,6 +11,25 @@ const request = (text: string, match: string, mode: 'exact' | 'regex' = 'exact')
 });
 
 describe('辞書Workerの実行境界', () => {
+  it('キー操作と例外の用語は前後を含めて調べ、同じ綴りの単独使用や誤綴りを区別する', async () => {
+    const text = 'Hold Esc to cancel. Unhandled promise rejection. Esc の表記と Unhandld exception。';
+    const response = await new DictionaryExecutor(worker).runSpell({
+      kind: 'spell', text, words: [], excludedRanges: [], checkUppercase: true
+    });
+    expect(response.diagnostics.map(d => text.slice(d.range.start.character, d.range.end.character)))
+      .toEqual(['Esc', 'Unhandld']);
+  }, 10000);
+
+  it('同じ誤綴りでも文ごとに訳語を照合し、競合時は辞書順を保つ', async () => {
+    const executor = new DictionaryExecutor(worker);
+    const text = 'fuction の訳は関数だ。競売は fuction と書いた。小説と競売は fuction。fuction だけ。';
+    const result = await executor.runSpell({ kind: 'spell', text, words: [], excludedRanges: [] });
+    const choices = result.diagnostics.map(d => d.suggestions);
+    expect(choices.map(c => c?.[0])).toEqual(['function', 'auction', 'fiction', 'fiction']);
+    expect(choices[2]).toEqual(choices[3]);
+    expect(choices.every(c => c?.length === 3)).toBe(true);
+  }, 10000);
+
   it('期限が異なっても同じ標準辞書を再利用し、2文字の繰り返しを検査する', async () => {
     const submit = jest.spyOn(WorkerPool.prototype, 'submit');
     try {

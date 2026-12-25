@@ -65,10 +65,11 @@ const INFLECTIONS: Inflection[] = [
 const FIRST_PERSON = new Set(['私', 'わたし', 'わたくし', '僕', 'ぼく', '私ども']);
 const VISIT_HONORIFICS = new Set(['お越し', 'お見え']);
 const RECIPIENT_HONORIFICS = new Set(['お聞き', 'お会い', 'お話し', 'お答え', 'ご説明', 'ご案内', 'ご相談', 'ご連絡']);
+const PERSONAL_ACTIONS = new Set(['お書き', 'お読み', 'お選び', 'お使い', 'お買い', 'お決め', 'お考え']);
 const REQUEST_AUXILIARIES = new Set(['いただく', '頂く', 'もらう', '貰う', 'くださる', '下さる', 'ほしい', '欲しい']);
 const HUMBLE_FORMS = new Map([
   ['なる', { visit: '伺う', suru: 'する', ending: /(?:)/y }],
-  ['なり', { visit: '伺い', suru: 'し', ending: /ませんでした|ましょう|ません|まして|ました|ます/y }],
+  ['なり', { visit: '伺い', suru: 'し', ending: /ませんでした|ましょう|ません|まして|ました|ます|たい/y }],
   ['なっ', { visit: '伺っ', suru: 'し', ending: /[たて]/y }],
   ['なら', { visit: '伺わ', suru: 'し', ending: /な(?:かった|く|ければ|い)|ず|ぬ/y }],
   ['なれ', { visit: '伺え', suru: 'すれ', ending: /ば/y }],
@@ -131,7 +132,9 @@ export class HonorificErrorRule implements AdvancedGrammarRule {
       if ((token.pos === '記号' && !timeComma) || (previous && previous.end !== token.start)) firstPersonSubject = false;
       if (token.pos === '助詞' && (token.surface === 'は' || token.surface === 'が') &&
           previous?.pos === '名詞' && previous.end === token.start) {
-        firstPersonSubject = FIRST_PERSON.has(previous.surface);
+        const root = tokens[index - 2];
+        firstPersonSubject = FIRST_PERSON.has(previous.surface) ||
+          (/^(?:ども|たち)$/u.test(previous.surface) && root?.end === previous.start && FIRST_PERSON.has(root.surface));
       }
       if (token.pos !== '動詞') continue;
 
@@ -154,7 +157,8 @@ export class HonorificErrorRule implements AdvancedGrammarRule {
     text: string): HonorificError | undefined {
     const form = HUMBLE_FORMS.get(verb.surface);
     const visit = VISIT_HONORIFICS.has(stem);
-    if ((!visit && !RECIPIENT_HONORIFICS.has(stem)) || !form || (verb.surface === 'なる' && next?.pos === '名詞')) return undefined;
+    const personal = verb.surface === 'なり' && PERSONAL_ACTIONS.has(stem);
+    if ((!visit && !personal && !RECIPIENT_HONORIFICS.has(stem)) || !form || (verb.surface === 'なる' && next?.pos === '名詞')) return undefined;
 
     form.ending.lastIndex = verb.end;
     const ending = form.ending.exec(text)?.[0];
@@ -165,10 +169,13 @@ export class HonorificErrorRule implements AdvancedGrammarRule {
     const start = verb.start - stem.length - 'に'.length;
     const end = verb.end + ending.length;
     if (/^(?:と(?:[答思尋言聞]|いう)|って|か(?:[？?。]|と|$))/u.test(text.slice(end, end + 4))) return undefined;
+    // 自分だけの動作は普通の連用形に戻す。面会相手が明示された丁寧な申し出には専用の謙譲語を使う。
+    const meeting = stem === 'お会い' && verb.surface === 'なり' && text[start - 1] === 'に';
+    const base = personal ? stem.slice(1) : meeting ? 'お目にかかり' : visit ? form.visit : stem + form.suru;
     return {
       expression: text.slice(start, end),
-      errorType: 'misuse',
-      correction: (visit ? form.visit : stem + form.suru) + ending,
+      errorType: personal || meeting ? 'inconsistent' : 'misuse',
+      correction: base + ending,
       range: { start: { line: 0, character: start }, end: { line: 0, character: end } }
     };
   }

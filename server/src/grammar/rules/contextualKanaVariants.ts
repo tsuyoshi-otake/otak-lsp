@@ -111,6 +111,36 @@ function continuesInPresent(tokens: readonly Token[], index: number): boolean {
     predicate.conjugationForm === '基本形';
 }
 
+// 告示の参照表現は、形態素の「一般」「副詞可能」だけでは道路の「通り」と区別できない。
+function getNoticeReference(tokens: readonly Token[], index: number): KanaVariant | undefined {
+  const word = tokens[index];
+  if (word.pos !== '名詞') return undefined;
+  const next = tokens[index + 1];
+  if (word.surface === '何れ' && word.posDetail1 === '代名詞' && word.reading === 'イズレ' &&
+      next?.start === word.end && next.pos === '助詞') return { endIndex: index, replacement: 'いずれ' };
+  if (word.surface !== '通り' || word.reading !== 'トオリ' || word.posDetail1 === '接尾') return undefined;
+  const prev = tokens[index - 1];
+  if (prev?.end !== word.start || next?.start !== word.end) return undefined;
+  const head = tokens[index - 2];
+  const reference = prev.surface === 'の' && head?.end === prev.start &&
+    /^(?:次|以下|[上前下後左右別]記|別添|別紙|別表|図|表|記載|説明|指示|規定)$/u.test(head.surface);
+  const predicateIndex = prev.baseForm === 'た' && head?.end === prev.start ? index - 2 : index - 1;
+  const predicate = tokens[predicateIndex];
+  const action = tokens[predicateIndex - 1];
+  const stated = predicate.pos === '動詞' && (/^(?:示す|記す|定める|述べる|掲げる|伝える)$/u.test(predicate.baseForm) ||
+    (predicate.baseForm === 'する' && action?.end === predicate.start && /^(?:記載|説明|案内|通知|報告|指定)$/u.test(action.surface)));
+  if (!reference && !stated) return undefined;
+  // 「次の通りを渡る」「図の通りに面する」などの道路は、後続の格と述語で区別する。
+  if (next.pos === '助詞') {
+    const verb = tokens[index + 2];
+    if (verb?.start !== next.end) return undefined;
+    const designation = next.surface === 'と' && /^(?:する|なる|定める|決める|いたす)$/u.test(verb.baseForm);
+    const manner = next.surface === 'に' && /^(?:行う|する|実施|作成|記入|記載|変更|修正|入力|設定|提出|手続|処理)$/u.test(verb.baseForm);
+    if (!designation && !manner) return undefined;
+  }
+  return { endIndex: index, replacement: 'とおり' };
+}
+
 function getPublicInstruction(tokens: readonly Token[], index: number): KanaVariant | undefined {
   const prefix = tokens[index];
   const noun = tokens[index + 1];
@@ -137,6 +167,14 @@ function getAuxiliary(tokens: readonly Token[], index: number): KanaVariant | un
 
   const motion = token.baseForm === '来る' || token.baseForm === '行く';
   if (motion && MOTION_VERBS.has(predicate.baseForm)) return undefined;
+  // 「分担して行ってください」などでは、解析器が「行う」を「行く」と読むことがある。
+  // 依頼の形だけで「いって」と確定しない。明確な「進めて行きます」等には影響しない。
+  const te = tokens[index + 1];
+  const request = tokens[index + 2];
+  if (token.surface === '行っ' && te?.surface === 'て' && token.end === te.start &&
+      request?.start === te.end && /^(?:くださる|下さる|いただく|頂く|ほしい|欲しい|もらう)$/u.test(request.baseForm)) {
+    return undefined;
+  }
   if (!spelling[1] || (motion && token.posDetail1 !== '非自立') ||
       (token.baseForm === '仕舞う' && POSSIBLE_STORAGE_VERBS.has(predicate.baseForm))) {
     return { endIndex: index };
@@ -159,6 +197,7 @@ export function checkContextualKanaVariants(
   const diagnostics: AdvancedDiagnostic[] = [];
   for (let index = 0; index < tokens.length; index++) {
     const candidate = getAdverb(tokens, index) ?? getAuxiliary(tokens, index) ??
+      (config.proofreadingOkuriganaMode === 'public-text-honkoku' ? getNoticeReference(tokens, index) : undefined) ??
       (config.proofreadingOkuriganaMode === 'public-text' ? getPublicInstruction(tokens, index) : undefined);
     if (!candidate) continue;
     const start = tokens[index].start;

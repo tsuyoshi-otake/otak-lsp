@@ -71,9 +71,10 @@ const ADVERB_AGREEMENT_RULES: AdverbAgreementPattern[] = [
 ];
 
 const RARELY = new Set(['めったに', '滅多に']);
+const STRICT_NEGATION = new Set([...RARELY, 'しか', 'ちっとも', '皆目', '一向に', '少しも']);
 const DEGREE = new Set(['どんなに', 'どれほど', 'いくら', 'たとえ', '例え', 'よしんば']);
 const CONDITIONAL = new Set(['万一', '万が一', '仮に']);
-const NEGATIVE_ADVERBS = new Set([...RARELY, 'しか', '一向に', '少しも', 'ろくに', '碌に', '到底', 'なかなか', 'ほとんど',
+const NEGATIVE_ADVERBS = new Set([...STRICT_NEGATION, 'ろくに', '碌に', '到底', 'なかなか', 'ほとんど',
   'まったく', 'さっぱり', 'まるで', 'よほどのことがない限り', 'びくとも', '毛頭', '断じて',
   'みじんも', '微塵も', 'たりとも', 'とても', '露ほども', 'つゆほども', 'ついぞ', 'さらさら', '一切']);
 const MODAL_CUES = new Set(['ぜひとも', 'まさか', 'いったい', '今にも', 'あいにく', 'もしかすると', 'もしかしたら']);
@@ -160,8 +161,15 @@ function teForm(verb: Token): string | undefined {
 
 function clauseEnding(adverb: string, token: Token, previous: Token | undefined, next: Token | undefined,
   stem: Token | undefined, nominal: Token | undefined): { start: number; end: number; replacement: string } | undefined {
-  if (!previous || previous.end !== token.start || next?.posDetail1 !== '読点' || next.start !== token.end) return undefined;
+  if (!previous || previous.end !== token.start || !next || next.start !== token.end) return undefined;
   const causal = token.surface === 'ので' || token.surface === 'ため' || (token.surface === 'から' && token.posDetail1 === '接続助詞');
+  // 読点のない譲歩節も扱う。「からといって」「からこそ」のような後続部は保つ。
+  const continuingClause = next.isNoun() || next.isVerb() || next.isAdverb() || next.pos === '連体詞' || next.pos === '接頭詞';
+  if (next.posDetail1 !== '読点' && !(DEGREE.has(adverb) && continuingClause && /^(?:ので|のに|から)$/u.test(token.surface))) return;
+  if (DEGREE.has(adverb) && token.surface === 'のに' && previous.pos === '形容詞' && previous.conjugationForm === '基本形') {
+    const stem = previous.surface === 'いい' ? 'よ' : previous.surface.slice(0, -1);
+    return { start: previous.start, end: token.end, replacement: stem + 'くても' };
+  }
   if (causal && previous.conjugation === '特殊・タ' && /^[ただ]$/u.test(previous.surface) && stem?.end === previous.start) {
     if (CONDITIONAL.has(adverb)) return { start: previous.start, end: token.end, replacement: previous.surface + 'ら' };
     // この「いくら」が金額を表すときは程度の譲歩として扱わない。
@@ -237,8 +245,9 @@ function honorificRequest(sentence: Sentence, verb: Token, previous: Token | und
 function scopedCue(sentence: Sentence, tokens: Token[], index: number): string | undefined {
   const token = tokens[index];
   // 限定の係助詞だけを対象にする。名詞の「しか」や「もしかすると」は除く。
-  if (token.surface === 'しか' && token.posDetail1 === '係助詞' && tokens[index - 1]?.pos === '名詞' &&
-      tokens[index - 1].end === token.start && tokens[index + 1]?.isVerb()) return 'しか';
+  if (token.surface === 'しか' && token.posDetail1 === '係助詞' && tokens[index - 1]?.end === token.start &&
+      (tokens[index - 1].isNoun() || /^(?:に|で|へ|まで|から)$/u.test(tokens[index - 1].surface)) &&
+      (tokens[index + 1]?.isVerb() || tokens[index + 1]?.posDetail1 === 'サ変接続')) return 'しか';
   const end = token.end - sentence.start;
   const tail = sentence.text.slice(Math.max(0, end - 11), end);
   const suffix = tail.match(/(?:びくとも|[み微]じんも|微塵も|(?:露|つゆ)ほども|もしかすると|もしかしたら|万が一)$/u)?.[0];
@@ -361,12 +370,22 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
             previous.end === adverbStart + adverb.length));
       if ((token.pos === '記号' && !openingComma) || (previous && previous.end !== token.start)) adverb = undefined;
       // 「しか～し得ない」「しか～できず」のような後続の別の節へ持ち越さない。
-      if (adverb === 'しか' && !token.isVerb() && token.pos !== '助動詞') adverb = undefined;
+      if (adverb === 'しか' && !token.isVerb() && token.pos !== '助動詞' &&
+          !(token.posDetail1 === 'サ変接続' && previous?.surface === 'しか' && next?.isVerb())) adverb = undefined;
 
       const surface = previous?.end === token.start && token.pos === '助詞'
         ? previous.surface + token.surface : token.surface;
       const exceptional = 'よほどのことがない限り';
       const relativeEnd = token.end - sentence.start;
+      if (!question && token.baseForm === '言える' && token.surface === token.baseForm &&
+          /^(?:[。！？!]|と(?:[聞教思習言]|いう)|$)/u.test(sentence.text.slice(relativeEnd, relativeEnd + 3))) {
+        const local = sentence.text.slice(Math.max(0, relativeEnd - token.surface.length - 28), relativeEnd - token.surface.length);
+        const cue = /(?:必ずしも[^、。\s「」]{1,18}とは|(?:とは)?一概に)$/u.exec(local);
+        if (cue) {
+          errors.push(agreementError(cue[0].startsWith('必ずしも') ? '必ずしも' : '一概に', '言えない', token.surface,
+            token.start, token.end, '言えない'));
+        }
+      }
       const cue = scopedCue(sentence, tokens, index);
       if (token.surface === '限り' && sentence.text.slice(Math.max(0, relativeEnd - exceptional.length), relativeEnd) === exceptional) {
         adverb = exceptional;
@@ -425,6 +444,10 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
           adverb = undefined;
         }
         // 丁寧な現在形は従来の文末チェックが担当する。
+        if (adverb && !question && token.isVerb() && /^[。！!\s]*$/u.test(sentence.text.slice(relativeEnd))) {
+          const negative = rarelyEnding(token, previous, next);
+          if (negative) errors.push(agreementError(adverb, 'ない', token.surface, token.start, token.end, negative.replacement));
+        }
         continue;
       }
 
@@ -441,9 +464,12 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
         }
       } else if (NEGATIVE_ADVERBS.has(adverb)) {
         // 文末より前の述語には、後続する否定が掛かる可能性がある。
-        const ending = !question && (!next || next.pos === '記号' || token.surface === 'まし')
+        const dependent = STRICT_NEGATION.has(adverb) && next?.start === token.end &&
+          (/^(?:ので|そう)$/u.test(next.surface) || next.surface === 'と' && next.posDetail1 === '格助詞' ||
+            next.posDetail1 === '一般' && /^(?:が|は|だ|です)$/u.test(tokens[index + 2]?.surface ?? ''));
+        const ending = !question && (dependent || !next || next.pos === '記号' || token.surface === 'まし')
           ? rarelyEnding(token, previous, next) : undefined;
-        if (ending && /^[。！!\s]*$/u.test(sentence.text.slice(ending.end - sentence.start))) {
+        if (ending && (dependent || /^[。！!\s]*$/u.test(sentence.text.slice(ending.end - sentence.start)))) {
           const expression = sentence.text.slice(ending.start - sentence.start, ending.end - sentence.start);
           const context = sentence.text.slice(adverbStart - sentence.start, ending.end - sentence.start);
           const evidence = CONTEXTUAL_NEGATION.get(adverb);
@@ -465,6 +491,7 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
             const expression = sentence.text.slice(ending.start - sentence.start, ending.end - sentence.start);
             errors.push(agreementError(adverb, CONDITIONAL.has(adverb) ? 'たら、なら' : 'ても、でも', expression,
               ending.start, ending.end, ending.replacement));
+            adverb = undefined;
           }
         }
       } else if (adverb === '必ず' && token.surface === 'ん' && token.pos === '助動詞' &&
@@ -521,7 +548,8 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
       const errors = this.detectAdverbAgreementErrors(scoped);
 
       for (const error of errors) {
-        const location = DEGREE.has(error.adverb) || CONDITIONAL.has(error.adverb) || error.adverb === 'あいにく' ? '従属節の' : '現在の文末';
+        const location = DEGREE.has(error.adverb) || CONDITIONAL.has(error.adverb) || error.adverb === 'あいにく' ? '従属節の' :
+          STRICT_NEGATION.has(error.adverb) || error.actualEnding === '言える' ? '述語の' : '現在の文末';
         const contextual = CONTEXTUAL_NEGATION.has(error.adverb) || CONTEXTUAL_CUES.has(error.adverb) || error.adverb === '必ず' || error.adverb === 'いくら';
         diagnostics.push(new AdvancedDiagnostic({
           range: error.range,

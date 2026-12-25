@@ -2,6 +2,7 @@ import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 import { checkWordUsageContext } from './wordUsageContext';
 import { checkCivicUsage } from './civicUsage';
+import { checkDefinedTerms } from './definedTerms';
 import { WORD_USAGE_SPELLING_ENTRIES } from './wordUsageSpellingEntries';
 import type { WordUsagePreceding } from './wordUsageVariants';
 
@@ -304,6 +305,7 @@ const WORD_USAGE_ENTRIES: readonly WordUsageEntry[] = [
 export function checkWordUsage(ctx: ProofreadingRuleContext, tokens: readonly Token[] = []): ProofreadingDiagnostic[] {
   const diagnostics = checkWordUsageContext(ctx, tokens);
   for (const diagnostic of checkCivicUsage(ctx, tokens)) diagnostics.push(diagnostic);
+  for (const diagnostic of checkDefinedTerms(ctx, tokens)) diagnostics.push(diagnostic);
   let tokenStarts: Set<number> | undefined;
   let tokensByEnd: Map<number, Token> | undefined;
   for (const entry of WORD_USAGE_ENTRIES) {

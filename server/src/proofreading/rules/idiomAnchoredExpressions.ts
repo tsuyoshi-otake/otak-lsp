@@ -92,7 +92,7 @@ const expressions: AnchoredExpression[] = [
     phrase: '濡れ衣を着せられる', meaning: '身に覚えのない罪を負わされる', context: /事件|疑い|疑惑|無実|潔白|証明|犯人|身に覚え|疑われ|責任|冤罪/, surface: STEM },
   { left: '太鼓判を', correct: ['押', 'お', '捺'], right: /[さしすせそ]/, phrase: '太鼓判を押す',
     meaning: '確かであると保証する', surface: STEM, literal: /印鑑|印章|判子|はんこ|押印|朱肉/ },
-  { left: '油断も', correct: ['隙', 'すき', 'スキ'], right: /も(?:な|無)(?:い|く|かっ|けれ)/,
+  { left: '油断も', correct: ['隙', 'すき', 'スキ'], right: /も(?:あった(?:もの|もん)(?:では|じゃ))?(?:な|無)(?:い|く|かっ|けれ)/,
     phrase: '油断も隙もない', meaning: '少しも気を許せない' },
   { left: '間に', correct: ['くさび', '楔', 'クサビ'], right: /を(?:打|う)ち(?:込|こ)[まみむめもん]/,
     phrase: '間にくさびを打ち込む', meaning: '親しい者を仲たがいさせる',

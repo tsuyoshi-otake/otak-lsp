@@ -12,7 +12,7 @@ export function* typingVariants(word: string): Iterable<string> {
 }
 
 // 見出し語と接続できる語尾を分け、過去・連用・否定などに同一の入力誤りを適用する。
-// 同じ入力から異なる語が復元できるときは、前後の条件で一意になるものだけを返す。
+// 同じ入力から異なる語が復元できるときは、原則として前後の条件で一意になるものだけを返す。
 interface Entry {
   word: string;
   after: RegExp;
@@ -34,12 +34,34 @@ function register(input: string, entry: Entry) {
   maxLength = Math.max(maxLength, input.length);
 }
 
-// 連濁、四つ仮名、長音など。表記全体の一括置換はせず一か所のみを対象にする。
-const sounds = ['ずづす', 'じぢし', 'だた', 'ざさ', 'ぜせ', 'ぶふ', 'がか', 'おう', 'えい', 'ろる', 'っつ', 'ゅゆ', 'ょよ', 'ゃや', 'ばぱ', 'ぎき', 'ぐく', 'てで'];
+// 清音・濁音・半濁音は同じ行の一文字だけを変える。原稿内の未知語にも使う。
+const voicing = ['かが', 'きぎ', 'くぐ', 'けげ', 'こご', 'さざ', 'しじ', 'すず', 'せぜ', 'そぞ',
+  'ただ', 'ちぢ', 'つづ', 'てで', 'とど', 'はばぱ', 'ひびぴ', 'ふぶぷ', 'へべぺ', 'ほぼぽ'];
+const sounds = [...voicing, 'ずづす', 'じぢし', 'おう', 'えい', 'ろる', 'っつ', 'ゅゆ', 'ょよ', 'ゃや'];
+
+export function* voicingVariants(word: string): Iterable<string> {
+  for (let i = 0; i < word.length; i++) {
+    const group = voicing.find(letters => letters.includes(word[i]));
+    if (!group) continue;
+    for (const other of group) {
+      if (other !== word[i]) yield word.slice(0, i) + other + word.slice(i + 1);
+    }
+  }
+}
+
 function add(words: string, after: RegExp, before?: RegExp, confusable = false) {
   for (const word of words.split(' ')) {
     correct.add(word);
     const entry = { word, after, before };
+    // 形容詞は語幹と活用語尾の間でも入れ替わる。連体形や否定形も同じ語幹で扱う。
+    if (after === adjective && word.length >= 3 && word.endsWith('し')) {
+      for (const ending of ['い', 'く']) {
+        register(word.slice(0, -1) + ending + 'し', {
+          word: word + ending, before,
+          after: ending === 'い' ? sentence : /^(?:て|な[いかく]|[、。])/u,
+        });
+      }
+    }
     // 「じっくり」などの末尾でローマ字入力の r を落とすと「い」になる。
     // 後続の動作とつながる位置に限定し、単独の形容詞には適用しない。
     if (after === adverb && /っ[ぁ-ゖ]り$/u.test(word)) {
@@ -55,7 +77,7 @@ function add(words: string, after: RegExp, before?: RegExp, confusable = false) 
       if (tail && word.length >= 3 && /^[ぁ-ゖ]{2}$/u.test(ch + tail[0])) {
         register(head + tail[0] + ch + tail.slice(1), entry);
       }
-      if (i > 0 && /[ぁ-ゖ]/u.test(ch) &&
+      if (i > 0 && (/[ぁ-ゖ]/u.test(ch) || (word.length >= 5 && /^[ぁ-ゖ]+$/u.test(head + tail))) &&
           ((tail && word.length >= 4) || /[っん]/u.test(ch) || /\p{Script=Han}/u.test(head))) {
         register(head + tail, entry);
       }
@@ -73,11 +95,20 @@ const noun = /^(?:$|[、。！？「」『』\sがはをのもにへとでなだ
 const adjective = /^(?:い|く|かっ|けれ|さ[がはをに]|そう|げ[になも]|が[っるり]|すぎ|み[たま]|む)/u;
 const ichidan = /^(?:[るてた]|ない|ま[しすせ]|よう|られ|れば|ながら|たい|直|始|続|終)/u;
 const adverb = /^(?:$|[^ぁ-ゖ]|[とにがはもをでなしすだの]|する|いる|ある|から|まで)/u;
+const sentence = /^(?:$|[^ぁ-ゖ]|[がかとけねよらり]|ので|のに|から|ため|なら|ところ|もの|こと)/u;
 add('はっきり まっすぐ きっぱり すんなり すばやく きっちり ぎっしり ざっくり', adverb, undefined, true);
 add('なるべく なるたけ できるだけ できるかぎり', adverb);
+const adverbStart = /(?:^|[、。！？「『\sはがもにをてでと]|から|もう)$/u;
+// 「なるい」の連用形や名詞「しらく」は単独では直さず、後続の動作に掛かる箇所に絞る。
+for (const word of ['なるべく', 'しばらく', 'たちまち', 'すっかり']) {
+  for (let i = 1; i < word.length - (word === 'なるべく' ? 1 : 0); i++) {
+    register(word.slice(0, i) + word.slice(i + 1), {
+      word, before: adverbStart, after: /^(?:は?\p{Script=Han}|よく|すぐ|ゆっくり)/u,
+    });
+  }
+}
 // 「なるべき」の語尾を補正しない。脱落した「く」は、直後に程度や量を表す語が必要。
 register('なるべ', { word: 'なるべく', after: /^(?:[一-龯]{1,2}(?:く|めに)|はやく|おそく|丁寧に|静かに|速やかに|すぐに|控えめに)/u });
-const sentence = /^(?:$|[^ぁ-ゖ]|[がかとけねよらり]|ので|のに|から|ため|なら|ところ|もの|こと)/u;
 
 // 短い副詞や接続表現の一字抜けは別の語として成立しやすい。二度打ちだけを
 // 生成する語と、助詞・活用を手掛かりに脱落や転置も調べる語とを分ける。
@@ -100,6 +131,7 @@ add('いろいろ さまざま それぞれ おのおの かれこれ もとも�
 add('まったく たとえば もちろん おそらく せっかく しばらく きちんと じつのところ とりあえず あいにく ほとほと ひとまず やっぱり どうやら いつしか はたして いったん ついでに ほんのり まもなく', clause, undefined, true);
 add('ひょっと きっと ほっと ぼんやり', /^(?:し|す|と|さ)/u, undefined, true);
 add('かかわらず', clause, /[にも]$/u);
+add('いつの間にか いつの間に のんびり ゆったり ほっそり しんみり おおよそ おおむね', clause, undefined, true);
 repeatOnly('かかわる かかわって', clause);
 add('かもしれない かもしれません にちがいない にすぎない わけではない', sentence);
 add('あっという間 あっというま', /^(?:に|で|だ|の|[、。])/u);
@@ -108,7 +140,7 @@ register('おげ', { word: 'おかげ', after: /^(?:で|だ|か)/u, before: /[�
 add('いらっしゃ', /^(?:っ[てた]|る|いま|ら[なず]|れ[ばる])/u);
 add('すみません ごめんなさい 申し訳ありません いたします', /^(?:$|[^ぁ-ゖ]|[のでがかねよと])/u, undefined, true);
 add('やさし ふさわし たくまし すがすがし わかりやす うらやまし こころよ', adjective, undefined, true);
-add('やさしい くわしい かなしい たのしい くるしい いそがしい', sentence);
+add('やさしい くわしい かなしい たのしい くるしい いそがしい なつかしい', sentence);
 add('せっけん けっこん しっぽ しっぱい いたずら', /^(?:好|心|話|式|[がはをのにもとでや、。]|する|し[てたま]|$)/u, undefined, true);
 add('恥ずかし 気まず まずし わずらわし', adjective, undefined, true);
 add('わずか さすが たいへん', /^(?:[にはがのなでだ]|ばかり|お|[、。]|$)/u, undefined, true);
@@ -127,11 +159,20 @@ add('いただい', /^[てた]/u, honorific);
 
 add('あいさつ あんない おすすめ おみやげ おにぎり おまつり おてつだい おこづかい こづかい てつだい おぼえちがい かんちがい おもいちがい すれちがい まちがい うろおぼえ はなぢ みかづき いなずま ふんいき てぢか みぢか おおぜい おとうと いもうと こども かぞく ともだち ならびかた とおり ひさしぶり', noun, undefined, true);
 add('たまねぎ にんじん にわとり じゃがいも きゅうり かぼちゃ だいこん ほうれんそう くだもの やさい たんぽぽ ひまわり あじさい さくらんぼ えんぴつ けしごむ もちもの しんぶん でんしゃ じてんしゃ じどうしゃ ひこうき こうえん としょかん がっこう びょういん うんどう りょうり しゃしん しごと じゅんび かくにん れんらく そうだん', noun);
+add('こおり おおかみ かたつむり てんとうむし かぶとむし ふるさと まごころ むらさき みどり だいだい たまご おとうふ とうもろこし ほうれん草', noun);
+add('きっかけ おしらせ はじまり おわり つづき おまもり', noun, /(?:^|[、。をがはにでとのもてたるい])$/u);
+add('ひまわり あじさい たんぽぽ こすもす すみれ あさがお れんげ すいせん', /^(?:畑|園|花壇|の花)/u);
+add('むらさき みどり だいだい きいろ ねずみ うぐいす さくら もも', /^色/u, /(?:^|[、。をがはにでとのもてたるいな])$/u);
 add('まっくら', /^(?:な|に[な見感])/u);
 add('まっしろ まっくろ まっさお まっかな まっさき まんなか きれい だいじょうぶ しあわせ たくさん ほんとう ふしぎ たいせつ たいへん じゅうぶん', noun);
 add('あらかじめ かならずしも いつまでも どこでも いつでも なんでも だれでも どれでも どうしても ちょっと もっとも ほとんど ゆっくり ひっそり こっそり そっくり さっそく しっかり たっぷり すっかり さっぱり がっかり うっかり しょっちゅう じっくり すっきり とっても ずいぶん こぢんまり ようやく とうとう けっして', adverb, undefined, true);
 add('ありがとう おはよう こんにちは こんばんは おめでとう さようなら', /^(?:$|[^ぁ-ゖ]|[とねよ]|ござ)/u);
 add('あたたか おいし うれし いそがし たのし かなし さびし なつかし はずかし むずかし めずらし おもしろ すばらし まぶし すずし うつくし いちじるし さむ あつ なが ひろ つよ あかる あたらし', adjective, undefined, true);
+add('やわらか あわただし さわがし こころづよ よろこばし くやし くわし たのもし おそろし すさまじ', adjective, undefined, true);
+add('おおき ちいさ', /^(?:い|く(?!ん)|な|かっ|けれ|さ[がはをに])/u, undefined, true);
+// 「恩着せがましい」などの接尾語を保ち、光や明るさの描写に限って脱字を補う。
+register('まし', { word: 'まぶし', before: /(?:光|太陽|日差し|日射し|夕日|朝日|西日|白さ|明るさ|照明|反射)[がはも]$|目に$/u, after: /^(?:い|くて|かった)/u });
+register('まし', { word: 'まぶし', before: /(?:^|[、。はがをていな])$/u, after: /^い(?:光|日差し|太陽|照明|朝日|夕日)/u });
 const kanjiAdjectives = '新し 美し 懐かし 恥ずかし 珍し 著し 素晴らし 紛らわし 詳し 激し 悲し 楽し 忙し 嬉し 寂し 悔し 望まし 好まし 難し 温か 暖か 明る';
 add(kanjiAdjectives, adjective);
 for (const stem of kanjiAdjectives.split(' ')) {
@@ -141,6 +182,18 @@ for (const stem of kanjiAdjectives.split(' ')) {
   }
 }
 add('確かめ 受け止め 受け入れ 片づけ 片付け 遠ざけ 見つけ 見かけ 突き止め 考え 迎え 眺め 忘れ 続け 疲れ 教え 伝え 調べ 比べ 認め 求め 訪れ 進め まとめ あけ おぼえ でかけ のりかえ つづけ', ichidan, undefined, true);
+add('知らせ 任せ 助け 支え 預け 見せ 届け 並べ 近づけ 結びつけ 追いかけ 付け加え', ichidan, undefined, true);
+add('知らせ 届け 片づけ 手助け', /^(?:[をがのはにもでや]|方|先|物|済み)/u, undefined, true);
+// 「づく」「ずく」は終止形とイ音便を区別して、語尾を含む転置・濁点にも対応する。
+for (const stem of ['近づ', '気づ', '色づ', '根づ', '片づ', '息づ', '傷つ', 'うなず', 'つまず', 'つづ', 'ちかづ', 'かたづ']) {
+  register(stem + 'ぐ', { word: stem + 'く', after: sentence });
+  register(stem + 'ぐ', { word: stem + 'く', after: /^な(?:[とよね、。]|$)/u });
+  register(stem.slice(0, -1) + 'い' + stem.slice(-1), { word: stem + 'い', after: /^[てた]/u });
+}
+// 連用形に助詞や「方」が続くときは、「終わる」のような五段動詞の語尾を補う。
+for (const stem of ['終わ', '始ま', '集ま', '変わ', '繋が', '広が', '交わ', '高ま', '深ま', '重な']) {
+  register(stem, { word: stem + 'り', after: /^(?:[にをのがは]|です|でした|方)/u });
+}
 add('つづ きづ 気づ うなず ちかづ かたづ', /^(?:く|い[てた]|か[なず]|き[まなそ]|け[るばたて])/u, undefined, true);
 add('引きかえ ひきかえ さが すご 過ご', /^(?:す|し[たてまな]|さな|せば)/u);
 add('ひっくり くるり ふり', /^(?:返|かえ)/u);
@@ -177,7 +230,7 @@ register('まじか', { word: 'まぢか', after: /^に(?:控|迫|せま|見|感
 // 活用形や独立した語にもなるものは、短い一致だけでは採用しない。
 const valid = new Set([
   'おし', 'した', 'して', 'しまた', 'いる', 'あけて', 'かくに', 'さと', 'ほと',
-  'つき', 'おもい', 'へん', 'なが', 'さむ', 'いつも', 'どこも', 'だれも', 'なに', 'いま', 'かない',
+  'つき', 'おもい', 'へん', 'なが', 'さむ', 'いつも', 'どこも', 'だれも', 'どれも', 'なに', 'いま', 'かない',
   'ありがとう', 'あらため', 'みじか', 'ふたり', 'しまう', 'おとと', 'くる',
   'おとおと', 'おうぜい', 'はなじ', 'とうり', 'とても', 'もっと', 'なんも', 'とって', 'きょう', 'いつで',
   '申込み', '引渡し', '受取り', '取出し', '書出し', '書留め', 'あんた', 'さす', 'しばく', 'でる', 'きと',
@@ -212,9 +265,17 @@ function crossesBoundary(
   // 名詞の末尾から始まる一致は、後続語の先頭を重ねた入力ではない。
   if (!token && entry.word === input.slice(1)) return true;
   if (!token) return false;
+  // 「一つずつ／つまむ」など、助詞の末尾と同じ字で次の動詞が始まる場合。
+  if (token.isParticle() && token.surface === entry.word && input === entry.word + entry.word.slice(-1)) {
+    const next = starts.get(token.end);
+    if (next?.isVerb() && next.baseForm !== '*' && next.surface.length > 1) return true;
+  }
   if ((token.isParticle() || token.pos === '助動詞') &&
       token.surface.length === 1 && entry.word === input.slice(1)) return true;
   if (input.length < entry.word.length) {
+    // 「知らない」の未然形に「せ」を足して「知らせない」にしてしまうのを防ぐ。
+    if (entry.after === ichidan && token.isVerb() && token.surface === input &&
+        token.conjugationForm.startsWith('未然')) return true;
     const second = starts.get(token.end);
     // 「いう／と」は動詞の引用・条件。「いもうと」の脱字とみなさない。
     if (entry.after === noun && token.isVerb() && token.conjugationForm === '基本形' &&
@@ -234,7 +295,7 @@ function crossesBoundary(
 /** 誤入力で形態素が分割・結合されても、照合する文字数は最長の登録語に制限する。 */
 export function kanaSpellingAt(
   text: string, start: number, starts: ReadonlyMap<number, Token>
-): { input: string; word: string } | undefined {
+): { input: string; word: string; alternative?: string } | undefined {
   if (!initials.has(text[start])) return;
   const token = starts.get(start);
   // 「するかしないか」のように同じ動詞の肯定形と否定形を並べたときは、
@@ -257,6 +318,7 @@ export function kanaSpellingAt(
     if (input === 'たいん' && !canRestoreTaihen(before, start, starts)) continue;
     const tail = text.slice(start + length, start + length + 12);
     let word: string | undefined;
+    let alternative: string | undefined;
     for (const entry of entries) {
       const next = starts.get(start + length);
       if (entry.needsPredicate) {
@@ -278,10 +340,16 @@ export function kanaSpellingAt(
       if (token && token.baseForm !== '*' && token.end >= start + length && input.length < 4 &&
           !/\p{Script=Han}/u.test(input) && !entry.before) continue;
       if (length < 3 && !entry.before && !/\p{Script=Han}/u.test(input) && !/^(.)\1/u.test(input)) continue;
-      if (word && word !== entry.word) return;
+      if (word && word !== entry.word) {
+        // 同じ「～しい」の転置と一字抜けなら、意味を決めつけずに両方を候補として示す。
+        if (!input.endsWith('しい') || !word.endsWith('しい') || !entry.word.endsWith('しい') ||
+            word.length === entry.word.length || alternative && alternative !== entry.word) return;
+        alternative = entry.word;
+        continue;
+      }
       word = entry.word;
     }
-    if (word) return { input, word };
+    if (word) return { input, word, alternative };
   }
   return;
 }

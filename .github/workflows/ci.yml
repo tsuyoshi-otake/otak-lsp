@@ -37,5 +37,8 @@ jobs:
       - name: Build
         run: node esbuild.js
 
+      - name: Verify compact IPADIC and model outputs
+        run: node --test --test-concurrency=1 --test-timeout=90000 scripts/contextual-nouns/kuromoji.test.cjs scripts/contextual-nouns/model.test.cjs
+
       - name: Test
         run: npm test

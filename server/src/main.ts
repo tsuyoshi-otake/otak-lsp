@@ -27,6 +27,7 @@ import { AnalysisStateManager } from './server/languageServer';
 import { createConfigManager, ConfigManager } from './server/configManager';
 import { createDiagnosticsPublisher } from './server/diagnosticsPublisher';
 import { createDocumentAnalyzer } from './server/documentAnalyzer';
+import { createNounService } from './contextualNouns/service';
 import { createAnalysisScheduler } from './server/analysisScheduler';
 import { createConnectionHandler } from './server/connection';
 import { createLogger, isDebugEnabled } from './utils/logger';
@@ -86,6 +87,7 @@ const diagnosticsPublisher = createDiagnosticsPublisher(
   (params) => connection.sendDiagnostics(params)
 );
 
+const nounService = createNounService((message) => logger.warn(message));
 const documentAnalyzer = createDocumentAnalyzer(
   mecabAnalyzer,
   commentExtractor,
@@ -94,7 +96,9 @@ const documentAnalyzer = createDocumentAnalyzer(
   grammarChecker,
   advancedRulesManager,
   proofreadingRulesManager,
-  logger
+  logger,
+  undefined,
+  nounService
 );
 
 // 解析スケジューラーを作成
@@ -133,6 +137,7 @@ documents.listen(connection);
 // LSP shutdown / exit で worker pool を停止し、worker_threads がリークしないようにする。
 // onShutdown は client からの明示的な shutdown 要求、onExit はプロセス終了直前にコールされる。
 connection.onShutdown(async () => {
+  nounService.dispose();
   analysisScheduler.clearAllTimers();
   analysisStates.clear();
   resourceConfigurations.clear();
@@ -143,6 +148,7 @@ connection.onShutdown(async () => {
   }
 });
 connection.onExit(() => {
+  nounService.dispose();
   // onExit は同期コールバック想定なので、fire-and-forget で終了
   advancedRulesManager.shutdown().catch(() => undefined);
 });

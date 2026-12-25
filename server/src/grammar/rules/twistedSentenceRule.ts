@@ -55,13 +55,15 @@ const TWISTED_PATTERNS_REGEX: Array<{ pattern: RegExp; explanation: string }> = 
 ];
 
 const NOMINAL_TOPICS = new Set(['目的', '目標', '趣味', '特技', '夢', '希望', '願い', '役割', '使命', '抱負', '特徴', '特色', '長所', '短所', '利点', '欠点', '理由', '原因']);
-const PROPERTY = /^(?:特徴|特色|長所|短所|利点|欠点)$/u;
+const PROPERTY = /^(?:特徴|特色|長所|短所|利点|欠点|難点)$/u;
+const ACTIVITY = /^(?:目標|趣味|特技|夢|楽しみ|役割|使命|抱負)$/u;
 
 /** 連続した一節で、名詞を主題にしながら別の動作・性質をそのまま述べた場合。 */
 function nominalPredicate(sentence: Sentence): { start: number; end: number; replacement: string; topic: string } | undefined {
   let topic: string | undefined;
   let subject = false;
   let object = false;
+  let complement = false;
   const { tokens } = sentence;
   const last = tokens[tokens.length - 1];
   if (!last || !/^[。！!]$/u.test(last.surface)) return undefined;
@@ -69,24 +71,42 @@ function nominalPredicate(sentence: Sentence): { start: number; end: number; rep
     const token = tokens[i];
     const previous = tokens[i - 1];
     if (previous && previous.end !== token.start) topic = undefined;
-    if (token.surface === 'は' && previous?.end === token.start && NOMINAL_TOPICS.has(previous.surface) &&
+    if (token.surface === 'は' && previous?.end === token.start &&
+        (NOMINAL_TOPICS.has(previous.surface) || /^(?:難点|課題|仕事|楽しみ)$/u.test(previous.surface)) &&
         tokens[i - 2]?.surface !== 'という') {
       topic = previous.surface;
-      subject = object = false;
+      subject = object = complement = false;
       continue;
     }
     if (!topic) continue;
+    const copula = tokens[i + 1];
+    const suffix = tokens[i + 2];
+    // 原因や目的を説明する主題には適用しない。「～ためだと思う」の引用でも語尾だけを直す。
+    if ((token.surface === 'ため' && (ACTIVITY.test(topic) || /^(?:課題|仕事)$/u.test(topic)) && object ||
+         token.surface === 'から' && (PROPERTY.test(topic) || ACTIVITY.test(topic)) && (subject || object)) &&
+        previous && (previous.isVerb() || previous.pos === '形容詞') && previous.conjugationForm === '基本形' &&
+        copula?.start === token.end && /^(?:だ|です)$/u.test(copula.surface) &&
+        suffix?.start === copula.end && /^(?:[。！!]|と)$/u.test(suffix.surface)) {
+      return { topic, start: token.start, end: token.end, replacement: 'こと' };
+    }
     if (token.pos === '記号' && !(token.posDetail1 === '読点' && previous?.surface === 'は') ||
         /^(?:は|ので|けれど|なら|ば|ても|から|とき|場合|わけ|こと|ため|について|として)$/u.test(token.surface) ||
         (token.surface === 'も' && previous?.surface !== 'で')) topic = undefined;
     if (token.posDetail1 === '格助詞') {
       if (token.surface === 'が') subject = true;
       if (token.surface === 'を') object = true;
+      if (token.surface === 'に') complement = true;
     }
   }
   const end = tokens[tokens.length - 2];
   if (!topic || end.end !== last.start) return undefined;
   const predicate = tokens[tokens.length - 3];
+  if (ACTIVITY.test(topic) && !subject && (object || complement) && end.surface === 'ます' &&
+      end.baseForm === 'ます' && predicate?.isVerb() && predicate.conjugationForm === '連用形' &&
+      predicate.posDetail1 === '自立' && predicate.baseForm !== '*') {
+    return { topic, start: predicate.start, end: end.end, replacement: predicate.baseForm + 'ことです' };
+  }
+  if (!NOMINAL_TOPICS.has(topic)) return undefined;
   const polite = end.surface === 'です' && end.pos === '助動詞' && predicate?.isVerb() && predicate.conjugationForm === '基本形';
   if (polite) return { topic, start: end.start, end: end.end, replacement: 'ことです' };
   if (/^(?:理由|原因)$/u.test(topic)) {

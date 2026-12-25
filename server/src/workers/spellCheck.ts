@@ -95,6 +95,34 @@ function findEmailRanges(text: string): Array<{ start: number; end: number }> {
 // 標準辞書はWorker内で読み取り専用にする。ユーザー辞書の追加は毎回別のインスタンスで行う。
 let standardChecker: ReturnType<typeof nspell> | undefined;
 
+// 英語辞書の候補に対応する日本語が同じ文に登場するときだけ優先する。
+// 誤綴りの種類には依存せず、訳語が競合する場合は辞書の順位のままにする。
+const translations = new Map<string, RegExp>([
+  ['function', /関数|機能/u], ['fiction', /小説|虚構/u], ['auction', /競売|オークション/u],
+  ['class', /クラス|学級/u], ['file', /ファイル/u], ['field', /フィールド|入力欄/u],
+  ['column', /列|カラム/u], ['table', /表形式|テーブル/u], ['button', /ボタン/u],
+  ['folder', /フォルダ/u], ['server', /サーバ/u], ['error', /エラー/u],
+]);
+
+function translatedCandidate(text: string, start: number, end: number, suggestions: string[]): string | undefined {
+  if (suggestions.length < 2) return undefined;
+  const left = text.slice(Math.max(0, start - 36), start).split(/[。！？\r\n]/u).pop();
+  const right = text.slice(end, end + 36).split(/[。！？\r\n]/u, 1)[0];
+  const matches = suggestions.filter(s => translations.get(s.toLowerCase())?.test(left + ' ' + right));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+// キーの略称やエラー表示の用語を、普通の英文中の似た綴りに変えない。
+function isInterfaceWord(text: string, start: number, end: number, word: string): boolean {
+  const right = text.slice(end, end + 24);
+  if (/^(?:Esc|Ctrl|Alt|Del|Ins|Num|PgUp|PgDn|Cmd|Fn)$/u.test(word)) {
+    return /(?:press|hold|hit|type|tap|[+＋])[ \t]*$/iu.test(text.slice(Math.max(0, start - 12), start)) ||
+      /^[ \t]*(?:[+＋]|キー|key\b)/iu.test(right);
+  }
+  return /^(?:unhandled|uncaught|uninitialized|undefined|unresolved)$/iu.test(word) &&
+    /^[ \t]+(?:exception|error|rejection|promise|variable|symbol|reference|behavior|value|type)s?\b/iu.test(right);
+}
+
 export function checkSpelling(request: SpellWorkerRequest): SpellWorkerResult {
   const checker = request.words.length ? nspell({ aff, dic }) : (standardChecker ??= nspell({ aff, dic }));
   for (const word of request.words) checker.add(word);
@@ -159,14 +187,15 @@ export function checkSpelling(request: SpellWorkerRequest): SpellWorkerResult {
       const standard = missingHyphen.get(word);
       if (canonicalTerms.has(word.toLowerCase()) || isKnownTechnicalTerm(word) || checker.correct(word)) suggestions = null;
       else if (standard) suggestions = [standard];
-      else suggestions = word.length <= 24 ? checker.suggest(word).slice(0, 3) : [];
+      else suggestions = word.length <= 24 ? checker.suggest(word).slice(0, 12) : [];
       cache.set(match[0], suggestions);
     }
-    if (suggestions === null) continue;
+    if (suggestions === null || isInterfaceWord(request.text, start, end, word)) continue;
     // 文脈依存の候補は単語単位のキャッシュに書き戻さない。
     const preferred = technicalSpelling(request.text, start, word) ??
-      (word === 'cler' && /^[ \t]*(?:ボタン|コマンド|キー|操作)/u.test(request.text.slice(end, end + 12)) ? 'clear' : undefined);
-    if (preferred) suggestions = [preferred, ...suggestions.filter(s => s !== preferred)].slice(0, 3);
+      (word === 'cler' && /^[ \t]*(?:ボタン|コマンド|キー|操作)/u.test(request.text.slice(end, end + 12)) ? 'clear' : undefined) ??
+      translatedCandidate(request.text, start, end, suggestions);
+    if (preferred) suggestions = [preferred, ...suggestions.filter(s => s !== preferred)];
     if (diagnostics.length >= request.maxDiagnostics) return { diagnostics, truncated: true };
     diagnostics.push({
       range: { start: offsetToLineAndCharacter(lineStarts, start), end: offsetToLineAndCharacter(lineStarts, end) },
@@ -174,7 +203,7 @@ export function checkSpelling(request: SpellWorkerRequest): SpellWorkerResult {
       severity: DiagnosticSeverity.Information,
       code: 'spell-unknown-word',
       source: 'otak-lsp-proofreading',
-      suggestions,
+      suggestions: suggestions.slice(0, 3),
     });
   }
   return { diagnostics, truncated: false };

@@ -12,6 +12,9 @@ import { Token } from '../../../shared/src/types';
 import { formatError } from '../utils/errorHandler';
 import { isBlank, splitLines } from '../utils/stringUtils';
 
+// 拡張機能のビルド時にだけ定義する。直接実行するテストでは従来の辞書を使う。
+declare const OTAK_PACKED_IPADIC: boolean;
+
 // kuromoji のトークン型定義
 interface KuromojiToken {
   surface_form: string;
@@ -113,12 +116,15 @@ export class MeCabAnalyzer {
       // kuromoji の辞書パスを設定
       // require.resolve でkuromojiモジュールの場所を特定
       let dicPath: string;
-      try {
-        const kuromojiPath = require.resolve('kuromoji-optimized');
-        dicPath = path.join(path.dirname(kuromojiPath), '..', 'dict');
-      } catch {
-        // フォールバック: __dirnameから相対パス
-        dicPath = path.join(__dirname, '..', '..', 'node_modules', 'kuromoji-optimized', 'dict');
+      if (typeof OTAK_PACKED_IPADIC !== 'undefined' && OTAK_PACKED_IPADIC) {
+        dicPath = path.join(__dirname, 'ipadic');
+      } else {
+        try {
+          const kuromojiPath = require.resolve('kuromoji-optimized');
+          dicPath = path.join(path.dirname(kuromojiPath), '..', 'dict');
+        } catch {
+          dicPath = path.join(__dirname, '..', '..', 'node_modules', 'kuromoji-optimized', 'dict');
+        }
       }
 
       try {

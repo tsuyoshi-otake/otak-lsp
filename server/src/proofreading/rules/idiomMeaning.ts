@@ -3,6 +3,7 @@ import { contextAround } from './idiomSlotUsage';
 import { IDIOM_SAYINGS } from './idiomHeadwords';
 import { IDIOM_ALTERNATIVES, IDIOM_SCENES } from './idiomCollocations';
 import { predicateForms } from './idiomVerbForms';
+import { predicateAfterCase } from './idiomFragments';
 import { createIdiomSenseMatcher } from './idiomSenseMatcher';
 import { matchDoubtSense } from './idiomBodyExpressions';
 import { matchNounRelation } from './idiomNounRelation';
@@ -123,6 +124,64 @@ frame('雲泥の差', '泥', '底 泡 石 土 砂 霧 岩 沼');
 frame('鶴の一声', '鶴', '蔓 弦');
 frame('氷山の一角', '角', '辺 端 片 欠 画');
 
+// 格と述語の組み合わせが意味を限定する場合だけ短い語の取り違えを検討する。
+frame('心血を注ぐ', '注', 'すす 濯 漱 雪');
+frame('腹をくくる', 'くく', 'くぐ ぐく');
+frame('鼻につく', 'つ', '就');
+for (const word of ['めど', '目途', '目処', '決着', '折り合い', '目鼻']) {
+  frame(word + 'がつく', 'つ', '突 就');
+}
+frame('取り返しがつかない', 'つか', '付け つけ 着け');
+frame('声を大にする', '大', '大き 大い');
+frame('お茶を濁す', '濁', 'にじ にこ');
+frame('言葉を濁す', '濁', '曇ら', /答|返事|返答|聞か|尋ね|問[いわ]|質問|明言|発言|態度|について|話に|話題/u);
+frame('味を占める', '占め', '締め 閉め 絞め');
+frame('金字塔を打ち立てる', '打ち立て', '挙げ 上げ 掲げ', undefined, /建築|建設|遺跡|考古学|エジプト|ピラミッド|例[示にはと]|列挙|複数|[一二三四五六七八九何]つ/u);
+frame('火花を散らす', '散ら', '照ら 晴ら 光ら', /競|試合|争|対戦|対立|強豪|ライバル|対抗|攻防|議論|論争|巡り|勝|相手|首位/u, /溶接|電気|撮影|花火/u);
+frame('名誉を挽回する', '挽回', '返上', /敗|負け|挽回|取り戻|失[敗点態策っ]|汚[名点]|雪辱|再起|復帰|再挑戦|再戦|名誉回復|無実|汚れ|リベンジ|不振|屈辱/u,
+  /称号|地位|辞退|役職|特権|賞を|受賞|授与|栄誉|汚名を返上/u);
+frame('肩身が狭い', '狭', '細 短 浅 薄');
+frame('図に乗る', '図', '頭', /調子|ほめ|褒め|ちやほや|持ち上げ|得意|成功|おだて|いい気|甘やか|増長|つけあが|自慢|舞い上が|連勝|無茶|横柄|傲慢|生意気/u,
+  /帽子|鳥|小動物|猫|犬|実際に|上に/u);
+frame('腹を割る', '割', '折', /本音|隠さず|話し|話せ|話す|意見|相談|打ち明け|語り|説明|対話|互い|率直/u);
+frame('背に腹は代えられない', '代え', '変え 換え');
+frame('一肌脱ぐ', '一肌', '人肌');
+frame('一肌を脱ぐ', '一肌', '人肌');
+frame('お鉢が回る', '鉢', '蜂 八');
+frame('筋金入り', '入り', '要り 煎り 炒り');
+frame('気を遣う', '気', '木 機 器 期', undefined, /建材|木材|樹木|森林|家具|木工|建築|薪/u);
+frame('気を揉む', '気', '木 機 器 期', undefined, /木材|樹木|森林|木工|枝葉|苗木/u);
+frame('息をのむ', '息', '意気 粋 域');
+frame('息を呑む', '息', '意気 粋 域');
+frame('喉から手が出る', '手', LIMB, /ほど|程|欲し|ほし/u);
+frame('のどから手が出る', '手', LIMB, /ほど|程|欲し|ほし/u);
+frame('腕によりをかける', 'より', '余り 寄り 縁り');
+frame('腕によりを掛ける', 'より', '余り 寄り 縁り');
+frame('足を引っ張る', '引っ張', '突っ張', /仲間|同僚|周囲|組織|チーム|全体|集団|互い|互角|業績|成長|発展|改革|進展|妨げ|迷惑/u,
+  /蹴|踏ん張|床|壁|岩|筋肉|運動|水泳|体操|ストレッチ|両足|つま先/u);
+frame('善は急げ', '善', '全 禅 膳 然');
+frame('七転び八起き', '起き', '転び 倒れ ころび');
+frame('棚からぼた餅', '餅', '雪 持ち 鉢 牡丹', undefined, /雪下ろし|降り|天気|降雪|積雪|雪かき/u);
+frame('寝耳に水', '水', '見ず 観ず');
+frame('豚に真珠', '真珠', '心珠 新珠 真樹', undefined, /養殖|生息|貝殻/u);
+frame('焼け石に水', '水', '湯 熱湯 お湯 氷', undefined, /蒸気|サウナ|実験|調理|蒸し|温度|やけど|掛け|かけ|注[いぐぎ]/u);
+frame('灯台下暗し', '暗し', '暮らし 暮し 闇し');
+frame('知らぬが仏', '仏', '花 華');
+frame('言わぬが花', '花', '仏 福');
+frame('住めば都', '都', '都合 都市', /住めば都(?:合|市)(?:[」』。！？]|だ|です|と[言いは])/u);
+frame('肝を潰す', '潰', '冷ま', /驚|びっくり|仰天|思いがけ|予想外|唐突|不意|突然|急に|真夜中|物音|飛び出|大声|悲鳴|一瞬|瞬間/u,
+  /料理|調理|冷蔵|加熱|蒸し|鍋|煮[てたる]|焼[きくい]|温度|鶏|レバー/u);
+
+// 同じ語尾を保てる同訓・送り仮名の誤りを、名詞の異なる見出しでも共有する。
+// 文字通りの動作と解釈できる格や目的語は除く（首を斬る、胸を撃つ、命を賭けるなど）。
+const PREDICATE_VARIANTS = new Map<string, string[]>([
+  ['切', ['斬', '伐']], ['掛け', ['賭け']], ['巻', ['撒', '蒔']],
+  ['振る', ['震る', '奮る']], ['借り', ['刈り', '狩り']], ['打', ['撃', '討']],
+  ['許', ['許る']], ['利', ['機']], ['潜め', ['忍め']], ['明か', ['証']],
+  ['痛', ['傷']], ['下が', ['下']], ['立', ['起']],
+  ['撫で下ろ', ['撫で降ろ', '撫で卸']], ['なで下ろ', ['なで降ろ', 'なで卸']],
+]);
+
 // 同音・近音のうち他の語では置換できない字は、前後の成句の構造ごと制限する。
 const SOUND_GROUPS = [
   '肩 型', '腹 原', '胸 棟', '眉 繭', '髪 紙 神', '腰 越し', '花 鼻', '後ろ髪 後ろ紙 後ろ神',
@@ -140,12 +199,15 @@ interface Candidate {
   form: Form;
   context?: RegExp;
   literal?: RegExp;
+  spelling?: boolean;
+  missingInitial?: number;
 }
 
 interface Match {
   end: number;
   replacement: string;
   phrase: string;
+  quoted?: boolean;
 }
 
 const MODIFIER = /^(?:ふと|思わず|ぐっと|つい|うっかり|少し|もう一度|そっと|静かに|大きく|すっかり|しっかり|さらに|一層|強く|何度も|深く|大いに|ついに|とうとう|やっと|ようやく)/u;
@@ -154,7 +216,7 @@ const ADVERB = /^(?:[、，]?(?:何度も|幾度も|数多く|これまでに|�
 
 // 正用句同士の混交。格と名詞が残り、同じ場面に属する別の成句の述語が続く場合を扱う。
 // 述語の候補は名詞から引き、実際の活用形が決まるまで長い文脈の検索を行わない。
-function createBlendMatcher(forms: ReadonlyMap<string, Form>) {
+function createBlendMatcher(forms: ReadonlyMap<string, Form>, permitted: ReadonlySet<string>) {
   interface Choice {
     anchor: string;
     phrase: string;
@@ -162,7 +224,6 @@ function createBlendMatcher(forms: ReadonlyMap<string, Form>) {
     after: ReturnType<typeof predicateForms>;
     scene: typeof IDIOM_SCENES[number];
   }
-  const permitted = new Set([...forms.keys(), ...IDIOM_ALTERNATIVES]);
   const byAnchor = new Map<string, Map<string, Choice[]>>();
   const inflections = new Map<string, ReturnType<typeof predicateForms>>();
   function inflect(verb: string) {
@@ -222,32 +283,56 @@ function createBlendMatcher(forms: ReadonlyMap<string, Form>) {
   };
 }
 
-// 引用がことわざ全体と対応するときに限り、内部の未知の名詞や用言も照合する。
-// 助詞だけの違いや、送り仮名・仮名書きだけの違いは許容する。
-function matchQuotedSaying(text: string, start: number, phrases: readonly string[], known: Set<string>): Match | undefined {
+// 引用されたことわざの末尾を照合する。格や固定部分が十分に残る場合に限り、
+// 語の交替・肯否の逆転・自他の取り違えを扱う。送り仮名や文語の異表記は残す。
+function alteredConclusion(phrase: string, actual: string, common: number): boolean {
+  if (common < 4 || common === actual.length || common === phrase.length) return false;
+  const expected = phrase.slice(common);
+  const seen = actual.slice(common);
+  if (expected.length > 4 || seen.length > 4) return false;
+  if (expected === 'たる' && seen === 'てる') return true;
+  if (/^(?:ならず|しかず)$/u.test(expected)) return /^[一-龠][ぁ-ゖ]{0,2}ず$/u.test(seen) && !/^(?:如|若)かず$/u.test(seen);
+  if (/(?:す|る|う|く|む|ぶ|つ|ぬ|ぐ)$/u.test(phrase) && expected.length === 1) {
+    return /^(?:[わかがさたなばまら]ず|[れせて]る|す)$/u.test(seen);
+  }
+  if (/^[をにがのはも]$/u.test(phrase[common - 1])) {
+    if (/^[一-龠][ぁ-ゖ一-龠]{0,3}$/u.test(seen) && /^[一-龠]/u.test(expected)) return true;
+  }
+  return false;
+}
+
+function matchQuotedSaying(text: string, start: number, phrases: readonly string[], known: ReadonlySet<string>): Match | undefined {
   if (text[start - 1] !== '「' && text[start - 1] !== '『') return;
   const actual = /^([一-龠々ぁ-ゖァ-ヺー]{6,24})[」』]/u.exec(text.slice(start, start + 25))?.[1];
   if (!actual || known.has(actual)) return;
   let match: Match | undefined;
   for (const phrase of phrases) {
-    if (Math.abs(phrase.length - actual.length) > 2 || phrase.slice(-2) !== actual.slice(-2)) continue;
+    if (Math.abs(phrase.length - actual.length) > 2) continue;
     let left = 2;
     while (left < phrase.length && actual[left] === phrase[left]) left++;
+    if (alteredConclusion(phrase, actual, left)) {
+      if (match && match.phrase !== phrase) return;
+      match = { end: start + actual.length, replacement: phrase, phrase, quoted: true };
+      continue;
+    }
+    if (phrase.slice(-2) !== actual.slice(-2)) continue;
     let right = 2;
     const limit = Math.min(phrase.length, actual.length);
     while (right + left < limit && actual[actual.length - right - 1] === phrase[phrase.length - right - 1]) right++;
     if (left + right < 5 || left + right >= limit) continue;
     const before = actual.slice(left, -right), after = phrase.slice(left, -right);
-    if (!/^[一-龠][一-龠ぁ-ゖ]{0,2}$/u.test(before) || !/^[一-龠][一-龠ぁ-ゖ]{0,2}$/u.test(after)) continue;
+    const changedCase = /^(?:から|に|へ|を|で)$/u.test(before) && /^(?:から|に|へ|を|で)$/u.test(after);
+    if (!changedCase && (!/^[一-龠][一-龠ぁ-ゖ]{0,2}$/u.test(before) || !/^[一-龠][一-龠ぁ-ゖ]{0,2}$/u.test(after))) continue;
     if (match) return;
-    match = { end: start + actual.length, replacement: phrase, phrase };
+    match = { end: start + actual.length, replacement: phrase, phrase, quoted: true };
   }
   return match;
 }
 
 export function createIdiomMeaningMatcher(source: Iterable<Form>) {
   const forms = new Map(Array.from(source, form => [form.phrase, form]));
-  const blend = createBlendMatcher(forms);
+  const permitted = new Set([...forms.keys(), ...IDIOM_ALTERNATIVES]);
+  const blend = createBlendMatcher(forms, permitted);
   const recover = createIdiomSenseMatcher(forms, ADVERB, SURROUNDINGS);
   const selectPredicate = createPredicateSelection(forms.keys(), ADVERB);
   const valency = createValencyMatcher(forms.keys(), ADVERB);
@@ -276,18 +361,24 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
   const sayings = new Set(IDIOM_SAYINGS);
   const quoted = new Map<string, string[]>();
   for (const phrase of sayings) {
-    if (phrase.length < 6) continue;
+    if (phrase.length < 6 || phrase.includes('如かず') && sayings.has(phrase.replace('如かず', 'しかず'))) continue;
     const prefix = phrase.slice(0, 2);
     quoted.set(prefix, [...(quoted.get(prefix) ?? []), phrase]);
   }
   const selected = new Set(FRAMES.map(frame => frame.head));
   for (const form of forms.values()) {
     const { phrase, stem } = form;
+    const parts = /^(.+[をにが])(.+)$/u.exec(stem);
+    if (parts && !/^(?:[首手口腹指腕胸足頭肩体身面髪刀骨膝舌掌]を[切打]|先手を打|(?:命|人生|全て|すべて|金|財産|身|勝負)を掛け|(?:油|水|種)を巻)/u.test(stem)) {
+      for (const variant of PREDICATE_VARIANTS.get(parts[2]) ?? []) add(parts[1] + variant, { form, spelling: true });
+    }
     // 視覚と聴覚の選択を別に扱っても、「芽」など同音の字の取り違えは照合する。
     if (selected.has(phrase) || sayings.has(phrase) || stem.length >= 5 || /^(?:[目耳]を疑う|一線|糠に|水の泡|鬼に金棒|猫に小判|渡りに船|高嶺の花|背水の陣)/u.test(phrase)) {
       for (const words of SOUND_GROUPS) {
         const [word, ...others] = words.split(' ');
         if (!stem.includes(word)) continue;
+        // 「膝を打つ」のように文脈が必要な述語を、単なる同音字の置換で再登録しない。
+        if (word === '打' && stem.endsWith('を打')) continue;
         const context = word === '肩' ? CONTEST : word === '腹' ? /怒|不満|覚悟|決意|決心|発言|失礼|約束|文句|態度/u : undefined;
         for (const other of others) add(stem.replace(word, other), { form, context });
       }
@@ -295,7 +386,7 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
     // 動詞の先頭が落ちたとき、格助詞の直後に他の語にならない送り仮名が孤立する。
     const part = /^(.{1,9}[をにが])([一-龠])([ぁ-ゖ]{1,4})$/u.exec(stem);
     if (part && !/^(?:し|い|き|み|れ|な|せ|かけ|つけ|あげ|もっ|で|こ|す|と|さ|た|あ|け|く|め|ま)$/u.test(part[3])) {
-      add(part[1] + part[3], { form });
+      add(part[1] + part[3], { form, missingInitial: part[1].length });
     }
     if (/[をにが][一-龠]$/u.test(stem) && selected.has(phrase)) {
       const contexts = FRAMES.filter(frame => frame.head === phrase && frame.context);
@@ -313,21 +404,42 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
     if (relation) return relation;
     const prefix = text.slice(start, start + 2);
     const phrases = quoted.get(prefix);
-    const saying = phrases && matchQuotedSaying(text, start, phrases, sayings);
+    const saying = phrases && matchQuotedSaying(text, start, phrases, permitted);
     if (saying) return saying;
     const bucket = index.get(prefix);
     if (!bucket) return fallback(text, start, tokens, tokenIndex);
     let found: Match | undefined;
     for (const [key, candidates] of bucket) {
       const first = key.search(/[をにが]/u) + 1;
-      const modifier = first && text.startsWith(key.slice(0, first), start)
-        ? MODIFIER.exec(text.slice(start + first, start + first + 8))?.[0] ?? '' : '';
+      let modifier = '';
+      if (first && text.startsWith(key.slice(0, first), start) && !text.startsWith(key, start)) {
+        const gap = start + first;
+        modifier = MODIFIER.exec(text.slice(gap, gap + 8))?.[0] ?? '';
+        if (!modifier && tokens[tokenIndex]?.start === start) {
+          let particle = tokenIndex;
+          while (tokens[particle]?.end < gap) particle++;
+          if (tokens[particle]?.end === gap && tokens[particle].pos === '助詞') {
+            const action = predicateAfterCase(text, tokens, particle);
+            if (action > particle + 1) modifier = text.slice(gap, tokens[action].start);
+          }
+        }
+      }
       const actual = modifier ? key.slice(0, first) + modifier + key.slice(first) : key;
       if (!text.startsWith(actual, start)) continue;
       const end = start + actual.length;
       const context = contextAround(text, start, end);
-      if (SURROUNDINGS.test(context)) continue;
-      for (const { form, context: required, literal } of candidates) {
+      for (const { form, context: required, literal, spelling, missingInitial } of candidates) {
+        // 「頭にかぶる」のように、残りの仮名だけでも自立動詞になるなら補わない。
+        if (missingInitial !== undefined) {
+          const actionStart = start + missingInitial + modifier.length;
+          let j = tokenIndex;
+          while (tokens[j]?.end <= actionStart) j++;
+          const action = tokens[j];
+          if (action?.start === actionStart && action.isVerb() && action.posDetail1 === '自立' &&
+              action.baseForm !== '*' && action.end >= end) continue;
+        }
+        // 動作や物の名前を置き換える際の字義用法の除外は、用字だけの誤りには適用しない。
+        if (!spelling && !literal && SURROUNDINGS.test(context)) continue;
         if (!form.ending.test(text.slice(end, end + 6)) || literal?.test(context) || (required && !required.test(context))) continue;
         if (found && found.phrase !== form.phrase) return;
         const split = form.stem.search(/[をにが]/u) + 1;

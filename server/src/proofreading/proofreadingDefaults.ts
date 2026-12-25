@@ -16,6 +16,7 @@ export const DEFAULT_PROOFREADING_CONFIG: ProofreadingSettingsConfig = {
       raNuki: true,
       saIre: true,
       homophone: true,
+      contextualNouns: true,
       doubleHonorific: true,
       adverbAgreement: true,
       eraFirstYear: true,

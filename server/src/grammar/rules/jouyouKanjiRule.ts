@@ -129,7 +129,7 @@ const WORD_READINGS: ReadonlyMap<string, string> = new Map([
 const COMPOUND_READINGS: ReadonlyMap<string, string> = new Map([
   ['取水堰', '取水ぜき'], ['固定堰', '固定ぜき'], ['可動堰', '可動ぜき'],
   ['雨樋', '雨どい'], ['軒樋', '軒どい'], ['縦樋', '縦どい'], ['竪樋', '縦どい'],
-  ['鉤括弧', 'かぎ括弧'], ['螺子', 'ねじ']
+  ['鉤括弧', 'かぎ括弧'], ['螺子', 'ねじ'], ['蔓延', 'まん延']
 ]);
 
 // 一般語の平仮名表記と、標準和名としても使われる片仮名表記。
@@ -265,11 +265,16 @@ const ADDRESS_KEYWORDS = [
  * ひらがな表記または代替漢字を使用することが推奨される。
  */
 export class JouyouKanjiRule implements AdvancedGrammarRule {
-  // 「弘法」は一般名詞とも解析される。大師の呼称として使う場合に限って名前として扱う。
+  // 固有名詞として解析されなかった場合も、名称であると判断できる範囲だけを除く。
   private isNameInContext(text: string, position: number): boolean {
     // 条項の見出しと、履行の対象となる責任の正式名称の内側だけに適用する。
     const before = text.slice(Math.max(0, position - 40), position);
     const after = text.slice(position, position + 28);
+    // 「甲館・乙館の二つの建物」など、列挙した名称を施設の種別と数で受ける場合。
+    if (/[\p{Script=Han}ァ-ヺー]・[\p{Script=Han}ァ-ヺー]*$/u.test(before) ||
+        /^[\p{Script=Han}ァ-ヺー]+・/u.test(after)) {
+      if (/^[\p{Script=Han}ァ-ヺー・]+の[0-9０-９一二三四五六七八九十]+(?:つ|か所|箇所|棟)の(?:建物|建造物|施設|文化財|史跡|名所)/u.test(after)) return true;
+    }
     if (/第[零〇一二三四五六七八九十百千0-9０-９]{1,10}[条項号](?:ただし書|本文|[前後]段)?[（(]\p{Script=Han}{0,15}$/u.test(before) &&
         /^\p{Script=Han}{1,16}[）)]/u.test(after)) return true;
     if (/(?:特定|指定|法定)\p{Script=Han}{0,16}$/u.test(before) &&
@@ -594,7 +599,12 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
           wordReading = getTokenWordReading(text, token, tokens[index - 1], tokens[index + 1]) ?? null;
         }
         // 常用漢字外の漢字を検出
-        const suggestion = getAlternative(char);
+        // 単字の訓読みを熟語の音読みに当てはめない。熟語全体の既知の読みは優先する。
+        const alternative = getAlternative(char);
+        const suggestion = alternative && !wordReading && /\p{Script=Han}{2}/u.test(token.surface) &&
+          token.reading && token.reading !== '*' &&
+          !token.reading.includes(alternative.hiragana.replace(/[ぁ-ゖ]/gu, c => String.fromCharCode(c.charCodeAt(0) + 0x60)))
+          ? undefined : alternative;
 
         // 旧字体の場合は新字体も提案
         let shinjitaiSuggestion: string | undefined;

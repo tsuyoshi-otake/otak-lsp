@@ -1,5 +1,5 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
-import { kanaSpellingAt, typingVariants } from './kanaSpellingIndex';
+import { kanaSpellingAt, typingVariants, voicingVariants } from './kanaSpellingIndex';
 import { katakanaSpellings } from './katakanaSpelling';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
@@ -72,11 +72,11 @@ export function checkLocalKanaSpelling(
     }
   }
 
-  const proposals = new Map<number, { word: string; preferred: string; reason: string } | null>();
-  function propose(start: number, word: string, preferred: string, reason: string) {
+  const proposals = new Map<number, { word: string; preferred: string; reason: string; alternative?: string } | null>();
+  function propose(start: number, word: string, preferred: string, reason: string, alternative?: string) {
     if (diagnosed.has(start)) return;
     const existing = proposals.get(start);
-    if (existing === undefined) proposals.set(start, { word, preferred, reason });
+    if (existing === undefined) proposals.set(start, { word, preferred, reason, alternative });
     else if (existing && (existing.preferred !== preferred || existing.word !== word)) proposals.set(start, null);
   }
 
@@ -131,6 +131,13 @@ export function checkLocalKanaSpelling(
         if (!target || target.count !== 1 || target.inDictionary) continue;
         propose(target.start, variant, preferred, '同じ文書で前後の語の使い方が似ています。仮名の順序や過不足を確認してください。');
       }
+      // 清濁だけが違う別語もあるため、辞書語でも原稿内の複数の用例を求める。
+      if (source.count < 2) continue;
+      for (const variant of voicingVariants(preferred)) {
+        const target = entries.get(variant);
+        if (!target || target.count !== 1 || target.inDictionary) continue;
+        propose(target.start, variant, preferred, '同じ文書の用例と比べて、濁点・半濁点を確認してください。');
+      }
     }
   }
 
@@ -145,7 +152,7 @@ export function checkLocalKanaSpelling(
       const suggestion = kanaSpellingAt(ctx.text, start, starts);
       if (!suggestion) continue;
       if (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(start, ctx.bracketRanges)) continue;
-      propose(start, suggestion.input, suggestion.word, '仮名や送り仮名の過不足・順序・表記を確認してください。');
+      propose(start, suggestion.input, suggestion.word, '仮名や送り仮名の過不足・順序・表記を確認してください。', suggestion.alternative);
       start += suggestion.input.length - 1;
     }
   }
@@ -157,7 +164,7 @@ export function checkLocalKanaSpelling(
       code: 'kana-usage', severity: DiagnosticSeverity.Information,
       message: candidate.reason,
       range: { start: ctx.offsetToPosition(start), end: ctx.offsetToPosition(start + candidate.word.length) },
-      suggestions: [candidate.preferred],
+      suggestions: candidate.alternative ? [candidate.preferred, candidate.alternative] : [candidate.preferred],
     });
   }
   return result;

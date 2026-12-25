@@ -134,7 +134,7 @@ const SERVICE_ROLE = /(?:運転手|船員|消防士|整備士|警備員|看護�
 
 function checkNounObject(context: ParticleTokenContext, token: Token, head: string, next: number, predicate?: string): ParticleFinding | undefined {
   const { tokens } = context;
-  if (STANDARD_PREDICATE.test(predicate ?? '') || (tokens[next]?.surface === '従って' && STANDARD.test(head)) ||
+  if (STANDARD_PREDICATE.test(predicate ?? '') ||
       (/^(?:達する|達す)$/u.test(predicate ?? '') && ATTAINMENT_POINT.test(head))) {
     return fix(token, 'に', '従う基準や到達点は「に」で示します。');
   }
@@ -161,6 +161,7 @@ function checkNounObject(context: ParticleTokenContext, token: Token, head: stri
     return fix(token, 'に', '部品などを取り付ける先を示す場合は「に」を使います。', true);
   }
   if (/^(?:比べる|較べる|比較)$/u.test(predicate ?? '') && /^(?:前回|前日|前月|前年|前年度|昨年|従来|平年)$/u.test(head)) {
+    if (particleAt(context, nominal(context, context.index, -1, true).edge, 'と', 'や', 'に')) return;
     const following = tokens[step(context, next)];
     const after = following?.baseForm === 'する' ? tokens[step(context, step(context, next))] : following;
     if (after?.surface === 'て' || tokens[next]?.surface.endsWith('べて')) {
@@ -175,12 +176,116 @@ function checkNounObject(context: ParticleTokenContext, token: Token, head: stri
   return undefined;
 }
 
+// 句読点、除外範囲、引用を越えず、複合助詞と同形の動詞を近くの述語で区別する。
+function phraseTail(context: ParticleTokenContext, next: number): string {
+  let text = '';
+  for (let i = next; i >= 0 && text.length < 24; i = step(context, i)) {
+    const word = context.tokens[i];
+    if (word.pos === '記号' || (i !== next && word.start !== context.tokens[i - 1].end)) break;
+    text += word.surface;
+  }
+  return text;
+}
+
+function connectiveCase(context: ParticleTokenContext, token: Token, head: string, next: number): ParticleFinding | undefined {
+  const { tokens, index } = context;
+  const prefix = token.surface;
+  if (prefix !== 'にとって' && !/^(?:つい|対し|通じ|除い|伴い|問わ|比べ|よっ|わたっ)/u.test(tokens[next].surface)) return;
+  const tail = phraseTail(context, next);
+  const change = (replacement: string, form: string) =>
+    fix(token, replacement, `前後の語の関係を「${form}」で表すか確認してください。`, true);
+  if (prefix === 'が' && /^対して/u.test(tail)) return change('に', 'に対して');
+  if (prefix === 'が' && /^よって(?![いきく]|来|行|み|たか)/u.test(tail)) return change('に', 'によって');
+  if (prefix === 'に') {
+    if (/^問わず/u.test(tail) && !PERSON.test(head)) return change('を', 'を問わず');
+    if (/^除いて(?![いおくも]|下さ)/u.test(tail)) return change('を', 'を除いて');
+    if (/^通じて(?![いおきく]|来|行[かきくけこっ]|み|も|は|の|る|な)/u.test(tail) && tail.length > 3) return change('を', 'を通じて');
+  }
+  if (prefix === 'にとって' && !PERSON.test(head) && /(?:争っ|争う|対立|論争|意見が分かれ|議論が続)/u.test(tail) &&
+      !/(?:住民|団体|会社|政府|企業|国|地域|市民|学校|家庭|家族|人|側|私|我々)$/u.test(head)) return change('をめぐって', 'をめぐって');
+  if (prefix !== 'を') return;
+  if (/^ついて(?:は|.*(?:議論|調[べ査]|尋ね|聞|説明|相談|検討|話し合|知り|公表|報告|問[い合]))/u.test(tail) &&
+      !/(?:嘘|うそ|杖|手|肘|膝|ひざ|ため息|溜息|隙|虚|確信|核心|的|弱点|急所)$/u.test(head)) return change('に', 'について');
+  if (/^わたって/u.test(tail) && /(?:年|月|日|回|度|週|間|キロ|メートル|km|世代|世紀|時間|分|秒|地域|区間|全域)$/u.test(head)) return change('に', 'にわたって');
+  if (/^伴い/u.test(tail) && /(?:移転|工事|変更|増加|減少|拡大|縮小|開設|開通|改正|改定|廃止|新設|移行|導入|運休|終了|再開)$/u.test(head) &&
+      /(?:変[わ更]|増[えや]|減[りら]|閉[め鎖]|休[止業館]|移転|切り替|なくな|消[えし])/u.test(tail)) return change('に', 'に伴い');
+  if (/^比べて[^、。]{1,10}(?:は|が)/u.test(tail) && !/(?:つ|者|方|品|案|点|種類|社|ら|など)$/u.test(head) &&
+      !particleAt(context, nominal(context, index, -1, true).edge, 'と', 'や', 'に')) return change('に', 'に比べて');
+  return undefined;
+}
+
+// 主体になりにくい物や現象と、経路になりにくい目的物を区別する。
+// 「窓を係員が閉めた」のような倒置、「機械が壊した部品」のような連体節は保つ。
+const VOICE_PAIRS: readonly [string, RegExp, string, string, string][] = [
+  ['が', /(?:機|器|端末|装置|機械|時計|家具|机|椅子|屋根|窓|扉|設備|自転車|カメラ|パソコン)$/u, '壊す', '壊し', '壊れ'],
+  ['が', /(?:戸|扉|ドア|窓|門|窓口|改札|出入口|入口|シャッター|遮断機|ふた|蓋)$/u, '閉める', '閉め', '閉まっ'],
+  ['が', /(?:音|声|拍手|歓声|雨|雪|風|雷|天気|猛暑|寒さ|暑さ|渋滞|停滞|混乱|混雑|遅れ|遅延|不足|不振|障害|不調|低迷|停電|断水)$/u, '続ける', '続け', '続い'],
+  ['を', /(?:明かり|灯り|光|照明|電灯|ライト|電気|火|炎|文字|記録|映像|動画|番組|音声|データ|履歴|画像|ファイル|書き込み|メモ|写真)$/u, '消える', '消え', '消し'],
+  ['を', /(?:財布|鍵|金|硬貨|小銭|紙幣|札|帽子|眼鏡|手袋|鞄|携帯|スマホ|端末|石|瓶|卵|荷物|荷|本|筆|鉛筆|ペン|皿|缶|指輪|切符|定期券)$/u, '落ちる', '落ち', '落とし']
+];
+
+function checkVoice(context: ParticleTokenContext, token: Token, head: string, next: number): ParticleFinding | undefined {
+  if (token.posDetail1 !== '格助詞' || !/^[がを]$/u.test(token.surface)) return;
+  if (!VOICE_PAIRS.some(([marker, nouns]) => marker === token.surface && nouns.test(head))) return;
+  const { tokens, index } = context;
+  if (token.surface === 'が') {
+    let i = nominal(context, index, -1, true).edge;
+    for (let count = 0; i >= 0 && count < 6; count++, i = step(context, i, -1)) {
+      if (tokens[i].pos === '記号' || tokens[i].isVerb()) break;
+      if (particleAt(context, i, 'を')) return;
+    }
+  }
+  let i = next;
+  for (let count = 0; i >= 0 && count < 4 && !tokens[i].isVerb(); count++) {
+    const word = tokens[i];
+    if (!word.isAdverb() && !/^(?:突然|急|自然|勝手|に|も|時間|日|年|週間|分|秒|か月|ヶ月|[一二三四五六七八九十百０-９0-9]+つ?)$/u.test(word.surface)) return;
+    i = step(context, i);
+  }
+  const verb = tokens[i];
+  if (!verb) return;
+  const pair = VOICE_PAIRS.find(([marker, nouns, base, stem]) =>
+    marker === token.surface && nouns.test(head) && verb.baseForm === base && verb.surface === stem);
+  if (!pair) return;
+  const suffix = step(context, i);
+  if (!/^[たて]$/u.test(tokens[suffix]?.surface ?? '')) return;
+  const following = tokens[step(context, suffix)];
+  if (following?.isNoun() && !/^(?:の|ため|ので|とき|時|まま|直後|せい|こと|間)$/u.test(following.surface)) return;
+  return fix(verb, pair[4], '動作を受ける物と、自然に変化する物のどちらを指すか確認してください。', true);
+}
+
+function checkLocalCase(context: ParticleTokenContext, token: Token, head: string, next: number): ParticleFinding | undefined {
+  if (token.surface === 'に' && /(?:広場|公園|校庭|店|会場|教室|和室|広間|木陰|中庭|駅|室内|屋外|会館|ロビー|玄関|図書館|講堂)$/u.test(head) &&
+      /^[^、。がは]{1,12}(?:と待ち合わ|を(?:食べ|習[いうっ]|学[ぶびん]|練習し|演奏し))/u.test(phraseTail(context, next))) {
+    return fix(token, 'で', '活動の場所を示す場合は「で」を使います。', true);
+  }
+  if (token.surface === 'で' && /^(?:隣|入り口|入口|出口|向かい|突き当たり|中|奥|手前|そば|横|脇)$/u.test(head) &&
+      /^[^、。をがは]{1,12}が(?:[一二三四五六七八九十百０-９0-9]+[人匹個枚本台軒羽])?(?:ある|あった|あります|いる|いた|います)/u.test(phraseTail(context, next))) {
+    return fix(token, 'に', '物や人が存在する位置を示す場合は「に」を使います。', true);
+  }
+  if (token.surface === 'に' && PERSON.test(head) && /^(?:[二三四五２-５2-5]人で|口論にな|言い争いにな)/u.test(phraseTail(context, next))) {
+    return fix(token, 'と', '一緒に行動した相手を示す場合は「と」を使います。', true);
+  }
+  if (token.surface === 'と' && /(?:班|組|グループ|部門|種類|チーム)$/u.test(head) &&
+      /^(?:分かれ|分け)/u.test(phraseTail(context, next)) &&
+      /[一二三四五六七八九十百０-９0-9]+(?:つ)?の/u.test(nominal(context, context.index, -1, true).surface)) {
+    return fix(token, 'に', '分割の結果を示す場合は「に」を使います。', true);
+  }
+  if (token.surface === 'を' && /(?:便|列車|運航|運行|試合|公演|行事|講演|演奏会|大会)$/u.test(head) &&
+      /^(?:運休|延期|欠航|中止|中断)にな/u.test(phraseTail(context, next))) {
+    return fix(token, 'が', '状態が変わった対象を「が」で示します。', true);
+  }
+  return undefined;
+}
+
 function checkCompoundParticle(context: ParticleTokenContext, token: Token, head: string, next: number): ParticleFinding | undefined {
   const { tokens } = context;
   const suffix = tokens[next];
   if (!suffix || token.end !== suffix.start) {
     return undefined;
   }
+  const connective = connectiveCase(context, token, head, next) ?? checkLocalCase(context, token, head, next) ??
+    checkVoice(context, token, head, next);
+  if (connective) return connective;
   if (token.surface === 'にとって' && suffix.surface === 'の' && particleAt(context, step(context, next), 'は')) {
     return fix(token, 'にとって', '立場を表す「にとって」に「は」を直接続けます。', false, suffix.end);
   }
@@ -385,17 +490,23 @@ function argumentPredicate(context: ParticleTokenContext, first: number): string
   for (let n = 0; n < 2 && tokens[i]; n++) {
     const word = tokens[i];
     const next = step(context, i);
-    if (word.isAdverb() || /^(?:毎日|毎朝|毎晩|毎週|時々|しばしば|再度)$/u.test(word.surface)) {
+    if (word.isAdverb() || word.pos === '形容詞' && word.surface.endsWith('く') ||
+        /^(?:毎日|毎朝|毎晩|毎週|時々|しばしば|再度|偶然)$/u.test(word.surface)) {
       i = next;
-    } else if (word.posDetail1 === '形容動詞語幹' && tokens[next]?.surface === 'に') {
+    } else if ((word.posDetail1 === '形容動詞語幹' || /^(?:順番|順|一斉)$/u.test(word.surface)) && tokens[next]?.surface === 'に') {
       i = step(context, next);
     } else {
       break;
     }
   }
-  const word = predicateAt(context, i);
+  let word = predicateAt(context, i);
   if (!word) return undefined;
-  const verb = tokens[i].isVerb() ? i : step(context, i);
+  let verb = tokens[i].isVerb() ? i : step(context, i);
+  const second = step(context, verb);
+  if (tokens[verb]?.conjugationForm === '連用形' && tokens[second]?.posDetail1 === '自立' && tokens[second].isVerb()) {
+    word = tokens[verb].surface + tokens[second].baseForm;
+    verb = second;
+  }
   let after = step(context, verb);
   if (/^(?:れる|られる|せる|させる)$/u.test(tokens[after]?.baseForm ?? '')) return undefined;
   // 「後輩を資料を配る係にする」の最初の「を」は、係に続く主節の目的語。
@@ -499,10 +610,13 @@ export function checkContextualParticle(context: ParticleTokenContext): Particle
     return undefined;
   }
   const head = nominal(context, index, -1).surface;
+  const next = step(context, index);
+  if (token.surface === 'を' && tokens[next]?.surface === '従って' && (head || tokens[step(context, index, -1)]?.isVerb())) {
+    return fix(token, 'に', '準拠するものや変化の条件には「に従って」を使います。', !STANDARD.test(head));
+  }
   if (!head) {
     return undefined;
   }
-  const next = step(context, index);
   const predicate = predicateAt(context, next);
   const compound = checkCompoundParticle(context, token, head, next) ?? checkArgumentFrame(context, token, head, next);
   if (compound) {

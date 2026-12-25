@@ -57,6 +57,7 @@ interface BracketIssue {
   bracket: string;
   index: number;
   expectedBracket: string;
+  outerClose?: number;
 }
 
 /**
@@ -72,9 +73,18 @@ export class BracketQuoteMismatchRule implements AdvancedGrammarRule {
   validateBrackets(source: string): BracketIssue[] {
     const text = maskSharedClosingBrackets(source);
     const issues: BracketIssue[] = [];
-    const remainingClosers = new Map<string, number>();
-    for (const char of text) {
-      if (CLOSING_TO_OPENING.has(char)) remainingClosers.set(char, (remainingClosers.get(char) ?? 0) + 1);
+    // 後続の成立した括弧対の閉じ記号を、現在の引用の終端として数えない。
+    // 種類別に右から対応を取る。入れ子・交差の診断は下のスタックで行う。
+    const pairs = new Set<number>();
+    const available = new Map<string, number>();
+    for (let i = text.length - 1; i >= 0; i--) {
+      const char = text[i];
+      if (CLOSING_TO_OPENING.has(char)) available.set(char, (available.get(char) ?? 0) + 1);
+      const close = BRACKET_PAIRS.get(char);
+      if (close && (available.get(close) ?? 0) > 0) {
+        pairs.add(i);
+        available.set(close, available.get(close)! - 1);
+      }
     }
 
     // スタック：開き括弧の情報
@@ -101,8 +111,6 @@ export class BracketQuoteMismatchRule implements AdvancedGrammarRule {
       // 閉じ括弧の処理
       const expectedOpen = CLOSING_TO_OPENING.get(char);
       if (expectedOpen !== undefined) {
-        remainingClosers.set(char, remainingClosers.get(char)! - 1);
-
         if (stack.length === 0) {
           // スタックが空なのに閉じ括弧が出現
           issues.push({
@@ -127,15 +135,17 @@ export class BracketQuoteMismatchRule implements AdvancedGrammarRule {
             issues.push({ type: 'crossed', bracket: char + expectedClose, index: i, expectedBracket: expectedClose + char });
             pop();
             pop();
-            remainingClosers.set(expectedClose, remainingClosers.get(expectedClose)! - 1);
             i++;
           } else if ((openCounts.get(expectedOpen) ?? 0) > 0) {
             while (stack[stack.length - 1].bracket !== expectedOpen) {
               const unclosed = pop();
-              issues.push({ type: 'unclosed', bracket: unclosed.bracket, index: unclosed.index, expectedBracket: BRACKET_PAIRS.get(unclosed.bracket)! });
+              issues.push({
+                type: 'unclosed', bracket: unclosed.bracket, index: unclosed.index,
+                expectedBracket: BRACKET_PAIRS.get(unclosed.bracket)!, outerClose: i,
+              });
             }
             pop();
-          } else if ((remainingClosers.get(expectedClose) ?? 0) === 0) {
+          } else if (!pairs.has(lastOpen.index)) {
             issues.push({ type: 'mismatched', bracket: char, index: i, expectedBracket: expectedClose });
             pop();
           } else {
@@ -169,6 +179,7 @@ export class BracketQuoteMismatchRule implements AdvancedGrammarRule {
     for (const issue of issues) {
       let message: string;
       let suggestion: string;
+      let start = issue.index;
 
       if (issue.type === 'mismatched' || issue.type === 'crossed') {
         message = `開き括弧に合わせて「${issue.bracket}」を「${issue.expectedBracket}」に変更できます。`;
@@ -178,8 +189,29 @@ export class BracketQuoteMismatchRule implements AdvancedGrammarRule {
         message = `括弧「${issue.bracket}」に対応する括弧がありません。余分な括弧でないか確認してください。`;
         suggestion = '不要な括弧を削除する';
       } else if (issue.type === 'unclosed') {
+        // 例外・定義などの補足文が完結し、直後の助詞で本文に戻る場合に限り、
+        // 句点を含めた置換で閉じ位置まで示す。改行や入れ子を越えない。
+        const end = /^[^()（）「」『』。！？\r\n]{1,80}。(?:[をがにでのもは]|から|まで)/u
+          .exec(context.documentText.slice(issue.index + 1, issue.index + 85));
         message = `開き括弧「${issue.bracket}」に対応する閉じ括弧「${issue.expectedBracket}」がありません。`;
         suggestion = `対応する「${issue.expectedBracket}」を追加する`;
+        if (end && /[（(]/u.test(issue.bracket) && /(?:除く|含む|いう|とする|限る|同じ)。/u.test(end[0])) {
+          start += 1 + end[0].indexOf('。');
+          suggestion = '。' + issue.expectedBracket;
+        } else if (issue.outerClose !== undefined && /[（(]/u.test(issue.bracket) &&
+            /^[^（）()「」『』【】\s。！？]{1,64}[」』】]$/u.test(context.documentText.slice(start + 1, Math.min(issue.outerClose + 1, start + 67)))) {
+          // 引用中の短い補足が閉じられないまま外側の引用を閉じた。
+          start = issue.outerClose;
+          suggestion = issue.expectedBracket + context.documentText[start];
+        } else if (/[「『]/u.test(issue.bracket) && /[」』](?:を|から)$/u.test(context.documentText.slice(Math.max(0, start - 3), start))) {
+          // 旧名称を新名称に変更する構文に限り、変更を表す助詞の前を閉じ位置とする。
+          const label = /^[^()（）「」『』、。\s！？]{1,40}?(?=に(?:改め|変更|訂正|直|修正|差し替|置き換|変え)|と(?:改め|変更|訂正|修正|す[るれ]))/u
+            .exec(context.documentText.slice(start + 1, start + 52));
+          if (label) {
+            start += 1 + label[0].length;
+            suggestion = issue.expectedBracket + context.documentText[start];
+          }
+        }
       } else {
         message = `閉じ括弧「${issue.bracket}」に対応する開き括弧「${issue.expectedBracket}」がありません。`;
         suggestion = `対応する「${issue.expectedBracket}」を追加するか、不要な「${issue.bracket}」を削除する`;
@@ -187,8 +219,8 @@ export class BracketQuoteMismatchRule implements AdvancedGrammarRule {
 
       diagnostics.push(new AdvancedDiagnostic({
         range: {
-          start: { line: 0, character: issue.index },
-          end: { line: 0, character: issue.index + issue.bracket.length }
+          start: { line: 0, character: start },
+          end: { line: 0, character: start + issue.bracket.length }
         },
         message,
         code: 'bracket-quote-mismatch',

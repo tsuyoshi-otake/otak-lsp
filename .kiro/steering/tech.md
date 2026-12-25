@@ -19,6 +19,7 @@ inclusion: always
 - **ランタイム**: Node.js 18+
 - **ビルドツール**: esbuild
 - **形態素解析**: kuromoji-optimized（kuromoji.jsフォーク版、IPA辞書内蔵、高速化済み）
+- **名詞の文脈判定**: `server/src/contextualNouns/` の専用ワーカーが日本語ModernBERT 2種をONNX Runtime WebのWASMでローカル実行。検出は1段、候補比較は5段。ビルド時に重みの版を照合し、語彙・読みのバイナリ索引とIPADIC圧縮品詞表を生成。配布資材と再生成手順は [名詞校正](../../docs/contextual-nouns.md) を参照
 
 ## 主要ライブラリ
 
@@ -73,7 +74,7 @@ npm run evals
 ## 重要な技術的決定
 
 ### 形態素解析と位置計算
-- kuromoji-optimized v1.2.0 の既定の IPADIC を使い、公開APIに原文を渡す。未知語の処理とサロゲートペア・NULの扱いは解析器に任せる
+- kuromoji-optimized v1.4.0 の既定の IPADIC を使い、公開APIに原文を渡す。配布用の品詞表は同版付属の packFeatures.js で圧縮する。未知語の処理とサロゲートペア・NULの扱いは解析器に任せる
 - `word_position` は1始まりでサロゲートペアを1文字と数える。LSP用の0始まりのUTF-16位置は、原文とトークンの表層形を順に照合して求める
 
 ### セマンティックトークン

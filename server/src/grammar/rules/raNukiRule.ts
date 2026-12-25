@@ -138,6 +138,10 @@ const RA_NUKI_PATTERNS: Map<string, string> = new Map([
  */
 const RA_NUKI_REGEX = /^(.+[えいけげせてねべめれ])れ(る|た|ない|ます|ません)$/;
 
+// 「買える」など、既に可能を表す動詞に「れる」を付けた形。
+// 「教えられる」「開けられる」と区別できない一段動詞は含めない。
+const POTENTIAL_STEM = /(?:[買使歌洗払通習扱会拾縫言飼戦救]え|(?:[読飲休頼組住積]|楽し)め|[走帰切取送渡踊乗作入座配]れ|[泳稼防]げ|[遊飛運選学]べ)$/u;
+
 /**
  * ら抜き言葉検出ルール
  */
@@ -216,12 +220,15 @@ export class RaNukiRule implements AdvancedGrammarRule {
         const nextToken = tokens[i + 1];
         const result = isTypoInsideBracket(nextToken.start, brackets) ? null : this.checkTwoTokenRaNuki(token, nextToken);
         if (result) {
+          const repeated = nextToken.baseForm === 'れる' && POTENTIAL_STEM.test(token.surface);
+          const candidate = repeated ? token.surface + nextToken.surface.slice(1) : result.correctForm;
           diagnostics.push(new AdvancedDiagnostic({
             range: this.createRangeForTokens(token, nextToken),
-            message: `ら抜き言葉「${result.surface}」が検出されました。正しくは「${result.correctForm}」です。`,
+            message: repeated ? '可能を表す語尾が重なっています。' :
+              `ら抜き言葉「${result.surface}」が検出されました。正しくは「${candidate}」です。`,
             code: 'ra-nuki',
             ruleName: this.name,
-            suggestions: [result.correctForm]
+            suggestions: [candidate]
           }));
           i++; // 次のトークンはスキップ
         }

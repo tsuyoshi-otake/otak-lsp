@@ -34,10 +34,11 @@ const INTRANSITIVE_VERBS = new Set([
 
 // 移動の経路・起点を表す「を」は目的語を取らない動詞でも使える。
 // 「路地裏」のように複数の形態素に分かれる経路名は、連続する名詞句の末尾で判定する。
-const PATH_NAMES = /(?:路地裏?|小径|小みち|石畳|路肩|坂|並木道|高架下|アーケード|遊歩道|歩道橋|山すそ|山裾|土手|堤防|トンネル|横断歩道|参道|遊歩廊|砂地|砂利道|草地|湿地|雪原|河岸|砂浜)$/u;
+const PATH_NAMES = /(?:路地裏?|小径|小みち|石畳|路肩|坂|並木道|高架下|アーケード|遊歩道|歩道橋|山すそ|山裾|土手|堤防|トンネル|横断歩道|参道|遊歩廊|砂地|砂利道|草地|湿地|雪原|河岸|砂浜|湖畔|峠|尾根|海岸|河畔|水辺|川辺|稜線|渓谷|日陰|木陰|日なた|日向|浜辺|海辺|湖岸|河原|山腹|山麓|坂道|小道|街角|商店街|砂丘)$/u;
 const PATH_VERBS = new Set(['行く', '帰る', '通う', '歩く', '走る']);
 const LAND_ROUTES = /(?:道|通り|路|公園|広場|街|町|中|沿い|周り|辺り|周辺|前|横|廊下|階段|橋|線|区間|周|山|森|浜|庭|庭園|敷地|[市区町村県都府道域園場構境館校]内|市街地|住宅街|郊外|河川敷|野原|草原|砂漠|コース|ルート|トラック|マラソン|距離|キロ|メートル|歩|ここ|そこ|あそこ)$/u;
 const MOTION_ROUTES = new Map<string, RegExp>([
+  ['入る', /(?:玄関|門|改札|入口|入り口|出入口|通用口|勝手口|裏口|正面口|扉|ドア|ゲート)$/u],
   ['立つ', /(?:席|座|場所|場)$/],
   ['行く', /(?:道|通り|街道|路|コース|ルート)$/],
   ['通う', /(?:道|通り|街道|路|橋|区間|沿い|ルート)$/],
@@ -373,6 +374,14 @@ class VerbParticleMismatchRule implements GrammarRule {
 
     // 「を」+ 動詞のパターンをチェック
     if (current.surface === 'を' && next.isVerb()) {
+      // 「立ち上げる」「飛び越える」の格は、前半の自動詞だけでは決まらない。
+      if (next.end === following?.start && following.isVerb() && following.posDetail1 === '非自立' &&
+          /^(?:立ち上げる|飛び越える|走り抜ける|歩き通す|落ち着かせる)$/u.test(next.surface + following.baseForm)) return null;
+      // 使役の対象や移動中の相対位置には、自動詞であっても「を」を使う。
+      if (next.end === following?.start && following.posDetail1 === '接尾' &&
+          /^(?:せる|させる)$/u.test(following.baseForm) && next.conjugationForm === '未然形') return null;
+      if (/^(?:歩く|走る|泳ぐ|飛ぶ)$/u.test(next.baseForm) && previous &&
+          /^(?:先頭|最後尾|前方|後方|真横|前面|近く|付近|そば|脇|真下|直下|真上|上方|下方)$/u.test(previous.surface)) return null;
       // 「をできる限り～」の「できる」は副詞句の一部で、「を」の係り先は後の動詞。
       if (next.baseForm === 'できる' && next.surface === 'できる' && following?.start === next.end &&
           /^(?:限り|かぎり|だけ)$/u.test(following.surface)) return null;

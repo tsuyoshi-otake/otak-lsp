@@ -209,8 +209,16 @@ const HONKOKU_NOUN_FORMS = new Map<string, string>([
   ['割り増し', '割増し'],
   ['割り戻し', '割戻し'],
 ]);
+// 単独の「申込み」「立入り」等と、書式名・検査名で慣用のある省略形を分ける。
+// 「公用文作成の考え方」Ⅰ-2 ウに従い、任意の後続名詞に省略を広げない。
+const NOTICE_COMPOUNDS = new Map<string, string>([
+  ['申し込み書', '申込書'], ['申込み書', '申込書'],
+  ['見積もり書', '見積書'], ['見積り書', '見積書'],
+  ['立ち入り検査', '立入検査'], ['立入り検査', '立入検査'],
+  ['立ち入り調査', '立入調査'], ['立入り調査', '立入調査'],
+]);
 const HONKOKU_NOUN_PREFIXES = new Set<string>();
-for (const spelling of HONKOKU_NOUN_FORMS.keys()) {
+for (const spelling of [...HONKOKU_NOUN_FORMS.keys(), ...NOTICE_COMPOUNDS.keys()]) {
   for (let length = 1; length < spelling.length; length++) {
     HONKOKU_NOUN_PREFIXES.add(spelling.slice(0, length));
   }
@@ -249,10 +257,13 @@ function precedesCoordinatedVerb(tokens: readonly Token[], position: number): bo
   return adjacent() && head.pos === '動詞' && !hasNominalParticle(tokens, index, head.end);
 }
 
-function detectHonkokuNouns(text: string, tokens: readonly Token[]): OkuriganaVariant[] {
+function detectHonkokuNouns(text: string, tokens: readonly Token[], includeCompounds = false): OkuriganaVariant[] {
   const results: OkuriganaVariant[] = [];
   for (let start = 0; start < tokens.length; start++) {
     const index = tokens[start].start;
+    const prev = tokens[start - 1];
+    // 「保管庫に立ち入り検査を行う」では、場所から続く「立ち入り」が動詞の可能性もある。
+    if (prev?.end === index && /^(?:に|へ)$/u.test(prev.surface) && /^立ち?入り/u.test(tokens[start].surface)) continue;
     let end = index;
     let spelling = '';
     let match: OkuriganaVariant | undefined;
@@ -264,7 +275,9 @@ function detectHonkokuNouns(text: string, tokens: readonly Token[]): OkuriganaVa
           (token.pos !== '名詞' && token.pos !== '動詞')) break;
       spelling += token.surface;
       end = token.end;
-      const standard = HONKOKU_NOUN_FORMS.get(spelling);
+      // 接尾の「書」等が独立した形態素のときだけ、前の名詞を含む最長の候補を選ぶ。
+      const standard = HONKOKU_NOUN_FORMS.get(spelling) ??
+        (includeCompounds && start < position && token.pos === '名詞' ? NOTICE_COMPOUNDS.get(spelling) : undefined);
       if (standard) {
         // 表の語を辞書が動詞と解析しても、直後の助詞から名詞用法を判定する。
         if ((token.pos === '名詞' && !precedesCoordinatedVerb(tokens, position)) ||
@@ -279,6 +292,49 @@ function detectHonkokuNouns(text: string, tokens: readonly Token[]): OkuriganaVa
     if (match && text.startsWith(match.variant, index)) {
       results.push(match);
       start = matchEnd;
+    }
+  }
+  return results;
+}
+
+// 「取扱い」の名詞と、送り仮名を省かない動詞「取り扱います」を区別し、活用形はそのまま残す。
+function detectNoticeVerbs(text: string, tokens: readonly Token[]): OkuriganaVariant[] {
+  const results: OkuriganaVariant[] = [];
+  for (const [index, token] of tokens.entries()) {
+    if (token.pos === '動詞' && token.baseForm === '取扱う' && token.surface.startsWith('取扱') &&
+        text.startsWith(token.surface, token.start)) {
+      results.push({ variant: token.surface, standard: token.surface.replace('取扱', '取り扱'), index: token.start });
+    }
+    // 「伴なう」は「伴／なう」と誤分割される。人名などを避け、直前の格も確かめる。
+    if (token.surface !== '伴' || tokens[index - 1]?.end !== token.start ||
+        !/^(?:に|を)$/u.test(tokens[index - 1].surface)) continue;
+    const variant = text.slice(token.start, token.start + 3);
+    if (/^伴な[うわいえおっ]$/u.test(variant)) {
+      results.push({ variant, standard: variant.replace('伴な', '伴'), index: token.start });
+    }
+  }
+  return results;
+}
+
+// 「支払い」は省略対象の186語には含まれない。同じ文に名詞の「支払」もある場合だけ統一候補を出す。
+function mixedPaymentNouns(text: string, tokens: readonly Token[]): OkuriganaVariant[] {
+  if (!text.includes('支払い')) return [];
+  const results: OkuriganaVariant[] = [];
+  let short = false;
+  let pending: OkuriganaVariant[] = [];
+  for (const [index, token] of tokens.entries()) {
+    if (/[。！？\r\n]/u.test(text.slice(tokens[index - 1]?.end ?? 0, token.end))) {
+      short = false;
+      pending = [];
+    }
+    if (token.pos !== '名詞' || token.posDetail1 === '固有名詞' || !/^支払い?$/u.test(token.surface) ||
+        !hasNominalParticle(tokens, index, token.end) || tokens[index - 1]?.surface === 'を') continue;
+    if (token.surface === '支払') {
+      short = true;
+      for (const item of pending) results.push(item);
+      pending = [];
+    } else {
+      (short ? results : pending).push({ variant: token.surface, standard: '支払', index: token.start });
     }
   }
   return results;
@@ -463,7 +519,14 @@ export class OkuriganaVariantRule implements AdvancedGrammarRule {
       for (const item of mixed.values()) variants.push(item);
     }
     if (honkoku) {
-      for (const variant of detectHonkokuNouns(context.documentText, tokens)) {
+      for (const variant of detectHonkokuNouns(context.documentText, tokens, true)) {
+        variants.push(variant);
+      }
+      for (const variant of detectNoticeVerbs(context.documentText, tokens)) {
+        variants.push(variant);
+      }
+      for (const variant of mixedPaymentNouns(context.documentText, tokens)) {
+        mixed.set(variant.index, variant);
         variants.push(variant);
       }
       variants.sort((a, b) => a.index - b.index);
@@ -475,7 +538,9 @@ export class OkuriganaVariantRule implements AdvancedGrammarRule {
       if (item.variant.startsWith('致') && tokens.length > 0 &&
           token?.baseForm !== '致す') continue;
       const isHonkokuNoun = honkoku && HONKOKU_NOUN_FORMS.has(item.variant);
-      const isAcceptedForm = mixed.get(item.index) === item || ACCEPTED_FORMS.has(item.variant);
+      const isAcceptedForm = mixed.get(item.index) === item ||
+        (ACCEPTED_FORMS.has(item.variant) && !(honkoku && token?.baseForm === '取扱う')) ||
+        (honkoku && NOTICE_COMPOUNDS.has(item.variant));
       const message = isHonkokuNoun
         ? `告示・通知などの名詞表記では「${item.standard}」を用います。`
         : isAcceptedForm

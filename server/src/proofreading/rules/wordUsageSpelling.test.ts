@@ -19,6 +19,58 @@ async function revisions(text: string) {
       text.slice(issue.range.end.character));
 }
 
+describe('清濁・転置と原稿内の用例', () => {
+  it('同じ範囲に形容詞の脱字と転置の両方が成立すれば、それぞれの候補を提示する', async () => {
+    const text = 'あの町のなかしい風景を描いた。';
+    const tokens = await analyzer.analyze(text);
+    const diagnostics = checkKanaVerbSpelling({
+      text, checkInBrackets: false, bracketDetector: detector, bracketRanges: detector.detect(text),
+      offsetToPosition: character => ({ line: 0, character }),
+    }, tokens);
+    expect(diagnostics).toMatchObject([{ suggestions: ['かなしい', 'なつかしい'] }]);
+    for (const suggestion of diagnostics[0].suggestions!) {
+      expect(await revisions(text.replace('なかしい', suggestion))).toEqual([]);
+    }
+  });
+
+  it.each([
+    ['さとっぱくを結ぶ。さとっぱくを洗う。さとっばくを選ぶ。', 'さとっばく', 'さとっぱく'],
+    ['若芽を摘んだ。若芽を育てた。芽若を調べた。', '芽若', '若芽'],
+    ['🚲砂利道でつまいずた。', 'つまいず', 'つまずい'],
+    ['新しい土地に根づぐとよい。', '根づぐ', '根づく'],
+    ['この問題はむずかくして困る。', 'むずかくし', 'むずかしく'],
+    ['昔の写真を見てさひしくなった。', 'さひし', 'さびし'],
+    ['楽団のギータを弾いた。', 'ギータ', 'ギター'],
+    ['橋のそばの運動場で球野を観戦する。', '球野', '野球'],
+    ['文章を読み混んでほしい。', '読み混ん', '読み込ん'],
+    ['コーヒー豆を挽いて粉を練り混んだ。', '練り混ん', '練り込ん'],
+    ['街道の降宇量を集計した。', '降宇', '降雨'],
+    ['研究費及ひ旅費の額を決める。', '及ひ', '及び'],
+    ['申告の後も引き続ぎ調査した。', '引き続ぎ', '引き続き'],
+    ['窓口に登申請書を備える。', '登申請書', '登録申請書'],
+    ['規定では当外物品を返品できる。', '当外', '当該'],
+    ['発表者の宿泊手数科を支払う。', '手数科', '手数料'],
+    ['初回の受講科を納める。', '受講科', '受講料'],
+    ['ホールでコンサー卜を開く。', 'コンサー卜', 'コンサート'],
+    ['競技場の入状は無料だ。', '入状', '入場'],
+  ])('「%s」の範囲を復元し二重に指摘しない', async (source, wrong, preferred) => {
+    const target = source.replace(wrong, preferred);
+    expect(await revisions(source)).toEqual([target]);
+    expect(await revisions(target)).toEqual([]);
+    expect(await revisions('「' + source + '」')).toEqual([]);
+  });
+
+  it.each([
+    'さとっぱくを結ぶ。さとっばくを選ぶ。', '若芽を摘んだ。芽若を調べた。',
+    '若芽を摘んだ。若芽を育てた。芽若に聞いた。', '床板を調べる。床板を磨く。板床を重ねる。',
+    '人が集まり混みます。', '駐車場が混んでいた。', '走者の計時を担当した。', '語の由来を知らない。',
+    'ひと粒ずつつまんだ。', '順番に一人ずつつながる。', '彼は恩着せがましい。', '規定に従い支払方法を記す。',
+    '記入状況を確認した。', '当外国人の氏名を記す。', 'ギータさんの楽器を預かる。', '観客の人数を計時係に尋ねた。',
+  ])('別の語義・助詞・通常の活用を保つ「%s」', async source => {
+    expect(await revisions(source)).toEqual([]);
+  });
+});
+
 describe('一か所の入力誤りと単語の境界', () => {
   it.each([
     ['街の市役役所で相談した。', '街の市役所で相談した。'],

@@ -135,6 +135,16 @@ const EXCEPTIONS: Set<string> = new Set([
   'キャリア',
 ]);
 
+// 製品名の一部や画面で選ぶラベルを本文の表記に合わせて変更しない。
+function isLabel(text: string, start: number, end: number): boolean {
+  if (/[A-Za-zＡ-Ｚａ-ｚ]/u.test(text[start - 1] ?? '') ||
+      /[A-Za-zＡ-Ｚａ-ｚ0-9０-９]/u.test(text[end] ?? '')) return true;
+  const before = text.slice(Math.max(0, start - 24), start);
+  const after = text.slice(end, end + 24);
+  if (!/[「『【［\[][^「『【［\]］】』」。\n]*$/u.test(before)) return false;
+  return /^[^「『【［\]］】』」。\n]*[」』】］\]](?:ボタン|タブ|メニュー|欄|画面|を(?:選|押|クリック|タップ|開)|から(?:選|開))/u.test(after);
+}
+
 /**
  * カタカナ長音チェッカー
  */
@@ -163,7 +173,9 @@ export class KatakanaChouonRule implements AdvancedGrammarRule {
     // 連続する表記全体を一度ずつ照合すれば、包含関係の探索や重複除去も要らない。
     for (const match of text.matchAll(/Ｅ?[ァ-ヺー]+/gu)) {
       const standard = this.getStandardForm(match[0]);
-      if (standard) results.push({ variant: match[0], standard, index: match.index });
+      if (standard && !isLabel(text, match.index, match.index + match[0].length)) {
+        results.push({ variant: match[0], standard, index: match.index });
+      }
     }
     return results;
   }
@@ -178,8 +190,10 @@ export class KatakanaChouonRule implements AdvancedGrammarRule {
     // 語中の全角ハイフンと長音符の取り違え。同じ語の通常表記が併存するときだけ促す。
     const text = context.documentText;
     // 長音の有無を両方許す業界用語には、同一文書に両表記が現れた場合のみ統一を提案する。
-    const forms = new Set(text.match(/[ァ-ヺー]{3,}/gu));
-    for (const match of text.matchAll(/[ァ-ヺー]{3,}/gu)) {
+    const words = [...text.matchAll(/[ァ-ヺー]{3,}/gu)]
+      .filter(m => !isLabel(text, m.index, m.index + m[0].length));
+    const forms = new Set(words.map(m => m[0]));
+    for (const match of words) {
       if (!match[0].endsWith('ー') && !CHOUON_VARIANTS.has(match[0]) && !EXCEPTIONS.has(match[0]) &&
           forms.has(match[0] + 'ー')) {
         diagnostics.push(new AdvancedDiagnostic({
@@ -200,7 +214,7 @@ export class KatakanaChouonRule implements AdvancedGrammarRule {
       for (const match of text.matchAll(/(?=([ァ-ヴー]{2}ー[ァ-ヴ]))/gu)) forms.add(match[1]);
       for (const match of text.matchAll(/([ァ-ヴー]{2})－(?=[ァ-ヴ])/gu)) {
         const index = match.index! + match[1].length;
-        if (forms.has(match[1] + 'ー' + text[index + 1])) {
+        if (forms.has(match[1] + 'ー' + text[index + 1]) && !isLabel(text, match.index, index + 2)) {
           variants.push({ variant: '－', standard: 'ー', index });
         }
       }

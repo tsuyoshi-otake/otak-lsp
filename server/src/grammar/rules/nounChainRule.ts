@@ -14,21 +14,20 @@ import {
   NounChain
 } from '../../../../shared/src/advancedTypes';
 import { isBlank } from '../../utils/stringUtils';
-import { isDefinedTerm, isNamedCompound, isQuantity } from './nounChainCompounds';
+import { isDefinedTerm, isNamedCompound, isQuantity, isQuotedPolicyTitle } from './nounChainCompounds';
 import { isSplitNarabini } from './officialConjunctions';
 
 // 算用数字と漢数字を含む日付、法令番号、発出文書の定型を扱う。
 const ERA = '(?:明治|大正|昭和|平成|令和)';
 const NUMBER = '[0-9０-９〇零一二三四五六七八九十百千万]';
 const YEAR = `(?:${ERA}?(?:元|${NUMBER}{1,8})|同|翌|前|毎|本|当)年`;
-const DURATION_LIMIT = new RegExp(
-  `^${NUMBER}{1,8}(?:年|[か箇ヶ]?月|日|週|時|分|秒)間?(?:以上|以内|以下|未満)$`, 'u'
-);
+const DURATION = `${NUMBER}{1,8}(?:年|[か箇ヶ]?月|日|週|時|分|秒)間?`;
+const DURATION_LIMIT = new RegExp(`^${DURATION}(?:以上|以内|以下|未満)$`, 'u');
 const MONTH = `${YEAR}(?:${NUMBER}{1,3}|同)月`;
 const DATE = `${MONTH}${NUMBER}{1,3}日`;
 const TIME = `(?:午前|午後)?${NUMBER}{1,3}時(?:半|${NUMBER}{1,3}分(?:${NUMBER}{1,3}秒)?)?(?:頃|ごろ|現在)?`;
 const DATED_EXPRESSION = new RegExp(
-  `^(?:${DATE}${TIME}|${TIME}|${YEAR}度予算|${MONTH}末日|${YEAR}度?(?:総人口|人口|世帯数|出生数|死亡数)|` +
+  `^(?:${DATE}${TIME}|${TIME}|\\p{Script=Han}{2,4}後${DURATION}|${YEAR}度予算|${MONTH}末日|${YEAR}度?(?:総人口|人口|世帯数|出生数|死亡数)|` +
   `(?:${YEAR}度?|${MONTH})分[\\p{Script=Han}\\p{Script=Katakana}]{1,8}(?:料|費|金|額|税)|` +
   `${DATE}(?:\\p{Script=Han}{1,5}議会?|委員会)(?:決定|決議|了解)|` +
   `(?:${YEAR}度?(?:末|初|中|当初|末日|初日)?|${MONTH}(?:末|初|中|末日|初日|[上中下]旬)?|${DATE}|(?:${NUMBER}{1,3}|同)月${NUMBER}{1,3}日)` +
@@ -45,7 +44,11 @@ const NUMBERED_REFERENCE = new RegExp(
   `第?${NUMBER}+号施行日(?:以?[前後]|以降)?|` +
   `(?:様式第${NUMBER}+号?|第${NUMBER}+号(?:の${NUMBER}+)?様式)(?:別表|別紙|備考)?)$`, 'u'
 );
-const ISSUER = '[\\p{Script=Han}]{1,32}(?:省|庁|都|道|府|県|市|区|町|村)[\\p{Script=Han}]{0,32}';
+const AUTHORITY = '[\\p{Script=Han}]{1,32}(?:省|庁|都|道|府|県|市|区|町|村)';
+const ISSUER = `${AUTHORITY}[\\p{Script=Han}]{0,32}`;
+const DATED_CREDIT = new RegExp(
+  `^${DATE}${AUTHORITY}(?:\\p{Script=Han}{1,16}(?:局|部|課|室|委員会))?(?:取りまとめ|とりまとめ|決定|公表|発表|策定|作成|調査|集計)$`, 'u'
+);
 const DOCUMENT_KIND = '(?:法律|政令|勅令|(?:[\\p{Script=Han}]{1,24})?(?:省令|府令|規則|条例|告示|訓令))';
 const REFERENCE_YEAR = `${ERA}(?:元|${NUMBER}{1,4})年`;
 const STATUTE_REFERENCE = new RegExp(
@@ -68,6 +71,9 @@ function isFormalReference(document: string, start: number, end: number): boolea
   // 「第」は接頭詞に分割されるため、判定時だけ名詞列の直前を含める。
   const numberedText = start > 0 && document[start - 1] === '第' ? `第${text}` : text;
   if (NUMBERED_REFERENCE.test(numberedText) || ZONING_CATEGORY.test(numberedText) || DATED_NOTICE.test(text)) return true;
+  // 出典の括弧書きは、日付・発出元・公表等の行為がそろう場合に限る。
+  if (((document[start - 1] === '（' && document[end] === '）') ||
+       (document[start - 1] === '(' && document[end] === ')')) && DATED_CREDIT.test(text)) return true;
   const after = document.slice(end, end + 160);
   if (/(?:規則|条例|令)別(?:記|紙)$/u.test(text) && /^第[0-9０-９一二三四五六七八九十百]+号/u.test(after)) return true;
   if (/(?:法|令|条例|規則)$/u.test(text) && /^[（(](?:次|前|本)[条項号章節]において「[^「」。\r\n]+」という/u.test(after)) return true;
@@ -87,6 +93,8 @@ function isFormalReference(document: string, start: number, end: number): boolea
   const closing = /^([^「」『』。\r\n]*)([」』])/u.exec(document.slice(end, end + 160));
   if (opening && closing && closing[2] === (opening[1] === '「' ? '」' : '』')) {
     const title = opening[2] + text + closing[1];
+    // 題名の末尾まで続く名詞列だけが対象。題名の途中で切れた作業列は残す。
+    if (!closing[1] && isQuotedPolicyTitle(title)) return true;
     if (/^第[0-9０-９一二三四五六七八九十百]+[条項号]改正[前後].+(?:法|令|条例|規則)$/u.test(title) &&
         /^[」』]という/u.test(after)) return true;
     if (!opening[2] && !closing[1] && (/^[」』]とは[、，]?[^。！？\r\n]*をいう/u.test(after) ||

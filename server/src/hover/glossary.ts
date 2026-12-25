@@ -11,8 +11,6 @@ import { GlossaryId, GLOSSARY_GROUPS, Token } from '../../../shared/src/types';
 // 型定義を再エクスポート
 export type { GlossaryHit, GlossaryMatch, GlossaryEntry, GlossaryDefinition } from './glossaryTypes';
 
-// データ定義をインポート
-import { DEFAULT_ENABLED_GLOSSARIES, GLOSSARY_INDEX } from './glossaryData';
 import { normalizeKey } from './glossaryUtils';
 
 // 正規表現定数
@@ -28,11 +26,22 @@ const MAX_MATCH_CANDIDATE_LENGTH = 80;
 // 型定義をインポート（内部使用）
 import type { GlossaryHit } from './glossaryTypes';
 
+let glossaryIndex: typeof import('./glossaryData').GLOSSARY_INDEX | undefined;
+
 /**
  * 候補文字列に対して最適なGlossaryHitを返す（ランク順）
  */
 function bestHitForCandidate(candidate: string, rank: ReadonlyMap<GlossaryId, number>): GlossaryHit | null {
-  const hits = GLOSSARY_INDEX.get(normalizeKey(candidate));
+  if (rank.size === 0) {
+    return null;
+  }
+  if (!glossaryIndex) {
+    // 同期検索の契約を保ち、設定の取得だけでは辞書と検索索引を初期化しない。
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const data: typeof import('./glossaryData') = require('./glossaryData');
+    glossaryIndex = data.GLOSSARY_INDEX;
+  }
+  const hits = glossaryIndex.get(normalizeKey(candidate));
   if (!hits || hits.length === 0) {
     return null;
   }
@@ -311,4 +320,4 @@ export function findGlossaryMatchWithRank(
 }
 
 // デフォルト有効用語図鑑をエクスポート
-export { DEFAULT_ENABLED_GLOSSARIES };
+export { DEFAULT_ENABLED_GLOSSARIES } from './generatedGlossaryData/defaults';

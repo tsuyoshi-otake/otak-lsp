@@ -1,5 +1,6 @@
 import { DEFAULT_ADVANCED_RULES_CONFIG, RuleContext } from '../../../../shared/src/advancedTypes';
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { MeCabAnalyzer } from '../../mecab/analyzer';
 import { KanjiOpeningRule } from './kanjiOpeningRule';
 import { OrthographyVariantRule } from './orthographyVariantRule';
 
@@ -61,6 +62,45 @@ const cases: Array<{ text: string; before: string; after: string; forms: Form[] 
     ['欲しかっ', '形容詞', '非自立', '欲しい'], ['た', '助動詞']
   ] }
 ];
+
+it('告示での「既に」は漢字開きと表記揺れの両方で漢字を保つ', async () => {
+  const text = '契約は既に終了した。';
+  const tokens = await new MeCabAnalyzer().analyze(text);
+  const context: RuleContext = { documentText: text, sentences: [], config: DEFAULT_ADVANCED_RULES_CONFIG };
+  for (const rule of [new KanjiOpeningRule(), new OrthographyVariantRule()]) {
+    expect(rule.check(tokens, context)).toHaveLength(1);
+    expect(rule.check(tokens, {
+      ...context, config: { ...context.config, proofreadingOkuriganaMode: 'public-text-honkoku' }
+    })).toEqual([]);
+  }
+});
+
+it('告示での代名詞・参照表現を道路名や動詞の「通り」と区別する', async () => {
+  const analyzer = new MeCabAnalyzer();
+  const rule = new KanjiOpeningRule();
+  for (const [text, replacement] of [
+    ['二案の何れかを採用する。', 'いずれ'],
+    ['何れも満員である。', 'いずれ'],
+    ['改訂の概要は左記の通りとする。', 'とおり'],
+    ['年表に示す通り運行期間を延長する。', 'とおり'],
+    ['別紙に記載した通りに実施する。', 'とおり'],
+    ['商店街の通りを歩く。', ''],
+    ['次の通りに進む。', ''],
+    ['次の通りと交差する。', ''],
+    ['図に示した通りに面する建物。', ''],
+    ['駅前通りを通ります。', '']
+  ]) {
+    const tokens = await analyzer.analyze(text);
+    const ctx: RuleContext = {
+      documentText: text, sentences: [],
+      config: { ...DEFAULT_ADVANCED_RULES_CONFIG, proofreadingOkuriganaMode: 'public-text-honkoku' }
+    };
+    expect(rule.check(tokens, ctx).map(item => item.suggestions)).toEqual(
+      replacement ? [['「' + replacement + '」に変更する']] : []
+    );
+    expect(rule.check(tokens, { ...ctx, config: DEFAULT_ADVANCED_RULES_CONFIG })).toEqual([]);
+  }
+});
 
 it('賛否を表す名詞と依頼を強調する副詞の「是非」を区別する', () => {
   for (const text of ['再配置の是非を問う。', '是非について議論する。', '制度の是非が争点だ。']) {

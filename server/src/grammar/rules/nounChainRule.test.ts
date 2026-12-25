@@ -192,6 +192,54 @@ describe('NounChainRule', () => {
     expect(context.documentText.slice(start.character, end.character)).toBe(description);
   });
 
+  it('実辞書で接尾辞・引用・出典・後続する動作から名称や期間を区別する', async () => {
+    const analyzer = new MeCabAnalyzer();
+    for (const text of [
+      '沿岸環境保全特別講座履修生等を募集する。',
+      '若手演奏者育成音楽教室研修生を募集する。',
+      '「はるかぜ河川再生戦略２０３５」を紹介する。',
+      '『広域海岸防潮計画等』には図面もある。',
+      '指定土砂搬出等作業の記録を残す。',
+      '返却後三年間保管する。',
+      '解約後３週間保存しなければならない。',
+      '地域選択型時差出勤制を導入する。',
+      '市立小学校児童指導要録を読む。',
+      '報告（令和六年三月二日青森県公表）に記載した。',
+      '資料(本年4月1日経済産業省取りまとめ)を参照する。',
+      '海外渡航傷害保険等に加入した。',
+      '小型船舶損害補償共済の情報を得た。',
+      '森林整備協力事業者一覧を読む。',
+      '子育て支援相談窓口等へ連絡する。',
+      '動力ポンプ用排水弁を操作する。',
+      '入会申請書３ページ目の欄を埋める。'
+    ]) {
+      const tokens = await analyzer.analyze(text);
+      // 名詞数が閾値未満でたまたま無指摘になった例を混ぜない。
+      expect(rule.detectNounChains(text, tokens, context.config.nounChainThreshold)).toHaveLength(1);
+      expect(rule.check(tokens, { ...context, documentText: text })).toEqual([]);
+    }
+  });
+
+  it('実辞書で引用の不一致・工程の列挙・名称や日付に続く作業を検出する', async () => {
+    const analyzer = new MeCabAnalyzer();
+    for (const text of [
+      '「森林管理変更承認計画」を参考にする。',
+      '「機材搬入順序調整作業をまとめた計画」を示す。',
+      '『沿岸緑化管理計画2030」を読む。',
+      '指定土砂搬出等作業変更申請を受理する。',
+      '環境機器搬入調整作業を進める。',
+      '地域選択型時差出勤制変更承認依頼を受ける。',
+      '報告（令和五年四月三日照会結果確認作業）を参照する。',
+      '返却後三年間保管変更申請を行う。',
+      '海外渡航傷害保険更新確認依頼を提出した。',
+      '入会申請書３ページ目変更依頼を受ける。',
+      '部署設備修理手順一覧を配る。'
+    ]) {
+      const tokens = await analyzer.analyze(text);
+      expect(rule.check(tokens, { ...context, documentText: text })).toHaveLength(1);
+    }
+  });
+
   it('実辞書で法令の題名・条番号と定義語、発出番号をまたぐ機関名を保つ', async () => {
     const analyzer = new MeCabAnalyzer();
     const texts = [

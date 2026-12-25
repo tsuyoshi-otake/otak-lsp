@@ -36,8 +36,10 @@ export function checkPeriodBeforeCloseBracket(ctx: ProofreadingRuleContext): Pro
     const isSentenceLike = SENTENCE_ENDING_PATTERN.test(trimmedWithoutPunct);
 
     if (isSentenceLike && !hasEndPunct) {
-      // 「帰ります」と答えた、のように引用が後続の文に組み込まれている。
-      if (/[」』]/.test(ctx.text[range.end]) && /^(?:。)?(?:と|って)/.test(ctx.text.slice(range.end + 1, range.end + 4))) {
+      // 引用を助詞で受ける場合と、引用が「こと」「旨」などの名詞を修飾する場合。
+      const after = ctx.text.slice(range.end + 1, range.end + 12);
+      if (/[」』]/u.test(ctx.text[range.end]) &&
+          /^(?:。?と|って|[はがをにへもの]|こと|旨|場合|ため|限り|者|条件|規定|部分|箇所|文言|内容)/u.test(after)) {
         continue;
       }
       // 「凡例（記号は工事中を指します）は裏面にあります」のような補足は地の文の一部。

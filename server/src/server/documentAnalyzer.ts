@@ -30,6 +30,8 @@ import { computeLineStarts } from '../utils/lineStarts';
 import { Logger } from '../utils/logger';
 import { DictionaryExecutor } from '../dictionaries/dictionaryExecutor';
 import { ProofreadingDictionaryService } from '../dictionaries/proofreadingDictionaryService';
+import { analyzeNouns, nounDiagnostics } from '../contextualNouns/analyzeNouns';
+import type { NounService } from '../contextualNouns/types';
 import {
   buildMaskedTextByKeepRanges,
   buildMaskedTextByMaskRanges,
@@ -275,6 +277,8 @@ interface GrammarCheckDeps {
   advancedRulesManager: AdvancedRulesManager;
   proofreadingRulesManager: ProofreadingRulesManager;
   proofreadingDictionaries: ProofreadingDictionaryService;
+  nounService?: NounService;
+  logger?: Logger;
 }
 
 async function runAdvancedRules(
@@ -343,7 +347,7 @@ async function runGrammarChecks(
   deps: GrammarCheckDeps,
   recordStep: RecordStep,
   ruleProfilingCollector?: RuleProfilingCollector,
-  precomputedLineStarts?: number[],
+  precomputedLineStarts: number[] = computeLineStarts(textToAnalyze),
   proofreadingConfig?: ProofreadingSettingsConfig,
   documentVersion: number = 0,
   documentUri: string = '',
@@ -354,9 +358,31 @@ async function runGrammarChecks(
   const advancedStart = Date.now();
   const proofreadingStart = Date.now();
 
-  // 3 系統を Promise.all で並行スケジュール。
-  // advanced は内部で setImmediate yield するため、他系統が間に入りやすい。
-  const [basicDiags, advancedDiags, proofreadingDiags, dictionaryResult] = await Promise.all([
+  const settings = proofreadingConfig ?? deps.proofreadingRulesManager.getConfig();
+  // 本文を直接走査する校正ルールと名詞の推論には、表の除外を同じように反映する。
+  const tables = languageId === 'markdown' && !config.markdown.analyzeTables
+    ? excludedRanges.filter(range => range.type === 'table') : [];
+  const proofreadingText = tables.length ? buildMaskedTextByMaskRanges(textToAnalyze, tables) : textToAnalyze;
+
+  // 最初の同期ルールが動く前に別スレッドへ渡す。診断を統合する順序は従来どおり。
+  const [nounSuggestions, basicDiags, advancedDiags, proofreadingDiags, dictionaryResult] = await Promise.all([
+    (async () => {
+      const typo = settings.categories.typo;
+      if (!deps.nounService || lightweightOnly || !advancedConfig.enableHomophone ||
+          !typo.enable || !typo.homophone || !typo.contextualNouns) return [];
+      const start = Date.now();
+      try {
+        const suggestions = await analyzeNouns(
+          deps.nounService, documentUri, proofreadingText, grammarTokens, typo.checkInBrackets
+        );
+        recordStep('名詞の文脈判定', Date.now() - start, `件数=${suggestions.length}`);
+        return suggestions;
+      } catch {
+        // 推論だけが失敗しても既存の診断を返す。原稿を含み得る例外は記録しない。
+        deps.logger?.warn('名詞の文脈判定に失敗したため、既存の診断のみを使用します。');
+        return [];
+      }
+    })(),
     Promise.resolve().then(() => {
       const gaps = languageId === 'markdown' ? collectFormattingGaps(excludedRanges) : undefined;
       const diags = deps.grammarChecker.check(grammarTokens, textToAnalyze, precomputedLineStarts, gaps);
@@ -378,19 +404,14 @@ async function runGrammarChecks(
       return diags;
     }),
     Promise.resolve().then(() => {
-      // 本文を直接走査する校正ルールにも表の除外を反映する。構造判定・ハイライトには元の本文を渡す。
-      const tables = languageId === 'markdown' && !config.markdown.analyzeTables
-        ? excludedRanges.filter(range => range.type === 'table') : [];
-      const proofreadingText = tables.length ? buildMaskedTextByMaskRanges(textToAnalyze, tables) : textToAnalyze;
       const diags = deps.proofreadingRulesManager.checkText(
-        proofreadingText, grammarTokens, precomputedLineStarts, proofreadingConfig,
+        proofreadingText, grammarTokens, precomputedLineStarts, settings,
         languageId === 'markdown' ? excludedRanges : undefined
       );
       recordStep('校正ルール評価', Date.now() - proofreadingStart, `件数=${diags.length}`);
       return diags;
     }),
     (async () => {
-      const settings = proofreadingConfig ?? deps.proofreadingRulesManager.getConfig();
       if (settings.dictionaries.proofreading.length === 0 && (!settings.categories.rule.enable || settings.dictionaries.rule.length === 0) && !settings.categories.spell.enable) return { diagnostics: [], errors: [], truncated: false };
       let blocked: Array<{ start: number; end: number }> = languageId === 'markdown'
         ? markdownAnalysisExclusions(excludedRanges, config.markdown.analyzeTables, config.markdown.analyzeCodeBlocks)
@@ -422,6 +443,10 @@ async function runGrammarChecks(
   for (const diagnostic of toLspDiagnostics(advancedDiags, 'otak-lsp', documentVersion)) diagnostics.push(diagnostic);
   for (const diagnostic of toLspDiagnostics(proofreadingDiags, 'otak-lsp-proofreading', documentVersion)) diagnostics.push(diagnostic);
   for (const diagnostic of toLspDiagnostics(dictionaryResult.diagnostics, 'otak-lsp-proofreading', documentVersion)) diagnostics.push(diagnostic);
+  if (nounSuggestions.length) {
+    const additional = nounDiagnostics(nounSuggestions, proofreadingText, precomputedLineStarts, diagnostics);
+    for (const diagnostic of toLspDiagnostics(additional, 'otak-lsp-proofreading', documentVersion)) diagnostics.push(diagnostic);
+  }
   for (const error of dictionaryResult.errors) {
     diagnostics.push(makeHintDiagnostic({ start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }, 'dictionary-check-failed', error));
   }
@@ -443,7 +468,8 @@ export function createDocumentAnalyzer(
   advancedRulesManager: AdvancedRulesManager,
   proofreadingRulesManager: ProofreadingRulesManager,
   logger?: Logger,
-  dictionaryExecutor?: DictionaryExecutor
+  dictionaryExecutor?: DictionaryExecutor,
+  nounService?: NounService
 ): DocumentAnalyzer {
   function debugLog(message: string): void {
     logger?.debug(message);
@@ -454,6 +480,8 @@ export function createDocumentAnalyzer(
     advancedRulesManager,
     proofreadingRulesManager,
     proofreadingDictionaries: new ProofreadingDictionaryService(dictionaryExecutor ?? new DictionaryExecutor(), logger),
+    nounService,
+    logger,
   };
 
   return {
@@ -467,6 +495,7 @@ export function createDocumentAnalyzer(
       proofreadingConfig?: ProofreadingSettingsConfig
     ): Promise<AnalysisResult> {
       const text = document.getText();
+      const documentVersion = document.version;
       const languageId = document.languageId as SupportedLanguage;
       const profileSteps: ProfileStep[] = [];
       const recordStep = createStepRecorder(profiler?.isEnabled() ?? false, profileSteps);
@@ -555,7 +584,7 @@ export function createDocumentAnalyzer(
         diagnostics = await runGrammarChecks(
           grammarText, grammarTokens, languageId, grammarExcludedRanges, config, advancedConfig,
           lightweightOnly, checkDeps, recordStep, ruleProfilingCollector, lineStarts, proofreadingConfig,
-          document.version, document.uri, commentRanges, quoteRanges
+          documentVersion, document.uri, commentRanges, quoteRanges
         );
         // 辞書の不完全な検査は通常の診断抑制や件数制限で隠さない。
         const dictionaryNotices = diagnostics.filter(d => d.source === 'otak-lsp' &&

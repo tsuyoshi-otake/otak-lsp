@@ -25,7 +25,7 @@ const LEGAL_DOCUMENT = /(?:(?:事業|業務|実行|改善|運営|調査|区域|�
 const APPLICATION = /(?:規程|規則|規約|約款|定款|計画)(?:変更|更新)(?:認可|認定|許可|承認)申請書$/u;
 const REGULATED_ACTIVITY = /(?:設備|設備工事|専用道路|事務|給付金|一時金|賦課金|電磁的記録|確認情報|適合証明)$/u;
 // 完成形の記録や文書は「記録」「作成」だけで終わる作業列と区別する。
-const RECORD = /(?:登録|必要|届出|記載|識別)情報$|(?:作成|提出|交付|添付)書面$|(?:記載|記録|表示)部分$/u;
+const RECORD = /(?:登録|必要|届出|記載|識別)情報$|(?:作成|提出|交付|添付)書面$|(?:記載|記録|表示)部分$|(?:要録|議事録|目録)$/u;
 const STRUCTURE = /(?:構造物|置場|貯蔵所|保管庫|(?:対象|指定|有害|危険|基準)物質|性(?:同位)?元素|(?:不明|指定|対象|所有|利用)土地)$/u;
 const ORGANIZATION_KIND = /(?:諮問|連絡|調整|代表者)会議$|(?:持株|株式|有限|合同|合資|合名)会社$/u;
 // 権利自体と、その権利を持つ者や権利を表す証券を同系列の語として扱う。
@@ -42,6 +42,13 @@ const LEGAL_HEAD = /(?:(?:事業|実施|運営|技術|管理|基本)指針|報�
 
 // 作業や手続を重ねた列まで、末尾が役職や装置というだけで許容しない。
 const PROCESS = /(?:作業|手順|変更|確認|申請|承認|決裁|依頼|検討|作成|報告|結果|提出|実績|通知|指示|要請|連絡先)/gu;
+
+// 引用内では、表記揺れや仮名の地名による形態素の分割にかかわらず題名全体を照合する。
+export function isQuotedPolicyTitle(title: string): boolean {
+  return title.length <= 48 &&
+    /^[\p{L}\p{N}]{2,}(?:計画|戦略|構想|方針|基準)(?:[0-9０-９〇一二三四五六七八九]{4}(?:年度?)?版?)?等?$/u.test(title) &&
+    (title.match(PROCESS)?.length ?? 0) < 2;
+}
 
 // 分野や名称の末尾が未知でも、直前の根拠規定や直後の指定・適用などで
 // 制度上の呼称と分かる場合がある。文書全体ではなく候補の両端だけを使う。
@@ -86,6 +93,15 @@ function isRegulatedName(name: string, after: string): boolean {
   // 人名・担当分野を冠した役職や、設置・所掌の対象となる官署や会議体。
   if (/(?:大臣|政務官|副大臣)$/u.test(name) && /^(?:[はがのに]|を務め)/u.test(after)) return true;
   if (/(?:庁|省|局|本部|会議)$/u.test(name) && /^(?:の(?:所掌|所管)|を(?:設置|置く|開催))/u.test(after)) return true;
+  // 相談先・加入先は、後ろの格と行為を合わせて判定する。
+  if (/窓口$/u.test(name) && /^(?:[にへで](?:相談|申請|届出|連絡|提出|問い?合)|の(?:所在地|受付時間))/u.test(after)) return true;
+  if (/(?:保険|共済)$/u.test(name) && /^(?:に(?:加入|切り替)|の(?:加入|契約|給付|保障|補償|情報|内容)|を(?:契約|更新|解約))/u.test(after)) return true;
+  // 「一覧」の前が既知の組織・担当者・書式の種類なら、一覧自体が一つの資料。
+  if (name.endsWith('一覧') && NOMINAL_END.test(after)) {
+    const listed = name.slice(0, -2);
+    if (ORGANIZATION.test(listed) || OFFICE.test(listed) || LEGAL_ENTITY.test(listed) ||
+        LEGAL_DOCUMENT.test(listed) || FORM.test(listed)) return true;
+  }
   if (/(?:組合員|加入者|被保険者|在職者|職員)等?期間$/u.test(name)) return true;
   if (/(?:入所|在籍|就学|入院|通所)等?(?:児童|生徒|学生|幼児|利用者)$/u.test(name)) return true;
   if (/(?:担保|弁済|賠償|保証)責任$|(?:付|対象|積立|定期|普通)(?:預貯金|預金|貯金)$/u.test(name)) return true;
@@ -130,7 +146,7 @@ function isRegulatedName(name: string, after: string): boolean {
   if (/(?:型|式|付|製)[\p{Script=Han}\p{Script=Katakana}ー]{1,12}(?:計|機|槽|装置|器具)$/u.test(name)) return true;
   // 契約は後続の締結・解除等を、技術用語は用途を示す「用」を手掛かりにする。
   if (/契約$/u.test(name)) return /^(?:[をの](?:締結|更新|解約|解除|履行)|に(?:係る|基づ|従))/u.test(after);
-  if (/用[\p{Script=Han}\p{Script=Katakana}ー]{0,12}(?:炉|機器|器具|工作物|建築物|車両|物品|資材|部品|封筒|用紙|容器)$/u.test(name)) return true;
+  if (/用[\p{Script=Han}\p{Script=Katakana}ー]{0,12}(?:炉|栓|弁|機器|器具|工作物|建築物|車両|物品|資材|部品|封筒|用紙|容器)$/u.test(name)) return true;
   if (/計画$/u.test(name)) return /^(?:[をの](?:作成|変更|実施|策定)|を定め|に(?:従|係る|記載))/u.test(after);
   if (/事業$/u.test(name)) return /^(?:を(?:実施|行|経営)|の実施|に(?:係る|要する|伴う))/u.test(after);
   return /区域[内外]?$/u.test(name) && /^(?:[をの](?:指定|管理)|にお(?:ける|いて)|を管轄)/u.test(after);
@@ -144,6 +160,9 @@ function hasActivityHead(tokens: Token[], name: string, after: string): boolean 
   const limit = (tokens[0]?.start ?? 0) + name.length;
   while (end >= 0 && tokens[end].end > limit) end--;
   const head = tokens[end]?.surface ?? '';
+  // 「研修生」のように接尾辞まで一語になるときは、人を対象とする動作も確認する。
+  if (tokens[end]?.posDetail1 === '一般' && /^\p{Script=Han}{2,4}生$/u.test(head) &&
+      /^を(?:募集|受け入れ|受入|採用|選考|派遣|育成)/u.test(after)) return true;
   // 「…上必要である」の末尾は述語の語幹。「…型温度計」の「計」は測定機器の接尾辞。
   if (tokens[end]?.posDetail1 === '形容動詞語幹' && tokens[end - 1]?.surface === '上' && /^(?:で|だ|な)/u.test(after)) return true;
   if (head === '計' && tokens[end]?.posDetail1 === '接尾' && /(?:型|式|用)/u.test(name)) return true;
@@ -153,9 +172,16 @@ function hasActivityHead(tokens: Token[], name: string, after: string): boolean 
   if (head === '先' && /^(?:勤務|就業|就職|出向|派遣|赴任|委託|配属)$/u.test(tokens[end - 1]?.surface ?? '')) return true;
   // 「…提供等業務」のように、対象の行為と中心語の間に「等」が入ることがある。
   const activity = tokens[tokens[end - 1]?.surface === '等' ? end - 2 : end - 1];
+  // 「指定…等作業」は分類・行為・列挙がそろうときに限り一つの業務名とする。
+  if (head === '作業' && tokens[end - 1]?.surface === '等' && activity?.posDetail1 === 'サ変接続' &&
+      CLASSIFIED_NAME.test(name) && NOMINAL_END.test(after)) return true;
   // 「者・員・人」は人物、金額や割合は算定の対象。接尾辞に加えて
   // 前置された制度区分か、その種類に固有の後続表現を必要とする。
   if (tokens[end]?.posDetail1 === '接尾' && activity && !PROCEDURAL_END.test(activity.surface)) {
+    // 行為に付く「生」と、「…型…制」の対になった接尾辞は前半の地域・分野を問わない。
+    if (head === '生' && activity.posDetail1 === 'サ変接続' && NOMINAL_END.test(after)) return true;
+    if (head === '制' && NOMINAL_END.test(after) &&
+        tokens.slice(1, end - 1).some(token => token.surface === '型' && token.posDetail1 === '接尾')) return true;
     const classified = CLASSIFIED_NAME.test(name) && NOMINAL_END.test(after);
     if (/^(?:者|員|人|士|師|官|長)$/u.test(head) && activity.posDetail1 !== '数' &&
         (classified || /^(?:に(?:対し|委嘱|任命|選任)|を(?:置く|選任|任命|委嘱)|の(?:任期|資格|氏名|職務|責務|権限))/u.test(after))) return true;
@@ -170,8 +196,8 @@ function hasActivityHead(tokens: Token[], name: string, after: string): boolean 
 export function isNamedCompound(tokens: Token[], chain: string, after = '', before = ''): boolean {
   // 判定範囲を限定し、極端に長い説明や単語間に空白のある列はそのまま検出する。
   if (chain.length > 48 || /\s/u.test(chain)) return false;
-  // 書類の部数を除く場合でも書類名の判定と手続の重複チェックを通す。
-  const name = chain.replace(/(書|書面|証書)[0-9０-９一二三四五六七八九十]{1,4}通$/u, '$1')
+  // 書類の部数・ページ番号を除く場合でも書類名の判定と手続の重複チェックを通す。
+  const name = chain.replace(/(書|書面|証書)[0-9０-９一二三四五六七八九十]{1,4}(?:通|ページ目?|頁目?)$/u, '$1')
     .replace(/(?:等|ら|ごと|毎|たる者|以外){1,2}$/u, '');
   const application = APPLICATION.exec(name);
   const regulated = application !== null || isRegulatedName(name, after) || isNameInContext(name, before, after);

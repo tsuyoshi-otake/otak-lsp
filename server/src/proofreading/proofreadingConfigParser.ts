@@ -105,6 +105,7 @@ function applyTypoSettings(raw: Record<string, unknown>, config: TypoCheckConfig
   applyBoolean(raw, 'typo.raNuki', (v) => { config.raNuki = v; });
   applyBoolean(raw, 'typo.saIre', (v) => { config.saIre = v; });
   applyBoolean(raw, 'typo.homophone', (v) => { config.homophone = v; });
+  applyBoolean(raw, 'typo.contextualNouns', (v) => { config.contextualNouns = v; });
   applyBoolean(raw, 'typo.doubleHonorific', (v) => { config.doubleHonorific = v; });
   applyBoolean(raw, 'typo.adverbAgreement', (v) => { config.adverbAgreement = v; });
   applyBoolean(raw, 'typo.eraFirstYear', (v) => { config.eraFirstYear = v; });

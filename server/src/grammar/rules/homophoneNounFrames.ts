@@ -1,5 +1,6 @@
 import type { HomophoneGroup, HomophoneSense } from './homophoneSemanticLexicon';
 import { INDUSTRY_NOUNS } from './homophoneIndustry';
+import { ADMINISTRATIVE_NOUNS } from './homophoneAdministration';
 
 import {
   Frame, NounContext, NounEntry, action, argument, attribute, excludes, near, noun, passive,
@@ -18,6 +19,10 @@ import { LIFE_SENSES } from './homophoneLife';
 import { SCIENCE_SENSES } from './homophoneScience';
 import { TOWN_SENSES } from './homophoneTown';
 import { CULTURE_SENSES } from './homophoneCulture';
+import { ROLE_NOUNS } from './homophoneNounRoles';
+import { DAILY_NOUNS } from './homophoneNounDaily';
+import { ENVIRONMENT_NOUNS } from './homophoneNounEnvironment';
+import { ACTIVITY_NOUNS } from './homophoneNounActivities';
 const transit = /列車|電車|鉄道|軌道車|地下鉄|新幹線|モノレール|トラム|バス|トラック|タクシー|車両/u;
 const navigation = /旅客機|航空機|飛行機|飛行船|空路|航空便|国際線|国内線|空港|船|フェリー|汽船|航路|船舶/u;
 const weather = /嵐|降雪|大雪|積雪|台風|低気圧|霧|強風|荒天|悪天候|欠便|空港|飛行機|フェリー/u;
@@ -35,6 +40,11 @@ const surveys = /検索|抽出|処理|調査|募集|補助|検査|給付|適用|
 const dining = /木製|竹製|木の|竹の|食器|食事|弁当|配膳/u;
 
 const ENTRIES: readonly NounEntry[] = [
+  ...ADMINISTRATIVE_NOUNS,
+  ...ROLE_NOUNS,
+  ...DAILY_NOUNS,
+  ...ENVIRONMENT_NOUNS,
+  ...ACTIVITY_NOUNS,
   ...NOUN_RELATIONS,
   ...NOUN_PARTS,
   ...NOUN_TOPICS,
@@ -366,6 +376,9 @@ for (const entry of ENTRIES) {
 
 // 仮名の入力違いを含む近音語も表層形と辞書の読みが一致した場合に限る。
 const NEAR_READINGS = new Map([
+  ['在校', 'ザイコウ'], ['審議', 'シンギ'],
+  ['印刷', 'インサツ'], ['搾取', 'サクシュ'],
+  ['権現', 'ゴンゲン'],
   ['較差', 'カクサ'], ['客舎', 'カクシャ'], ['船路', 'フナジ'], ['浅薄', 'センバク'], ['地番', 'チバン'],
   ['文章', 'ブンショウ'], ['規則', 'キソク'], ['事情', 'ジジョウ'], ['格好', 'カッコウ'],
   ['所得', 'ショトク'], ['船頭', 'センドウ'], ['確報', 'カクホウ'], ['解除', 'カイジョ'],
@@ -394,6 +407,7 @@ export function extendNounGroups(base: readonly HomophoneGroup[]): HomophoneGrou
 // 元の表記が成り立つ条件。別の表記をこの語へ置換する根拠には使わない。
 const financialLoss = near(/損失|損害|被害|損壊|盗難|破損|賠償|保険|修理費|見舞金|補填|事故|弁償/u);
 const ACCEPTED_NOUN_USES = new Map<string, Frame>([
+  ['出港', [near(/船|港|汽笛|海峡|航行|甲板|フェリー|貨物|積み荷/u)]],
   // 動作を示す語幹に人を表す接尾辞が付くと、後続するのは述語ではなく相手や主語。
   ['抗議', [suffix(/を(?:受講|聴講|履修)(?:生|者)[がにへか]/u)]],
   ['機会', [suffix(/を(?:点検|操作|整備|修理)(?:員|者|士|工|担当者)[がにへか]/u)]],

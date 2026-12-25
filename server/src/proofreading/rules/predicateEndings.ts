@@ -28,6 +28,14 @@ function adjective(token: Token, next: Token, text: string): Correction | undefi
       });
       if (/^[いく]かった/u.test(tail)) return token.baseForm === 'いい'
         ? { original: 'いいかった', replacement: 'よかった', reason: ADJECTIVE_STEM } : fix(tail.slice(0, 4), 'かった');
+      if (tail.startsWith('いだった')) return token.baseForm === 'いい'
+        ? { original: 'いいだった', replacement: 'よかった', reason: ADJECTIVE_STEM } : fix('いだった', 'かった');
+      if (tail.startsWith('くないでした')) return fix('くないでした', 'くありませんでした');
+      if (/^いな(?:ので|のに)/u.test(tail)) return fix('いな', 'い');
+      if (tail.startsWith('いても') && next.posDetail1 === '接続助詞' && token.baseForm !== 'いい') return fix('いても', 'くても');
+      if (tail.startsWith('くば') && next.posDetail1 === '接続助詞' && !/^(?:願わく|恐らく|望むらく|なく)$/u.test(token.surface)) {
+        return { ...fix('くば', 'ければ'), reason: '文語調を意図しない場合は現代語の仮定形も使えます。', ambiguous: true };
+      }
       if (/^いく(?=な[いくかっ]|[一-龯、，]|な[るっり]|[しす]ま)/u.test(tail)) return fix('いく', 'く');
       if (/^いけ?れば/u.test(tail)) return fix(tail.startsWith('いれ') ? 'いれば' : 'いければ', 'ければ');
       if (token.surface === stem + 'く' && next.surface === 'そう' && next.posDetail1 === '接尾') {
@@ -41,6 +49,9 @@ function adjective(token: Token, next: Token, text: string): Correction | undefi
       }
     }
   }
+  if (token.isNoun() && text.startsWith('だくて', next.start)) {
+    return { original: token.surface + 'だくて', replacement: token.surface + 'で', reason: NA_ADJECTIVE };
+  }
   if (token.posDetail1 !== '形容動詞語幹') return undefined;
   const stem = token.surface;
   const fix = (original: string, replacement: string): Correction => ({
@@ -49,12 +60,49 @@ function adjective(token: Token, next: Token, text: string): Correction | undefi
   if (next.surface === 'い' && /[一-龯]/u.test(text.charAt(next.end))) return fix('い', 'な');
   if (next.surface === 'かっ' && text.startsWith('た', next.end)) return fix('かった', 'だった');
   if (next.surface === 'けれ' && text.startsWith('ば', next.end)) return fix('ければ', 'ならば');
+  if (text.startsWith('くありません', next.start)) return fix('くありません', 'ではありません');
   if (next.surface === 'く' && /^[一-龯、，]|^な[るっり]|^し[てま]/u.test(text.slice(next.end, next.end + 2))) return fix('く', 'に');
+  return undefined;
+}
+
+// 直後の語が自立した名詞のときだけ連体修飾とみなす。「静かだろう」「泳ぐのが」のような接続は保つ。
+function attribution(token: Token, next: Token, after?: Token): Correction | undefined {
+  if (token.isNoun() && next.surface === 'だ' && next.baseForm === 'だ' && after) {
+    if (/^(?:ので|のに)$/u.test(after.surface) && after.posDetail1 === '接続助詞') {
+      return { original: token.surface + 'だ', replacement: token.surface + 'な', reason: CONNECTIVE };
+    }
+    if (token.posDetail1 === '形容動詞語幹' && after.isNoun() &&
+        (after.surface === 'ため' || /^[一-龯]/u.test(after.surface) && after.posDetail1 !== '非自立')) {
+      return { original: token.surface + 'だ', replacement: token.surface + 'な', reason: NA_ADJECTIVE };
+    }
+  }
+  if (token.isNoun() && /^(?:一般|副詞可能|サ変接続|接尾)$/u.test(token.posDetail1) &&
+      next.surface === 'のに' && next.posDetail1 === '接続助詞' && after && /^[一-龯ァ-ヶ]/u.test(after.surface)) {
+    return { original: token.surface + 'のに', replacement: token.surface + 'なのに', reason: CONNECTIVE, ambiguous: true };
+  }
+  if (!after?.isNoun() || !/^[一-龯ァ-ヶ]/u.test(after.surface) || /^(?:非自立|接尾|数)$/u.test(after.posDetail1)) return;
+  if (token.surface === token.baseForm &&
+      (token.pos === '形容詞' && next.surface === 'な' || token.isVerb() && next.surface === 'の' && /^(?:非自立|連体化)$/u.test(next.posDetail1))) {
+    return { original: token.surface + next.surface, replacement: token.surface, reason: '形容詞や動詞の基本形はそのまま名詞を修飾できます。' };
+  }
+  if (token.isNoun() && token.surface.endsWith('製') && next.surface === 'な') {
+    return { original: token.surface + 'な', replacement: token.surface + 'の', reason: '材質や製造元を表す「製」に名詞を続けるときは「の」でつなぎます。' };
+  }
   return undefined;
 }
 
 function auxiliary(token: Token, next: Token, text: string): Correction | undefined {
   const surface = token.surface;
+  if (token.pos === '助詞' && surface === '迄') {
+    return { original: surface, replacement: 'まで', reason: '範囲を示す助詞は平仮名で表記します。' };
+  }
+  if (token.posDetail1 === 'サ変接続' && text.startsWith('さられ', next.start)) {
+    return { original: surface + 'さられ', replacement: surface + 'され', reason: CONNECTIVE };
+  }
+  if (token.isVerb() && token.conjugation.startsWith('一段') && surface === token.baseForm &&
+      surface.endsWith('る') && next.surface === 'ない' && next.pos === '助動詞') {
+    return { original: surface + 'ない', replacement: surface.slice(0, -1) + 'ない', reason: CONNECTIVE };
+  }
   if (token.posDetail1 === 'サ変接続' && /^ししま[すしせ]/u.test(text.slice(next.start, next.start + 4))) {
     return { original: surface + 'しし', replacement: surface + 'し', reason: POLITE };
   }
@@ -68,6 +116,10 @@ function auxiliary(token: Token, next: Token, text: string): Correction | undefi
   if (token.isVerb() && surface.endsWith('ん') && next.baseForm === 'いる' &&
       token.conjugation.startsWith('五段') && /[ぶむぬ]$/u.test(token.baseForm)) {
     return { original: surface + next.surface, replacement: surface + 'で' + next.surface, reason: CONNECTIVE };
+  }
+  if (token.posDetail1 === '接続助詞' && /^[てで]$/u.test(surface) && next.surface === 'から' &&
+      /^に(?![決定変限至当相]め?|致し|成[るりっ])(?:[一-龯ァ-ヶ])/u.test(text.slice(next.end, next.end + 4))) {
+    return { original: surface + 'からに', replacement: surface + 'から', reason: '動作の順番を表す場合は「てから」でつなぎます。', ambiguous: true };
   }
   if (surface === 'た' && token.pos === '助動詞' && next.surface === 'の' &&
       /^(?:後|あと)(?:で|に|から|、)/u.test(text.slice(next.end, next.end + 4))) {
@@ -104,6 +156,14 @@ function auxiliary(token: Token, next: Token, text: string): Correction | undefi
 
 // 誤入力の影響で分割自体が変わる短い活用語尾。語幹の内容や周囲の固有名詞には依存しない。
 const ENDINGS: readonly [RegExp, string, string][] = [
+  [/にまでに/gu, 'までに', CONNECTIVE],
+  [/を関(?=する|し[てた、]|しては|すれば)/gu, 'に関', CONNECTIVE],
+  [/(室|会場|施設|窓口|本部|庁舎|年度|時点|過程|段階|区域|地域|場合)をおいて(?=[はも、，一-龯])/gu, '$1において', CONNECTIVE],
+  [/(場合|期間|日|地区|地域|区域|費|負担分|対象者|部分)が除き(?=[、，一-龯])/gu, '$1を除き', CONNECTIVE],
+  [/(人|名|件|数量|番号|金額|書類|する)丈(?=[をがではもに])/gu, '$1だけ', CONNECTIVE],
+  [/なけれは(?![しな])/gu, 'なければ', CONNECTIVE],
+  [/([てで])わならな/gu, '$1はならな', CONNECTIVE],
+  [/を問わす(?=[、，一-龯])/gu, 'を問わず', CONNECTIVE],
   [/ないかった/gu, 'なかった', ADJECTIVE_STEM],
   [/れるれる/gu, 'れる', CONNECTIVE],
   [/ればた(?=[一-龯])/gu, 'たら', CONNECTIVE],
@@ -171,7 +231,8 @@ export function checkPredicateEndings(ctx: ProofreadingRuleContext, tokens: read
   for (let i = 0; i + 1 < tokens.length; i++) {
     const token = tokens[i], next = tokens[i + 1];
     if (token.end !== next.start) continue;
-    const change = adjective(token, next, ctx.text) ?? auxiliary(token, next, ctx.text);
+    const after = tokens[i + 2]?.start === next.end ? tokens[i + 2] : undefined;
+    const change = adjective(token, next, ctx.text) ?? attribution(token, next, after) ?? auxiliary(token, next, ctx.text);
     if (change) emit(token.start, change);
   }
   for (const [pattern, to, reason] of ENDINGS) {

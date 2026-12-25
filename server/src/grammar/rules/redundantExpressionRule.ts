@@ -50,7 +50,8 @@ const REDUNDANT_PATTERNS: Map<string, string> = new Map([
 
 const QUANTITY_DIGITS = '[0-9０-９〇零一二三四五六七八九十百千万億兆]+';
 const APPROXIMATE_QUANTITY = new RegExp(
-  '((?:おおよそ|およそ|だいたい|概ね|おおむね|(?<!\\p{Script=Han})約)' +
+  // 「契約」「予約」などの末尾と区別し、頻度や集計範囲に続く「約」も許す。
+  '((?:おおよそ|およそ|だいたい|概ね|おおむね|(?<!\\p{Script=Han})約|(?<=毎[回年月週日時朝晩]|年間|月間|週間|一日平均|合計|延べ|延べ人数|総額)約)' +
   `${QUANTITY_DIGITS}(?:[.,．，]${QUANTITY_DIGITS})*` +
   '(?:か月|カ月|ヶ月|週間|時間|分間|[人円年月日件個本回倍割分秒台冊枚％%])?)' +
   '(?:程度|ぐらい|くらい|ほど)',

@@ -4,7 +4,21 @@ const { createHash } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
-const { difference, overlaps, flags, quantiles, attachResults } = require('./score.cjs');
+const { difference, overlaps, flags, quantiles, attachResults, compareRuns } = require('./score.cjs');
+
+test('性能比較は時間だけを除き、位置や候補順の違い、欠落、重複を見逃さない', () => {
+  const hit = { a: 1, b: 3, suggestions: ['家事', '加持'] };
+  const row = { key: 'sample', text: 'お火事', ms: 2, preset: 'general', hits: [hit] };
+  const other = { ...row, key: 'other', ms: 4 };
+  const [, result] = compareRuns([row, other], [{ ...row, ms: 1 }, other]);
+  assert.deepEqual(result, { documents: 2, meanMs: '2.50', medianAndP95Ms: '1.00 / 4.00' });
+  for (const change of [{ a: 0 }, { suggestions: ['加持', '家事'] }]) {
+    assert.throws(() => compareRuns([row], [{ ...row, hits: [{ ...hit, ...change }] }]));
+  }
+  assert.throws(() => compareRuns([row], []));
+  assert.throws(() => compareRuns([row, row], [row, row]));
+  assert.throws(() => compareRuns([], []));
+});
 
 test('UTF-16位置の扱いを両製品でそろえ、差分の両端が同じ文字なら両方を認める', () => {
   assert.deepEqual(difference('😀はは。', '😀は。'), [2, 4]);
@@ -82,16 +96,43 @@ test('同じ選択範囲に重なる追加見出しを照合し、別の位置�
   assert.throws(() => attachResults([row], [result], false));
 });
 
-test('第12回の全文、出典URL、抜粋ハッシュは改善に使った第10・11回と重複しない', () => {
+test('新規測定の全文・出典・抜粋は過去の直接比較と重複しない', () => {
   const read = file => readFileSync(path.join(__dirname, file), 'utf8').trim().split('\n').map(l => JSON.parse(l));
   const normalize = s => s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
   const texts = r => [normalize(r.bad), normalize(r.good)];
   const oldTexts = new Set(read('round10/pairs.jsonl').flatMap(texts));
   const oldUrls = new Set(require('./round10/sources.json').map(s => s.url));
   const oldHashes = new Set(read('round10/public.jsonl').map(r => r.sha256));
-  for (const r of read('round12/pairs.jsonl')) assert(!texts(r).some(t => oldTexts.has(t)), r.id);
-  for (const s of require('./round12/sources.json')) assert(!oldUrls.has(s.url), s.url);
-  for (const r of read('round12/public.jsonl')) assert(!oldHashes.has(r.sha256), r.id);
+  for (const round of ['round12', 'round18', 'round20']) {
+    if (round === 'round20') {
+      for (const file of ['holdout', 'sealed']) {
+        const rows = read('round19/' + file + '.jsonl');
+        assert.equal(new Set(rows.flatMap(r => [r.bad, r.good])).size, 320);
+        for (const row of rows) {
+          const pair = texts(row);
+          assert(!pair.some(t => oldTexts.has(t)), row.id);
+          pair.forEach(t => oldTexts.add(t));
+        }
+      }
+    }
+    if (round === 'round18') {
+      for (const row of require('./round17/holdout.cjs')) texts(row).forEach(t => oldTexts.add(t));
+    }
+    for (const r of read(round + '/pairs.jsonl')) {
+      // 約物だけの誤りでは同じ組の正誤が正規化後に一致する。
+      const pair = texts(r);
+      assert(!pair.some(t => oldTexts.has(t)), r.id);
+      pair.forEach(t => oldTexts.add(t));
+    }
+    for (const s of require('./' + round + '/sources.json')) {
+      assert(!oldUrls.has(s.url), s.url);
+      oldUrls.add(s.url);
+    }
+    for (const r of read(round + '/public.jsonl')) {
+      assert(!oldHashes.has(r.sha256), r.id);
+      oldHashes.add(r.sha256);
+    }
+  }
 });
 
 test('第12回の記録だけを集計し、存在しない回を初回扱いしない', () => {
@@ -102,6 +143,40 @@ test('第12回の記録だけを集計し、存在しない回を初回扱いし
   assert.match(output, /otak 公文書 300 指摘・誤・保留 127 34 0/);
   assert.match(output, /jr 公文書 300 指摘・誤・保留 117 27 7/);
   assert.throws(() => score('--round99'), /指定した比較回はありません/);
+});
+
+test('第18回は両製品の新規実測値を使い、表記ゆれだけの誤検出と保留も別々に数える', () => {
+  const output = execFileSync(process.execPath, [require.resolve('./score.cjs'), '--round18'],
+    { encoding: 'utf8', timeout: 10000, windowsHide: true });
+  assert.match(output, /全体 3000 \[ 1304, 1201, 99 \] \[ 1414, 749, 326 \]/);
+  assert.match(output, /otak 公文書 300 指摘・誤・保留 119 29 2/);
+  assert.match(output, /jr 公文書 300 指摘・誤・保留 104 28 7/);
+  const records = readFileSync(path.join(__dirname, 'round18/public.jsonl'), 'utf8')
+    .trim().split('\n').map(line => JSON.parse(line));
+  const { jr } = records.find(row => row.id === 'R0296');
+  assert.deepEqual([jr.n, jr.v, jr.b, jr.status], [0, 1, 0, '誤']);
+  for (const { otak, jr } of records) {
+    for (const r of [otak, jr]) assert.equal(r.status === '保留', !!r.note);
+  }
+});
+
+test('第19回の再比較では第18回の入力と比較対象を維持する', () => {
+  const output = execFileSync(process.execPath, [require.resolve('./score.cjs'), '--round19'],
+    { encoding: 'utf8', timeout: 10000, windowsHide: true });
+  assert.match(output, /第18回の実測値を使用/);
+  assert.match(output, /全体 3000 \[ 2960, 2953, 47 \] \[ 1414, 749, 326 \]/);
+  assert.match(output, /名詞の誤変換 348 \[ 347, 347, 1 \] \[ 157, 145, 27 \]/);
+  assert.match(output, /語句の重複 60 \[ 58, 58, 0 \] \[ 12, 0, 9 \]/);
+  assert.match(output, /用語の取り違え 100 \[ 100, 100, 8 \] \[ 2, 0, 13 \]/);
+  assert.match(output, /otak 公文書 300 指摘・誤・保留 99 0 0/);
+  assert.match(output, /jr 公文書 300 指摘・誤・保留 104 28 7/);
+});
+
+test('独立に作成した追加試験は公開版と改善版を同じ言語サーバーの採点条件で比較する', () => {
+  const { score } = require('./round19/holdout.cjs');
+  assert.deepEqual(score('holdout').at(-1), ['計', 160, [25, 12, 3], [49, 41, 3]]);
+  assert.deepEqual(score('sealed').at(-1), ['計', 160, [30, 10, 11], [52, 49, 11]]);
+  assert.throws(() => score('round18'));
 });
 
 test('比較対象を固定した回では同一原文の結果だけを結合し、比較対象の上書きを拒む', () => {
@@ -116,6 +191,47 @@ test('比較対象を固定した回では同一原文の結果だけを結合�
   assert.match(output, /全体 3000 \[ 2751, 2708, 85 \] \[ 1568, 917, 440 \]/);
   assert.match(output, /otak 公文書 300 指摘・誤・保留 113 0 0/);
   assert.match(output, /jr 公文書 300 指摘・誤・保留 117 27 7/);
+});
+
+test('第20回は両製品の新規測定を使い、改善に使っていない試験の結果を再現する', () => {
+  const output = execFileSync(process.execPath, [require.resolve('./score.cjs'), '--round20'],
+    { encoding: 'utf8', timeout: 10000, windowsHide: true });
+  assert.match(output, /全体 3000 \[ 1351, 1196, 161 \] \[ 1335, 569, 379 \]/);
+  assert.match(output, /名詞の誤変換 350 \[ 127, 117, 10 \] \[ 156, 147, 21 \]/);
+  assert.match(output, /用語の取り違え 200 \[ 53, 47, 15 \] \[ 4, 0, 12 \]/);
+  assert.match(output, /otak 公文書 300 指摘・誤・保留 125 22 4/);
+  assert.match(output, /jr 公文書 300 指摘・誤・保留 122 39 16/);
+  const publicRows = readFileSync(path.join(__dirname, 'round20/public.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  for (const r of publicRows) {
+    for (const product of [r.otak, r.jr]) assert.equal(product.status === '保留', Boolean(product.note), r.id);
+  }
+});
+
+test('未出の差分では共通の文字を二度消費せず、既出との合計が全件と一致する', () => {
+  const { change, splitChanges } = require('./round20/changes.cjs');
+  assert.equal(change({ bad: '駅でで会う', good: '駅で会う' }), JSON.stringify(['で', '']));
+  assert.equal(change({ bad: '時に話す', good: '時時に話す' }), JSON.stringify(['', '時']));
+  const rows = readFileSync(path.join(__dirname, 'round20/pairs.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  const parts = splitChanges(rows);
+  assert.deepEqual(parts.filter(r => r[1] === '未出').map(([name, , n, kinds, a, b]) => [name, n, kinds, a[1], b[1]]), [
+    ['名詞', 155, 31, 18, 66], ['技術用語', 138, 69, 18, 0], ['公用文', 215, 43, 22, 0],
+    ['全体', 1425, 347, 342, 184],
+  ]);
+  assert.equal(parts.filter(r => r[0] === '全体').reduce((n, r) => n + r[2], 0), rows.length);
+});
+
+test('第21回は第20回の入力と比較対象を固定し、名詞の追加試験を別に集計する', () => {
+  const output = execFileSync(process.execPath, [require.resolve('./score.cjs'), '--round21'], { encoding: 'utf8' });
+  assert(output.includes('全体 3000 [ 1532, 1375, 163 ] [ 1335, 569, 379 ]'));
+  assert(output.includes('名詞 未出 155 31 [ 109, 103, 4 ] [ 70, 66, 7 ]'));
+  const hashes = round => readFileSync(path.join(__dirname, round, 'public.jsonl'), 'utf8')
+    .trim().split('\n').map(line => JSON.parse(line).otak.diagnosticHash);
+  assert.deepEqual(hashes('round21'), hashes('round20'));
+  assert.deepEqual(require('./round21/holdout.cjs').score(), {
+    unseen: 29,
+    disabled: { all: [11, 11, 1], unseen: [1, 1, 0] },
+    enabled: { all: [46, 46, 1], unseen: [22, 22, 0] },
+  });
 });
 
 test('3万組と法令3万文の集計が分割と整合し、目視判定は追加調整に使った100文を含まない', () => {

@@ -14,9 +14,12 @@ function profile(key) {
   return 'general';
 }
 
-async function main() {
+async function* measure(args, label = 'server') {
   // 比較用のビルドを測るときだけ第3引数でサーバーのパスを渡す。
-  const [input, output, bundle = path.resolve(__dirname, '../../server/out/main.js')] = process.argv.slice(2);
+  const disabled = args.includes('--no-contextual-nouns');
+  const memory = args.includes('--memory');
+  const [input, output, bundle = path.resolve(__dirname, '../../server/out/main.js')] =
+    args.filter(arg => arg !== '--no-contextual-nouns' && arg !== '--memory');
   if (!input || !output) throw new Error('入力JSONと保存先JSONLを指定してください。');
   const contents = fs.readFileSync(input, 'utf8').replace(/^\uFEFF/, '').trim();
   const rows = input.endsWith('.jsonl')
@@ -27,8 +30,10 @@ async function main() {
     : [{key: r.id ?? r.key, text: r.text}]);
   assert.equal(queue.length, new Set(queue.map(q => q.key)).size);
   const fd = fs.openSync(output, 'wx');
-  const server = spawn(process.execPath, [path.resolve(bundle), '--stdio'],
-    { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true });
+  const preload = memory ? ['--require', require.resolve('./memory.cjs')] : [];
+  const server = spawn(process.execPath, [...preload, path.resolve(bundle), '--stdio'],
+    { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true,
+      env: memory ? { ...process.env, MEASURE_LABEL: label } : process.env });
   const exited = once(server, 'exit');
   const rpc = createMessageConnection(new StreamMessageReader(server.stdout), new StreamMessageWriter(server.stdin));
   const published = new Map();
@@ -36,14 +41,18 @@ async function main() {
   rpc.onRequest('workspace/configuration', ({ items }) => items.map(({ section, scopeUri }) => {
     if (scopeUri) scoped.add(scopeUri);
     const key = scopeUri?.split('/').pop().split('.')[0] ?? '';
-    const settings = { proofreading: { preset: profile(key) }, hover: { enableWikipedia: false } };
+    const settings = { proofreading: { preset: profile(key),
+      ...(disabled && { typo: { contextualNouns: false } }) }, hover: { enableWikipedia: false } };
     return section === 'otakLsp' ? settings : settings[section.split('.')[1]] ?? {};
   }));
   rpc.onRequest('workspace/semanticTokens/refresh', () => null);
   rpc.onNotification('textDocument/publishDiagnostics', ({uri, diagnostics}) => {
     if (scoped.has(uri)) published.set(uri, diagnostics);
   });
-  rpc.onNotification('window/logMessage', () => {});
+  let failed = false;
+  rpc.onNotification('window/logMessage', ({ message }) => {
+    if (message.includes('名詞校正を一時停止')) failed = true;
+  });
   rpc.listen();
   let finished = false;
   async function request(name, params) {
@@ -68,6 +77,7 @@ async function main() {
       const result = await request('otakLsp/analyzeDocument', {uri});
       const ms = performance.now() - start;
       assert.equal(result.status, 'completed', key + ' ' + JSON.stringify(result));
+      assert(!failed, key + ' 名詞校正の停止を検出しました');
       assert.ok(scoped.has(uri), key);
       const diagnostics = published.get(uri);
       assert.ok(diagnostics && diagnostics.length === result.diagnostics, key);
@@ -106,6 +116,11 @@ async function main() {
       await rpc.sendNotification('textDocument/didClose', {textDocument: {uri}});
       scoped.delete(uri);
       published.delete(uri);
+      yield { key, last: counter === queue.length };
+    }
+    if (memory) {
+      // 待機時は最後の文書が閉じた後、ワーカーの自動終了を待つ。GC は強制しない。
+      await new Promise(resolve => setTimeout(resolve, 33500));
     }
     await request('shutdown', null);
     await rpc.sendNotification('exit');
@@ -119,4 +134,34 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+async function main(args) {
+  if (args[0] !== '--paired') {
+    for await (const key of measure(args)) assert(key);
+    return;
+  }
+  // 両サーバーを維持し、同時には解析させない。入力ごとに先に処理する側を入れ替える。
+  const files = args.filter(arg => arg !== '--memory');
+  assert.equal(files.length, 6, '--paired 入力 旧版結果 新版結果 旧版main.js 新版main.js [--memory]');
+  const [, input, oldFile, newFile, oldBundle, newBundle] = files;
+  const extra = args.includes('--memory') ? ['--memory'] : [];
+  const runners = [measure([input, oldFile, oldBundle, ...extra], 'before'),
+    measure([input, newFile, newBundle, ...extra], 'after')];
+  try {
+    for (let turn = 0; ; turn++) {
+      const first = await runners[turn % 2].next();
+      const second = await runners[1 - turn % 2].next();
+      assert.deepEqual(first, second);
+      if (first.done) break;
+      if (first.value.last) {
+        // 最後の文書を閉じたら、両者とも同じ時間だけ待ってから終了する。
+        const ends = await Promise.all(runners.map(runner => runner.next()));
+        assert(ends.every(step => step.done));
+        break;
+      }
+    }
+  } finally {
+    await Promise.all(runners.map(runner => runner.return()));
+  }
+}
+
+main(process.argv.slice(2)).catch(error => { console.error(error); process.exitCode = 1; });

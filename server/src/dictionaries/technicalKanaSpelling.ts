@@ -50,6 +50,9 @@ const vocabulary = `
   ロードバランサ ロードバランサー アクセスキー ペイロード リダイレクト サブネット
   マルチキャスト ユニキャスト ブロードキャスト オーケストレーション ネームスペース
   レプリカ フェイルオーバー チェックサム ファイルシステム シンボリックリンク
+  タスクバー アニメーション リカバリ リカバリー メンテナンス モード ルーティング
+  メール スケジュール コンフィグレーション ルーティン スケジューリング
+  インジケータ インジケーター ナビゲーション トラフィック ユーティリティ
 `.trim().split(/\s+/u);
 
 // 1文字違いでも別の意味で使う語と、長音・外来語の許容表記は補正しない。
@@ -73,13 +76,17 @@ function register(spelling: string, standard: string): void {
 const confusions = ['ツッ', 'イィ', 'エェ', 'ウゥ', 'アァ', 'オォ', 'ユュ', 'ヤャ', 'ヨョ',
   'カガ', 'キギ', 'クグ', 'ケゲ', 'コゴ', 'サザ', 'シジ', 'スズ', 'セゼ', 'ソゾ',
   'タダ', 'テデ', 'トド', 'ハバパ', 'ヒビピ', 'フブプ', 'ヘベペ', 'ホボポ',
-  'ンソ', 'ツシ', 'タ夕', 'ト卜', 'カ力', 'ロ口', 'エ工', 'ニ二', 'チヂ', 'スヌ'];
+  'ンソ', 'ツシ', 'タ夕', 'ト卜', 'カ力', 'ロ口', 'エ工', 'ニ二', 'チヂ', 'スヌ', 'ムミ', 'ルリ', 'トロ'];
 for (const term of vocabulary) {
   for (let i = 0; i < term.length; i++) {
     const head = term.slice(0, i);
     const char = term[i];
     const tail = term.slice(i + 1);
     register(head + char + char + tail, term);
+    if ('ァィゥェォャュョ'.includes(char)) {
+      register(head + char + String.fromCharCode(char.charCodeAt(0) + 1) + tail, term);
+    }
+    if (char === 'ュ' && tail === 'ー') register(head + char + 'ウ' + tail, term);
     if (term.length >= 3 && tail && char !== tail[0]) {
       register(head + tail[0] + char + tail.slice(1), term);
     }
@@ -93,11 +100,50 @@ for (const term of vocabulary) {
   }
 }
 
+// 未登録の複合語にも、辞書語を一方に持つ境界でだけ置換候補を伝播する。
+// 余分な一文字を除く場合は、長い用語または重複・小書き文字に限定する。
+const standards = new Set(vocabulary);
+function component(word: string): string | undefined {
+  if (accepted.has(word)) return;
+  if (variants.has(word)) return variants.get(word) ?? undefined;
+  if (word.length < 5) return;
+  let candidate: string | undefined;
+  for (let i = 1; i < word.length; i++) {
+    if (word.length < 7 && !/[ァィゥェォャュョ]/u.test(word[i]) &&
+        ![word[i - 2], word[i + 2]].includes(word[i]) && !/^[ラリルレロ]{2}$/u.test(word.slice(i - 1, i + 1))) continue;
+    const shortened = word.slice(0, i) + word.slice(i + 1);
+    if (!standards.has(shortened) || shortened.endsWith('ー') !== word.endsWith('ー')) continue;
+    if (candidate && candidate !== shortened) return;
+    candidate = shortened;
+  }
+  return candidate;
+}
+
+// 製品名・任意の例示名を分割しないよう、複合語を作る接頭・接尾要素だけを使う。
+const modifiers = new Set(['メール', 'キーボード', 'ネットワーク', 'マージ', 'リモート', 'システム', 'データ', 'ファイル', 'バックアップ', 'サーバー']);
+const heads = new Set(['テーブル', 'メニュー', 'リスト', 'モード', 'ツール', 'ファイル', 'サービス', 'ボタン', 'サーバー', 'ドライバー']);
+function compound(word: string): string | undefined {
+  if (accepted.has(word) || variants.has(word) || word.length < 7) return;
+  let candidate: string | undefined;
+  for (let i = 2; i <= word.length - 2; i++) {
+    const first = word.slice(0, i);
+    const last = word.slice(i);
+    const tail = modifiers.has(first) && last.length >= 4 ? component(last) : undefined;
+    const head = heads.has(last) && first.length >= 4 ? component(first) : undefined;
+    const next = head ? head + last : tail ? first + tail : undefined;
+    if (!next) continue;
+    if (candidate && candidate !== next) return;
+    candidate = next;
+  }
+  return candidate;
+}
+
 /** 複合語の一部や識別子を誤って切り出さず、候補が一つに決まる語だけ返す。 */
 export function technicalKanaSpelling(text: string, start: number, word: string): string | undefined {
-  if (word.length < 3 || word.length > 32 || /[\w./@-]/.test(text[start - 1] ?? '') ||
+  if (word.length < 3 || word.length > 32 || (/[\w./@-]/.test(text[start - 1] ?? '') &&
+      !/(?:^|[^\w./@-])(?:IP|MAC|URL|DNS|HTTP|USB|CPU|GPU)$/u.test(text.slice(Math.max(0, start - 6), start))) ||
       /[\w/@-]/.test(text[start + word.length] ?? '')) return;
-  const candidate = variants.get(word);
+  const candidate = component(word) ?? compound(word);
   if (!candidate) return;
   if (word.length <= 3) {
     // 短い語は一般語と衝突しやすい。分野を特定できない場合は置換しない。

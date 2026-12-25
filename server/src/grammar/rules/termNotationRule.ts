@@ -370,7 +370,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
 
     if (config.enableWebTechDictionary) {
       // 片仮名に似た漢字を語中に一つ含む OCR 誤記も、辞書の候補がある場合だけ扱う。
-      for (const match of text.matchAll(/[ァ-ヺー]+(?:[夕卜力口工二](?!\p{Script=Han})[ァ-ヺー]*)?|\p{Script=Han}{2,}/gu)) {
+      for (const match of text.matchAll(/[ァ-ヺー]+(?:[夕卜力口工二](?!\p{Script=Han})[ァ-ヺー]*)?|[入出]カ(?![ァ-ヺー])\p{Script=Han}*|\p{Script=Han}{2,}/gu)) {
         const incorrect = match[0];
         const index = match.index!;
         const correct = singleWord.get(incorrect) ?? (/[ァ-ヺー]/u.test(incorrect[0])
@@ -527,6 +527,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
       }
       for (const { start, end, replacement, scopeStart, scopeEnd } of technicalContrasts(text)) {
         if (reported.has(start) || this.isInExcludedRegion(scopeStart, scopeEnd - scopeStart, excludedRanges)) continue;
+        reported.add(start);
         diagnostics.push(new AdvancedDiagnostic({
           range: { start: { line: 0, character: start }, end: { line: 0, character: end } },
           message: `説明に照らして「${text.slice(start, end)}」と「${replacement}」のどちらが適切か確認してください。`,

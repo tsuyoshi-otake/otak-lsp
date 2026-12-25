@@ -3,7 +3,7 @@
 
 # 設定リファレンス
 
-otak-lsp v1.0.34 の全設定項目（157件）の完全な一覧です。
+otak-lsp v1.0.35 の全設定項目（158件）の完全な一覧です。
 真実源は `package.json` の `contributes.configuration` です。READMEには代表的な設定のみを掲載しています。
 
 ## Markdown
@@ -127,6 +127,7 @@ otak-lsp v1.0.34 の全設定項目（157件）の完全な一覧です。
 | `otakLsp.proofreading.typo.saIre` | boolean | `true` |  | 五段動詞のさ入れ表現を検出します。形態素解析の結果によっては検出できない場合があります。 |
 | `otakLsp.proofreading.typo.doubleHonorific` | boolean | `true` |  | 二重敬語の検出 |
 | `otakLsp.proofreading.typo.homophone` | boolean | `true` |  | 同音異義語の誤用候補を検出します。文脈によっては検出できない場合があります。 |
+| `otakLsp.proofreading.typo.contextualNouns` | boolean | `true` |  | 同音異義語のチェック時に、同梱のモデルを使って名詞の誤変換を文脈から検出します。全文解析のときだけ端末内で実行します。 |
 | `otakLsp.proofreading.typo.adverbAgreement` | boolean | `true` |  | 呼応表現（副詞呼応）の検出 |
 | `otakLsp.proofreading.typo.eraFirstYear` | boolean | `true` |  | 和暦の初年を「元年」に統一するオプション |
 | `otakLsp.proofreading.termBase.enable` | boolean | `true` |  | 用語基準カテゴリの有効/無効 |

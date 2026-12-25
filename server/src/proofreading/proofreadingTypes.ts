@@ -12,6 +12,7 @@ export interface TypoCheckConfig {
   raNuki: boolean;
   saIre: boolean;
   homophone: boolean;
+  contextualNouns: boolean;
   doubleHonorific: boolean;
   adverbAgreement: boolean;
   eraFirstYear: boolean;

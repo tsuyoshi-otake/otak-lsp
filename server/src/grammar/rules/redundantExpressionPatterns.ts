@@ -33,12 +33,12 @@ export function equivalentModifiers(first: string, second: string, replacement: 
   return { pattern: new RegExp(`(?:${first})[、，,]?(?:${second})|(?:${second})[、，,]?(?:${first})`, 'g'), replacement, condition };
 }
 
-/** 「～して、同じ動作」の前半を残し、後半の活用をサ変動詞に移す。 */
+/** 「～して、同じ動作」と「～し＋同じ動作」の前半を残し、後半の活用をサ変動詞に移す。 */
 export function equivalentActions(
   action: string, secondStem: string, endings: string, keepParticleCandidate = false
 ): ContextualRedundantPattern {
   return {
-    pattern: new RegExp(`(${action})(を)?して[、，,]?(?:${secondStem})(${endings})`, 'g'),
+    pattern: new RegExp(`(${action})(を)?し(?:て[、，,]?)?(?:${secondStem})(${endings})`, 'g'),
     condition: '一つの動作を指している場合',
     replacement: ([noun, particle, ending]) => {
       const verb = SAHEN_ENDINGS[ending];

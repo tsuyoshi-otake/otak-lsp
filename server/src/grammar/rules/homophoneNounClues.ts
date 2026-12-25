@@ -1,4 +1,7 @@
 export interface NounContext {
+  surface?: string;
+  nominal?: boolean;
+  preceding?: (particles: string, head: RegExp) => boolean;
   left: string;
   leftClause: string;
   right: string;
@@ -29,6 +32,17 @@ export interface NounEntry {
 
 export function noun(reading: string, alternatives: string, word: string, meaning: string, ...frames: Frame[]): NounEntry {
   return { reading, alternatives: alternatives.split(' ').filter(Boolean), word, meaning, frames };
+}
+
+// 同じ読みの語でも、格を共有できる表記には一方向の推定を適用しない。
+export function from(...words: string[]): Clue {
+  return context => context.surface !== undefined && words.includes(context.surface);
+}
+
+// 複合語の末尾の名詞と格を照合する。手段や相手を挟むときも新たな節は越えない。
+export function caseHead(particles: string, pattern: RegExp): Clue {
+  const re = new RegExp('(?:' + pattern.source + ')$', 'u');
+  return context => context.preceding?.(particles, re) ?? false;
 }
 
 export function prefix(pattern: RegExp): Clue {

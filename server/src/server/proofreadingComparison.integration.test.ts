@@ -46,6 +46,33 @@ describe('校正比較で確認した表現と公開設定の組合せ', () => {
       .toEqual(['こんにちわ', '少しづつ']);
   });
 
+  it('文中で明示した略称・名称だけを参照し、表記が一字ずれた範囲を示す', async () => {
+    const text = '郷土資料館（以下「当館」という。）を紹介します。\r\n😀当管の展示室です。';
+    const issues = async (source: string, typo = {}) =>
+      (await analyze(source, { proofreading: { typo } })).filter(d => d.code === 'kana-usage');
+    expect(await issues(text)).toMatchObject([{
+      target: '当管', start: { line: 1, character: 2 }, suggestions: ['当館']
+    }]);
+    for (const typo of [{ wordUsage: false }, { checkInBrackets: false }]) expect(await issues(text, typo)).toEqual([]);
+    for (const source of [
+      '`以下「当館」という`。当管の展示室です。', '当管の展示室です。',
+      '研究所を「本校」と呼ぶ。本稿の目的を述べる。',
+      '以下「当館」という。支管を「当管」と略記する。当管の展示室に向かう。',
+      '「星の庭園」の看板がある。', '樹木管理課への郵送は「樹木管理課御中」と書く。',
+    ]) expect(await issues(source)).toEqual([]);
+    for (const [source, target, name] of [
+      ['「光の広状」の標識には光の広場の距離を載せる。', '光の広状', '光の広場'],
+      ['「小笹原村」から採った三字「小笹腹」を飾ります。', '小笹腹', '小笹原'],
+      ['緑地調査室への郵送には「緑地調差室御中」と記載する。', '緑地調差室', '緑地調査室'],
+    ]) expect(await issues(source)).toContainEqual(expect.objectContaining({ target, suggestions: [name] }));
+  });
+
+  it('経路の「を」、連続した名詞、できたての形を誤記にしない', async () => {
+    const text = '湖岸を歩く。裏口を入る。処理を並列化する。出来たてのパンはどれも香ばしい。';
+    const results = await analyze(text);
+    expect(results.filter(d => /^(?:kana-usage|kanji-usage|particle-misuse|kana-spelling)$/.test(String(d.code)))).toEqual([]);
+  });
+
   it('未登録の句を同じ格と述語から復元し、単語の診断と競合しない', async () => {
     const text = '銀砂の風向時計を回す。銀砂の風向時計をそっと回した。\r\n😀銀砂の風風向時計を回そう。';
     const issues = async (source: string, wordUsage: boolean) =>
@@ -372,6 +399,68 @@ describe('校正比較で確認した表現と公開設定の組合せ', () => {
       '車内で電話で話す。職員の氏名及び事業所の住所並びに代表者の氏名を記す。およそ二百メートル先です。';
     expect((await analyze(text)).filter(d => ['particle-repetition', 'no-particle-chain', 'ambiguous-term']
       .includes(String(d.code)))).toEqual([]);
+  });
+
+  it('施設名の列挙と操作対象のラベルを残し、後続の一般語を検査する', async () => {
+    const text = '😀北櫓・白鷺門の二つの建物に杭を打つ。QXフォルダと「プリンタ」を選択。別のサーバを追加する。';
+    const found = (await analyze(text)).filter(d => ['jouyou-kanji', 'katakana-chouon'].includes(String(d.code)));
+    expect(found.map(d => d.target)).toEqual(['杭', 'サーバ']);
+    expect(found[0].start.character).toBe(text.indexOf('杭'));
+    expect((await analyze('「サーバ」という語と「プリンタ」ボタン。'))
+      .filter(d => d.code === 'katakana-chouon').map(d => d.target)).toEqual(['サーバ']);
+  });
+
+  it('単字と熟語の読みを分け、依頼の「行って」を「いって」と確定しない', async () => {
+    const text = '雑草の蔓延を防ぐため、分担して行ってください。計画を進めて行きます。';
+    const found = await analyze(text, { proofreading: { preset: 'public-relations' } });
+    expect(found.filter(d => d.code === 'jouyou-kanji')).toMatchObject([
+      { target: '蔓延', suggestions: ['「まん延」に変更する'] }
+    ]);
+    expect(found.filter(d => d.code === 'kanji-opening').map(d => d.target)).toEqual(['行きます']);
+  });
+
+  it('区分名・修飾節と、数量・独立した発話を区別する', async () => {
+    const check = async (text: string) => (await analyze(text, { proofreading: { preset: 'official-notice' } }))
+      .filter(d => ['numeral-style-mix', 'period-before-close-bracket'].includes(String(d.code)));
+    expect(await check('2人が同一会場で二級建築士の試験を受ける。「有資格者である」ことが要件です。')).toEqual([]);
+    expect((await check('2人が二種類の申請を行う。「確認済みです」')).map(d => d.code))
+      .toEqual(expect.arrayContaining(['numeral-style-mix', 'period-before-close-bracket']));
+  });
+
+  it.each([
+    ['地域交通協議会に不義された案件を調べる。', '地域交通協議会に付議された案件を調べる。'],
+    ['海底トンネルの共用を再開します。', '海底トンネルの供用を再開します。'],
+    ['地下貯蔵施設の工事の施行方法を確認。', '地下貯蔵施設の工事の施工方法を確認。'],
+    ['環境保護規程の施工に伴い提出する。', '環境保護規程の施行に伴い提出する。'],
+    ['新たに設置さられた機器を調べる。', '新たに設置された機器を調べる。'],
+    ['景観調査を関する事例を集める。', '景観調査に関する事例を集める。'],
+    ['管理人が扉を閉めるない。', '管理人が扉を閉めない。'],
+    ['幼児も一緒に遊べれます。', '幼児も一緒に遊べます。'],
+    ['この本を借りれます。', 'この本を借りられます。'],
+    ['報告期限にまでに提出する。', '報告期限までに提出する。'],
+    ['工事を始めてわならない。', '工事を始めてはならない。'],
+    ['予備品がなけれは連絡する。', '予備品がなければ連絡する。'],
+  ])('対象・格・活用に応じて「%s」の修正を一度で適用できる', async (input, expected) => {
+    const found = await analyze(input, { proofreading: { preset: 'official-notice' } });
+    const revisions = found.flatMap(d => (d.suggestions ?? []).map((s: string) =>
+      input.slice(0, d.start.character) + s + input.slice(d.start.character + d.target.length)));
+    expect(revisions).toContain(expected);
+  });
+
+  it('同じ用字でも対象が違う場合や、決済・公告の意味を確定できない場合には維持する', async () => {
+    const text = '社員が車を共用する。電子決済の承認者を変える。公園の樹木を移植する。' +
+      '資材の購入に関する広告を掲載する。カーテンの丈を測る。手紙を机の上において出かけた。' +
+      '今なら読めれば十分だ。異動した日から数える。';
+    expect((await analyze(text)).filter(d => ['homophone', 'kana-usage', 'ra-nuki'].includes(String(d.code)))).toEqual([]);
+  });
+
+  it('経路・複合動詞、具体物や記数法を一般的な置換や数え上げの対象にしない', async () => {
+    const text = '海岸から雪の稜線を歩いた。木陰を走る。放課後に合唱団を立ち上げた。' +
+      '香ばしい物を食べる。重い物を動かす。薄い物をつかむ。八進法では8を10と書く。';
+    expect((await analyze(text)).filter(d => ['verb-particle-mismatch', 'numeral-style-mix'].includes(String(d.code)) ||
+      d.target === '物')).toEqual([]);
+    const through = await analyze('代理店に通じて行程表を渡す。道は北に通じて行く。');
+    expect(through.filter(d => d.target === 'に' && d.suggestions?.includes('を'))).toHaveLength(1);
   });
 
   it('表外字は熟語と活用に合わせた単位で開く', async () => {

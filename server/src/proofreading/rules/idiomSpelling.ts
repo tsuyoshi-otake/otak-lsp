@@ -11,20 +11,24 @@ import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingR
 // 辞書形と活用形に共通する部分だけを索引に載せ、範囲外の語尾は書き換えない。
 // 語尾を無条件の一文字にすると「脚光を浴室で」のように別の名詞まで拾ってしまう。
 const NOMINAL_END = /^(?:$|[、。！？，．!?「」『』（）()【】\s]|と|が|で|の|に|は|を|や|も|な|だ|らしい|し|する|すれ|しか|ほど|くらい|ぐらい|みたい|という|って|ばかり|から|まで|よ|ね|か|さえ|こそ|なら)/u;
-const ICHIDAN_END = /^(?:る|た|て|な[いくかけ]|ます|まし|ませ|ず|ぬ|れば|よう|られ|させ|たい|たく|ながら|そう|すぎ|続け|始め|、)/u;
+const ICHIDAN_END = /^(?:る|た|て|な[いくかけ]|ます|まし|ませ|ず|ぬ|れば|よう|られ|させ|たい|たく|ながら|そう|すぎ|過ぎ|続け|始め|かね|、)/u;
+// 「書きかねる」「話し合う」のように、連用形に後続する語は全ての行で共通。
+function godan(ending: RegExp, stemEnd: string): RegExp {
+  return new RegExp('^(?:' + ending.source + '|' + stemEnd + '(?:かね|すぎ|過ぎ|合[わいうえおっ]|始め|続け))', 'u');
+}
 const GODAN_END: Readonly<Record<string, RegExp>> = {
-  う: /^(?:う|わ[なずぬれせ]|い[まなたそ続、]|え[ばるたて]|おう|っ[たて])/u,
-  く: /^(?:く|か[なずぬれせ]|き[まなたそ続、]|け[ばるたて]|こう|い[たて])/u,
-  ぐ: /^(?:ぐ|が[なずぬれせ]|ぎ[まなたそ続、]|げ[ばるたて]|ごう|い[だで])/u,
-  す: /^(?:す|さ[なずぬれせ]|し[まなたてそ続、]|せ[ばるたて]|そう)/u,
-  つ: /^(?:つ|た[なずぬれせ]|ち[まなたそ続、]|て[ばるたて]|とう|っ[たて])/u,
-  ぶ: /^(?:ぶ|ば[なずぬれせ]|び[まなたそ続、]|べ[ばるたて]|ぼう|ん[だで])/u,
-  む: /^(?:む|ま[なずぬれせ]|み[まなたそ続、]|め[ばるたて]|もう|ん[だで])/u,
-  る: /^(?:る|ら[なずぬれせ]|り[まなたそ続、]|れ[ばるたて]|ろう|っ[たて])/u,
+  う: godan(/う|わ[なずぬれせ]|い[まなたそ続、]|え[ばるたて]|おう|っ[たて]/u, 'い'),
+  く: godan(/く|か[なずぬれせ]|き[まなたそ続、]|け[ばるたて]|こう|い[たて]/u, 'き'),
+  ぐ: godan(/ぐ|が[なずぬれせ]|ぎ[まなたそ続、]|げ[ばるたて]|ごう|い[だで]/u, 'ぎ'),
+  す: godan(/す|さ[なずぬれせ]|し[まなたてそ続、]|せ[ばるたて]|そう/u, 'し'),
+  つ: godan(/つ|た[なずぬれせ]|ち[まなたそ続、]|て[ばるたて]|とう|っ[たて]/u, 'ち'),
+  ぶ: godan(/ぶ|ば[なずぬれせ]|び[まなたそ続、]|べ[ばるたて]|ぼう|ん[だで]/u, 'び'),
+  む: godan(/む|ま[なずぬれせ]|み[まなたそ続、]|め[ばるたて]|もう|ん[だで]/u, 'み'),
+  る: godan(/る|ら[なずぬれせ]|り[まなたそ続、]|れ[ばるたて]|ろう|っ[たて]/u, 'り'),
 };
 const ADJECTIVE_END = /^(?:い|かっ|く|ければ|さ[はもがをに])/u;
 const SURU_END = /^(?:する|すれ|し[てたなまよそず、]|せず|させ|され)/u;
-const NEGATIVE_END = /^な(?:い|く|かった|かっ|ければ)/u;
+const NEGATIVE_END = /^(?:な(?:い|く|かった|かっ|ければ)|ず|ぬ)/u;
 const WORD_CHAR = /[\p{Script=Han}々ァ-ヺー０-９0-9]/u;
 const HAN = /\p{Script=Han}/u;
 const PARTICLE = /[をがもにのはでとへや]/u;
@@ -46,6 +50,7 @@ const SIMILAR = [
   '髪紙神', '花鼻', '鼓古', '戦線', '塔等', '濾越',
   '判版', '念年', '蜂鉢', '簾廉', '角画', '泡粟', '鶴蔓', '階回', '誤謝', '易安', '郷業',
   '木気', '門角', '知地', '急磯', '兎途', '件見', '能脳', '元許', '備供', '手図', '灯東',
+  '尽陣人', '入人', '足促則', '歩帆', '聞門問', '到倒塔', '新心真', '撃劇激', '功工構効', '善全然', '同胴銅',
   'かが', 'きぎ', 'くぐ', 'けげ', 'こご', 'さざ', 'しじ', 'すず', 'せぜ', 'そぞ', 'ただ',
   'ちぢ', 'つづ', 'てで', 'とど', 'はばぱ', 'ひびぴ', 'ふぶぷ', 'へべぺ', 'ほぼぽ',
   'つっ', 'やゃ', 'ゆゅ', 'よょ', 'ずづ', 'じぢ',
@@ -146,7 +151,11 @@ function indexSpellings(headwords: readonly string[]) {
         add(left + right, { ...form, missingParticle: i });
       }
       if (!(char === 'の' && right.startsWith('の'))) add(left + char + char + right, form);
-      if (right.length && char !== right[0]) add(left + right[0] + char + right.slice(1), form);
+      // 語頭の「名詞＋助詞」を逆転すると、前の句の格助詞と複合動詞をまたいでしまう。
+      // 例「安全に心掛ける」の「に心掛け」は「心に掛け」の転置ではない。
+      if (right.length && char !== right[0] && !(i === 0 && HAN.test(char) && PARTICLE.test(right[0]))) {
+        add(left + right[0] + char + right.slice(1), form);
+      }
       if ((stem.length < 5 && kanji !== 4) || kanji < 2 || PARTICLE.test(char)) continue;
       for (const other of NEIGHBOURS.get(char) ?? []) {
         if (!PARTICLE.test(other)) add(left + other + right, form);
@@ -182,7 +191,7 @@ function expandsValidNoun(surface: string, stem: string, text: string, start: nu
   if (stem.length !== surface.length + 1 || stem[0] !== surface[0] || stem.slice(2) !== surface.slice(1)) return false;
   // 「足を見る」「旗を掲げる」では元の名詞だけで対象を指せる。
   // 部位や種類を限定する字は、助詞と動詞の一致だけでは補えない。
-  if (/^[足手口目指耳胸背鼻顔旗][元先印裏中筋頭色]/u.test(stem) && PARTICLE.test(surface[1])) return true;
+  if (/^(?:[足手口目指耳胸背鼻顔旗][元先印裏中筋頭色]|人[目手口影前身])/u.test(stem) && PARTICLE.test(surface[1])) return true;
   // 「一を投じる」は分数・投票先・投資額でも成立する。論じる対象が同じ文にあり、
   // 格助詞などで一の直前が区切られ、数量の根拠がない場合だけ慣用表現を優先する。
   if (/^一石を投[じず]$/u.test(stem)) {
@@ -209,8 +218,13 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
     const diagnostics: ProofreadingDiagnostic[] = [];
     let tokenIndex = 0;
     for (let i = 0; i < text.length - 2; i++) {
-      if (i > 0 && WORD_CHAR.test(text[i - 1])) continue;
       while (tokenIndex < tokens.length && tokens[tokenIndex].end <= i) tokenIndex++;
+      if (i > 0 && WORD_CHAR.test(text[i - 1])) {
+        // 無助詞でも時間の副詞や集合を表す主語の直後は、独立した句を開始できる。
+        const previous = tokens[tokenIndex - 1];
+        if (tokens[tokenIndex]?.start !== i || previous?.end !== i ||
+            !(previous.isAdverb() || previous.posDetail1 === '副詞可能' || /^(?:一同|全員|一行|皆|皆様)$/u.test(previous.surface))) continue;
+      }
       const bucket = index.get(text.slice(i, i + 2));
       const reading = tokens[tokenIndex]?.start === i && HAN.test(text[i])
         ? matchIdiomReading(readings, text, tokens, tokenIndex) : undefined;
@@ -224,7 +238,7 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
       // 正用や正しい活用が出現したら、その内側にある短い誤字候補も採用しない。
       const valid = bucket?.valid.find(({ stem, ending }) => text.startsWith(stem, i)
         && ending.test(text.slice(i + stem.length, i + stem.length + 5)));
-      if (valid) {
+      if (valid && !meaning?.quoted) {
         i += valid.stem.length - 1;
         continue;
       }

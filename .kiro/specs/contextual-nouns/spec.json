@@ -1,0 +1,21 @@
+{
+  "name": "contextual-nouns",
+  "language": "ja",
+  "description": "名詞の同音誤変換をローカルの文脈から校正する",
+  "issue": 31,
+  "approvalMode": "ユーザーの指示により今回の段階承認を省略",
+  "phases": {
+    "requirements": {
+      "status": "generated"
+    },
+    "design": {
+      "status": "generated"
+    },
+    "tasks": {
+      "status": "generated"
+    },
+    "implementation": {
+      "status": "completed"
+    }
+  }
+}

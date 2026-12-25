@@ -5,12 +5,14 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const args = process.argv.slice(2);
-const recheck = args[0] === '--round13';
-const round = recheck || args[0] === '--round12' ? 'round12' : 'round10';
-if (round === 'round12') args.shift();
+const recheck = args[0] === '--round13' || args[0] === '--round19';
+const round = args[0] === '--round20' ? 'round20'
+  : args[0] === '--round18' || args[0] === '--round19' ? 'round18'
+  : recheck || args[0] === '--round12' ? 'round12' : 'round10';
+if (round !== 'round10') args.shift();
 const sources = require('./' + round + '/sources.json');
 const [folder, output] = args;
-if (args.length !== 2 || folder.startsWith('--')) throw new Error('[--round12|--round13] 原本フォルダー 出力先JSONを指定してください。');
+if (args.length !== 2 || folder.startsWith('--')) throw new Error('[--round12|--round13|--round18|--round19|--round20] 原本フォルダー 出力先JSONを指定してください。');
 const hash = x => crypto.createHash('sha256').update(x).digest('hex');
 const records = fs.readFileSync(path.join(__dirname, round, 'public.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
 const rows = [];

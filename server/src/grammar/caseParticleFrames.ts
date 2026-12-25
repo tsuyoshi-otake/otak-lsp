@@ -7,6 +7,21 @@ interface ArgumentFrame {
 }
 
 const DIRECT_OBJECTS: readonly ArgumentFrame[] = [
+  { noun: /(?:人|員|客|先輩|後輩|同僚|家族|知人|さん|氏|君|長|選手|作品|姿|車両|犬|鳥|猫)$/u,
+    verb: /^(?:見かける|見掛ける|目撃|取材|見送る)$/u, wrong: /^[にへが]$/u },
+  { noun: /(?:機体|機器|機械|装置|設備|部品|車両|橋|道路|器具|建物|配管|構造物)$/u,
+    verb: /^(?:点検|検査|整備|修理)$/u, wrong: /^[にへ]$/u },
+  { noun: /(?:葉|草|枝|ごみ|ゴミ|砂|泥|埃|ほこり|雪|破片|塵)$/u,
+    verb: /^(?:掃き集める|かき集める|掃き出す|拾い集める)$/u, wrong: /^[にへ]$/u },
+  { noun: /(?:パン|野菜|果物|肉|魚|ケーキ|菓子|生地|材料|布|紙|板)$/u,
+    verb: /^(?:切り分ける|切り刻む|切り揃える|切りそろえる)$/u, wrong: /^[にへ]$/u },
+  { noun: /(?:笛|ラッパ|ホルン|フルート|トランペット)$/u, verb: /^吹く$/u, wrong: /^が$/u },
+  { noun: /(?:部屋|本|書|車|一角|土地|区画|場所|会場|空き地|施設|金|資金)$/u, verb: /^借りる$/u, wrong: /^が$/u },
+  { noun: /(?:書|表|届|簿|票|内容|番号|氏名|情報|資料|データ|原本|記録)$/u, verb: /^(?:照合|突合)$/u, wrong: /^が$/u },
+  { noun: /(?:名|名前|文|資料|記事|手紙|原稿|項目|番号|結果|内容|中身|手順|詳細|条件)$/u,
+    verb: /^(?:読み上げる|確認|確かめる)$/u, wrong: /^へ$/u },
+  { noun: /(?:空|道|街路|車線|線路|通り|路地|交差点|広場|川|大通り)$/u, verb: /^(?:横切る|横断)$/u, wrong: /^で$/u },
+  { noun: /(?:トンネル|路地|通路|林|森|門|峠)$/u, verb: /^(?:抜ける|通り抜ける)$/u, wrong: /^で$/u },
   { noun: /(?:事故|災害|火災|出火|負傷|けが|怪我|危険|故障|劣化|乾燥|損傷|混入|感染|流出|漏えい|盗難|氾濫|浸水|再発|被害|被災|汚染|腐食|悪化|紛失|転倒|脱落|変色|発生|破損)$/u,
     verb: /^(?:防ぐ|防止|予防|防ぎ止める|回避)$/u, wrong: /^[にへ]$/u },
   { noun: /(?:書|届|文書|書類|原稿|資料|答案|議案|用紙|レポート|論文|見本|作品|請求|名簿|記録|データ|控え|予算案)$/u,
@@ -74,6 +89,13 @@ export interface CaseChoice {
 }
 
 function doubleObject({ head, verb, argument }: CaseFrame): CaseChoice | undefined {
+  if (/(?:受け|受箱|箱|袋|容器|棚|引き出し|封筒|瓶|かばん|鞄|ケース|ポスト|水槽|ボトル)$/u.test(head) &&
+      /^(?:入れる|しまう|詰める|収める|収納|投函|注ぐ)$/u.test(verb)) {
+    return { replacement: 'に', reason: '物を入れる先は「に」で示します。' };
+  }
+  if (/(?:便|速達|郵送|書留|メール|宅配|輸送機|トラック)$/u.test(head) && /^(?:送る|届ける|配送|送付|運ぶ)$/u.test(verb)) {
+    return { replacement: 'で', reason: '配送や送付の手段は「で」で示します。' };
+  }
   if (RECEIVER.test(head)) {
     if (/^(?:受け取る|受取る|受けとる|受領|借りる|譲り受ける|預かる|受ける|もらう|教わる)$/u.test(verb)) {
       return { replacement: 'から', reason: '品物や情報を受け取る相手は「から」で示します。' };
@@ -86,7 +108,8 @@ function doubleObject({ head, verb, argument }: CaseFrame): CaseChoice | undefin
       return { replacement: 'と', reason: '一緒に行動する相手は「と」で示します。' };
     }
   }
-  if (INSTRUMENT.test(head) && /^(?:磨く|洗う|拭く|こする|削る|清掃|研磨|整える)$/u.test(verb)) {
+  if ((INSTRUMENT.test(head) || /(?:かんな|鉋|のこぎり|刃物|旋盤|工具)$/u.test(head)) &&
+      /^(?:磨く|洗う|拭く|こする|削る|清掃|研磨|整える|加工|切断)$/u.test(verb)) {
     return { replacement: 'で', reason: '作業に使う道具や材料は「で」で示します。' };
   }
   if (PLANTING.test(head) && /(?:種|種子|苗|球根|苗木|花|肥料|水)$/u.test(argument) &&
@@ -112,6 +135,24 @@ export function expectedCase(frame: CaseFrame): CaseChoice | undefined {
       return { replacement: 'を', reason: '移動させる物は「を」で示し、移動先の「へ」と区別します。' };
     }
     return undefined;
+  }
+  if (marker === 'を' && /^(?:乗り込む|乗りこむ)$/u.test(verb) &&
+      /(?:電車|列車|車|機|船|舟|バス|タクシー|新幹線|ボート|地下鉄)$/u.test(head)) {
+    return { replacement: 'に', reason: '乗り込む先を示す場合は「に」を使います。' };
+  }
+  if (marker === 'を' && (/^(?:壊れる|漂着|倒壊)$/u.test(verb) ||
+      verb === '漂う' && /(?:香り|匂い|におい|臭い|気配|雰囲気)$/u.test(head))) {
+    return { replacement: 'が', reason: '状態が変化するものや現象の主体を「が」で示します。' };
+  }
+  if (marker === 'に' && /^(?:再会|対戦|対決|口論|対立)$/u.test(verb)) {
+    return { replacement: 'と', reason: '行動の相手を表す場合は「と」を使います。' };
+  }
+  if (marker === 'に' && verb === '働く' && (SITE.test(head) || /(?:空港|会社|病院|店舗|事務所)$/u.test(head))) {
+    return { replacement: 'で', reason: '働く場所を表す場合は「で」を使います。' };
+  }
+  if (marker === 'が' && (verb === 'こだわる' || verb === '進む' && /(?:決勝|予選|本戦|大会|次戦)$/u.test(head) ||
+      verb === 'なる' && /(?:士|教師|医師|職員|選手|作家|歌手|社長|員|代表|監督)$/u.test(head))) {
+    return { replacement: 'に', reason: '動作が向かう対象や、変化した後の状態は「に」で示します。' };
   }
   if (marker === 'を' && /^(?:所属|到着|合格|陥る|おちいる|応じる|応ずる|対す|対する|気付く|気づく|適す|適する|属する|該当|相当|従事|依存|直面|参加|立ち会う|遭遇|遭う)$/u.test(verb)) {
     return { replacement: 'に', reason: 'この述語の対象や行き先を表すには「に」を使います。' };

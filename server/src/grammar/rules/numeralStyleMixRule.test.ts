@@ -35,6 +35,19 @@ describe('NumeralStyleMixRule', () => {
   });
 
   describe('Detection of numeral style mix', () => {
+    it('基数変換で比較する値を数量に混ぜず、同じ文章中の数量は引き続き検査する', async () => {
+      const analyzer = new MeCabAnalyzer();
+      for (const text of [
+        '十進数の二十五を二進数で表すと11001になる。',
+        '十六進法の値を確認する。二十三を2進数に変換すると10111だ。',
+        '八進数の十を十進法に直すと8となる。'
+      ]) {
+        expect(rule.check(await analyzer.analyze(text), createContext(text))).toEqual([]);
+      }
+      const text = '十進数の二十問を3日で解く。';
+      expect(rule.check(await analyzer.analyze(text), createContext(text))).toHaveLength(1);
+    });
+
     // **Property 49: Numeral style mix detection**
     // Test: Task 19.2
 
