@@ -1,3 +1,4 @@
+import { VERB_FORMS } from './idiomVerbForms';
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { COMPOUND_ENTRIES } from './idiomCompounds';
 import { checkIdiomSlots, contextAround } from './idiomSlotUsage';
@@ -15,18 +16,6 @@ interface IdiomUsageEntry extends IdiomDescription {
   pattern: RegExp;
   replacement: string | ((match: RegExpMatchArray) => string);
 }
-
-// 辞書形・未然形・連用形・仮定形・意向形・音便形（接続するタ／テを含む）・受け身。
-const VERB_FORMS = {
-  一段: ['る', '', '', 'れば', 'よう', 'た', 'て', 'られ'],
-  カ行: ['く', 'か', 'き', 'けば', 'こう', 'いた', 'いて', 'かれ'],
-  サ行: ['す', 'さ', 'し', 'せば', 'そう', 'した', 'して', 'され'],
-  タ行: ['つ', 'た', 'ち', 'てば', 'とう', 'った', 'って', 'たれ'],
-  バ行: ['ぶ', 'ば', 'び', 'べば', 'ぼう', 'んだ', 'んで', 'ばれ'],
-  マ行: ['む', 'ま', 'み', 'めば', 'もう', 'んだ', 'んで', 'まれ'],
-  ラ行: ['る', 'ら', 'り', 'れば', 'ろう', 'った', 'って', 'られ'],
-  ワ行: ['う', 'わ', 'い', 'えば', 'おう', 'った', 'って', 'われ'],
-} as const;
 
 type Verb = [stem: string, conjugation: keyof typeof VERB_FORMS];
 

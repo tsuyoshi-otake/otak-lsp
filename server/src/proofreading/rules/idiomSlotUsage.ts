@@ -608,9 +608,9 @@ const FISHING_REVERSAL = new RegExp('(' + CATCH + ')で(' + BAIT + ')(?=' + FISH
 const CONTEXT_BOUNDARY = /[\s。！？!?「」『』（）()【】\[\]]/u;
 const CONTEXT_LIMIT = 56;
 
-export function contextAround(text: string, start: number, end: number): string {
-  const leftLimit = Math.max(0, start - CONTEXT_LIMIT);
-  const rightLimit = Math.min(text.length, end + CONTEXT_LIMIT);
+export function contextAround(text: string, start: number, end: number, limit = CONTEXT_LIMIT): string {
+  const leftLimit = Math.max(0, start - limit);
+  const rightLimit = Math.min(text.length, end + limit);
   let left = start;
   let right = end;
   while (left > leftLimit && !CONTEXT_BOUNDARY.test(text[left - 1])) {

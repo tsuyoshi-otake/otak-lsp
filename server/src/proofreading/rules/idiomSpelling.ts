@@ -2,6 +2,7 @@ import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { IDIOM_HEADWORDS } from './idiomHeadwords';
 import { indexIdiomReadings, matchIdiomReading } from './idiomReading';
 import { createIdiomMeaningMatcher } from './idiomMeaning';
+import { isIchidan } from './idiomVerbForms';
 import { IDIOM_SLOT_HEADWORDS } from './idiomSlotUsage';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
@@ -68,8 +69,7 @@ function canonical(phrase: string): Form {
   if (phrase.endsWith('する')) return { phrase, stem: phrase.slice(0, -2), ending: SURU_END };
   if (phrase.endsWith('ない')) return { phrase, stem: phrase.slice(0, -2), ending: NEGATIVE_END };
   let ending = NOMINAL_END;
-  if (final === 'る' && /(?:[いきぎしじちにひびみりえけげせぜてでねへべめれ]|見|出|着|射|得|寝|経|借り)る$/u.test(phrase)
-      && !/(?:切る|知る|走る|握る|限る|かぎる|まじる|よぎる|ねじる|ひねる|しばる|張る|帰る|かえる|減る|参る|入る)$/u.test(phrase)) {
+  if (isIchidan(phrase)) {
     ending = ICHIDAN_END;
   } else if (GODAN_END[final] && !/(?:そう|という|ごとく|よう|曰く)$/u.test(phrase)) {
     ending = GODAN_END[final];

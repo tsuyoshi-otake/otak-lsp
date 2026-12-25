@@ -7,6 +7,11 @@ import {
 } from './homophoneNounClues';
 import { NOUN_COLLOCATIONS } from './homophoneNounCollocations';
 import { DOMAIN_NOUNS } from './homophoneNounDomains';
+import { TRADE_SENSES } from './homophoneTrade';
+import { LIFE_SENSES } from './homophoneLife';
+import { SCIENCE_SENSES } from './homophoneScience';
+import { TOWN_SENSES } from './homophoneTown';
+import { CULTURE_SENSES } from './homophoneCulture';
 const transit = /列車|電車|鉄道|軌道車|地下鉄|新幹線|モノレール|トラム|バス|トラック|タクシー|車両/u;
 const navigation = /旅客機|航空機|飛行機|飛行船|空路|航空便|国際線|国内線|空港|船|フェリー|汽船|航路|船舶/u;
 const weather = /嵐|降雪|大雪|積雪|台風|低気圧|霧|強風|荒天|悪天候|欠便|空港|飛行機|フェリー/u;
@@ -25,6 +30,11 @@ const dining = /木製|竹製|木の|竹の|食器|食事|弁当|配膳/u;
 
 const ENTRIES: readonly NounEntry[] = [
   ...DOMAIN_NOUNS,
+  ...TRADE_SENSES,
+  ...LIFE_SENSES,
+  ...SCIENCE_SENSES,
+  ...TOWN_SENSES,
+  ...CULTURE_SENSES,
   ...NOUN_COLLOCATIONS,
   ...INDUSTRY_NOUNS,
   // 身近な物・自然現象。単漢字は助数詞や目的語との結び付きを優先する。

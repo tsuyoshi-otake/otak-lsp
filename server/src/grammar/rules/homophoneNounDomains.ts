@@ -1,27 +1,5 @@
-import { Frame, NounEntry, noun, predicate, suffix } from './homophoneNounClues';
-
-// 語義を区別する手掛かりを、修飾語・対象の性質や動作・固有の連語に分ける。
-// 性質や動作の共有は同じ分野の名詞に限る。例えば「人工〜の高度」と
-// 「高度を測った人工〜」はどちらも飛行に関する語が必要になる。
-function domain(
-  reading: string, alternatives: string, word: string, meaning: string,
-  modifier: RegExp, relation: RegExp, specific?: RegExp
-): NounEntry {
-  const head = new RegExp('(?:' + modifier.source + ')(?:[のな]|への|からの|による|に関する|用の|向けの|内の|にある|での|上の)?$', 'u');
-  // 読点や別の目的語を越えず、短い連体節や手段・場所を挟む場合も扱う。
-  const dependent = new RegExp('^(?:からの?|までの?|[のはもがをでにへ])(?:は|も)?[^、，を。]{0,10}?(?:' + relation.source + ')', 'u');
-  const reversed = new RegExp('(?:' + relation.source + ')(?:[をがでに][^、，を]{1,9})?(?:した|する|された|される|った|いた|た|ている|ていた|る|の)' +
-    '(?:[一-龯ァ-ヺー]{1,8}の?)?$', 'u');
-  const direct = predicate('をがはも', relation);
-  const frames: Frame[] = [[
-    context => head.test(context.leftClause),
-    context => dependent.test(context.right) || direct(context) || reversed.test(context.leftClause)
-  ]];
-  // この語義に特有な部分名や複合語は修飾語なしでもよい。未知の表記では
-  // 通常どおり、二つの根拠のあるフレームだけを採用する。
-  if (specific) frames.push([suffix(specific)]);
-  return noun(reading, alternatives, word, meaning, ...frames);
-}
+import type { NounEntry } from './homophoneNounClues';
+import { sense as domain } from './homophoneNounScene';
 
 const celestial = /衛星|惑星|月|彗星|流星|太陽|地球|水星|金星|火星|木星|土星|天体|宇宙船|宇宙望遠鏡|探査機|隕石|飛行|公転|落下|楕円|周回|静止/u;
 const money = /円|ドル|ユーロ|ポンド|外国|記念|流通中|旧式|旧デザイン|新し[いく]|古い|銀色|金色|銅製|戦前|穴の開いた/u;

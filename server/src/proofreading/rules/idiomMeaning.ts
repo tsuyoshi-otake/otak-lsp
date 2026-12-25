@@ -1,5 +1,7 @@
 import { contextAround } from './idiomSlotUsage';
 import { IDIOM_SAYINGS } from './idiomHeadwords';
+import { IDIOM_ALTERNATIVES, IDIOM_SCENES } from './idiomCollocations';
+import { predicateForms } from './idiomVerbForms';
 
 // 正用の名詞・格・動詞のうち一つだけを入れ替える。失う情報の多い短い句には
 // 意味の手掛かりを求め、異なる成句にもなる組み合わせは索引を作る時点で除外する。
@@ -144,6 +146,77 @@ interface Match {
 
 const MODIFIER = /^(?:ふと|思わず|ぐっと|つい|うっかり|少し|もう一度|そっと|静かに|大きく|すっかり|しっかり|さらに|一層|強く|何度も|深く|大いに|ついに|とうとう|やっと|ようやく)/u;
 
+const ADVERB = /^(?:[、，]?(?:何度も|幾度も|数多く|これまでに|着実に|一つずつ|これからも|たくさん|十分に|十分|しっかりと|しっかり|ゆっくりと|ゆっくり|見事に|どうにか|なんとか|大きく|さらに|ますます|一層|繰り返し|再び|ついに|やっと|ようやく|思わず|とっさに|じっと|何としても|数多く|もっと|いっそう|つくづく|深く|静かに|少しずつ|徐々に|じっくりと|長年にわたり|たっぷり|必ず|絶対に|一気に|すぐに|次々と|いくつも|うっかり|不意に)){1,2}/u;
+
+// 正用句同士の混交。格と名詞が残り、同じ場面に属する別の成句の述語が続く場合を扱う。
+// 述語の候補は名詞から引き、実際の活用形が決まるまで長い文脈の検索を行わない。
+function createBlendMatcher(forms: ReadonlyMap<string, Form>) {
+  interface Choice {
+    anchor: string;
+    phrase: string;
+    before: ReturnType<typeof predicateForms>;
+    after: ReturnType<typeof predicateForms>;
+    scene: typeof IDIOM_SCENES[number];
+  }
+  const permitted = new Set([...forms.keys(), ...IDIOM_ALTERNATIVES]);
+  const byAnchor = new Map<string, Map<string, Choice[]>>();
+  const inflections = new Map<string, ReturnType<typeof predicateForms>>();
+  function inflect(verb: string) {
+    if (!inflections.has(verb)) inflections.set(verb, predicateForms(verb));
+    return inflections.get(verb)!;
+  }
+  for (const scene of IDIOM_SCENES) {
+    const entries = scene.expressions.split(' ').flatMap(phrase => {
+      const parts = /^(.{1,7}?[をにが])(.{1,8})$/u.exec(phrase);
+      if (!parts || !forms.has(phrase) || !inflect(parts[2]).length) return [];
+      return [{ anchor: parts[1], verb: parts[2], phrase }];
+    });
+    const verbs = new Set([...entries.map(entry => entry.verb), ...(scene.actions?.split(' ') ?? [])]);
+    for (const { anchor, verb, phrase } of entries) {
+      const prefix = anchor.slice(0, 2);
+      const anchors = byAnchor.get(prefix) ?? new Map<string, Choice[]>();
+      for (const other of verbs) {
+        if (permitted.has(anchor + other)) continue;
+        const key = anchor + other[0];
+        const choices = anchors.get(key) ?? [];
+        choices.push({ anchor, phrase, before: inflect(other), after: inflect(verb), scene });
+        anchors.set(key, choices);
+      }
+      byAnchor.set(prefix, anchors);
+    }
+  }
+
+  return (text: string, start: number): Match | undefined => {
+    const choices = byAnchor.get(text.slice(start, start + 2));
+    if (!choices) return;
+    const anchor = /^.{1,7}?[をにが]/u.exec(text.slice(start, start + 8))?.[0];
+    if (!anchor) return;
+    const gap = start + anchor.length;
+    const adverb = ADVERB.exec(text.slice(gap, gap + 18))?.[0] ?? '';
+    const verbStart = gap + adverb.length;
+    const active = choices.get(anchor + text[verbStart]);
+    if (!active) return;
+    let found: Match | undefined;
+    for (const { phrase, before, after, scene } of active) {
+      for (let j = before.length - 1; j >= 0; j--) {
+        const { surface, after: condition } = before[j];
+        if (!text.startsWith(surface, verbStart)) continue;
+        const end = verbStart + surface.length;
+        if (condition && !condition.test(text.slice(end, end + 8))) continue;
+        // 「目を向けられた」など、既に別の正しい用言として成立する表現を守る。
+        const nearby = contextAround(text, start, end, 100);
+        const outside = nearby.replace(text.slice(start, end), ' ');
+        if (SURROUNDINGS.test(nearby) || scene.literal?.test(nearby) || !scene.cues.test(outside)) continue;
+        const replacement = anchor + adverb + after[j].surface;
+        if (found && (found.end !== end || found.replacement !== replacement)) return;
+        found = { phrase, replacement, end };
+        break;
+      }
+    }
+    return found;
+  };
+}
+
 // 引用がことわざ全体と対応するときに限り、内部の未知の名詞や用言も照合する。
 // 助詞だけの違いや、送り仮名・仮名書きだけの違いは許容する。
 function matchQuotedSaying(text: string, start: number, phrases: readonly string[], known: Set<string>): Match | undefined {
@@ -169,6 +242,7 @@ function matchQuotedSaying(text: string, start: number, phrases: readonly string
 
 export function createIdiomMeaningMatcher(source: Iterable<Form>) {
   const forms = new Map(Array.from(source, form => [form.phrase, form]));
+  const blend = createBlendMatcher(forms);
   const correct = new Set(Array.from(forms.values(), form => form.stem));
   const index = new Map<string, Map<string, Candidate[]>>();
   function add(key: string, candidate: Candidate): void {
@@ -223,7 +297,7 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
     const saying = phrases && matchQuotedSaying(text, start, phrases, sayings);
     if (saying) return saying;
     const bucket = index.get(prefix);
-    if (!bucket) return;
+    if (!bucket) return blend(text, start);
     let found: Match | undefined;
     for (const [key, candidates] of bucket) {
       const first = key.search(/[をにが]/u) + 1;
@@ -242,6 +316,6 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
         found = { end, replacement, phrase: form.phrase };
       }
     }
-    return found;
+    return found ?? blend(text, start);
   };
 }
