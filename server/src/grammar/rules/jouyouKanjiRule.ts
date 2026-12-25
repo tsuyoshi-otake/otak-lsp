@@ -267,6 +267,13 @@ const ADDRESS_KEYWORDS = [
 export class JouyouKanjiRule implements AdvancedGrammarRule {
   // 「弘法」は一般名詞とも解析される。大師の呼称として使う場合に限って名前として扱う。
   private isNameInContext(text: string, position: number): boolean {
+    // 条項の見出しと、履行の対象となる責任の正式名称の内側だけに適用する。
+    const before = text.slice(Math.max(0, position - 40), position);
+    const after = text.slice(position, position + 28);
+    if (/第[零〇一二三四五六七八九十百千0-9０-９]{1,10}[条項号](?:ただし書|本文|[前後]段)?[（(]\p{Script=Han}{0,15}$/u.test(before) &&
+        /^\p{Script=Han}{1,16}[）)]/u.test(after)) return true;
+    if (/(?:特定|指定|法定)\p{Script=Han}{0,16}$/u.test(before) &&
+        /^\p{Script=Han}{1,16}(?:担保|賠償|保証)責任(?:の履行|を負う|を履行)/u.test(after)) return true;
     if (text.startsWith('弘法', position) &&
         /^(?:大師|も[^、。！？\s]{1,6}の(?:誤り|あやまり)|筆を選ば)/u.test(text.slice(position + 2, position + 15))) return true;
     // 「…化」だけでは普通名詞の可能性もある。計画の名称や施策の対象として
@@ -543,9 +550,12 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
       let wordReading: WordReading | null | undefined;
 
       const properNounType = this.getProperNounType(token);
+      // 未登録の自治体名は末尾の「市」などだけが地域接尾辞になることがある。
+      const suffix = tokens[index + 1];
       const tokenContext: TokenExclusionContext = {
         isProperNoun: properNounType !== null,
-        isPlaceName: properNounType === 'place'
+        isPlaceName: properNounType === 'place' || (suffix?.posDetail1 === '接尾' && suffix.posDetail2 === '地域' &&
+          suffix.start === token.end && /^[市区町村]$/u.test(suffix.surface) && token.pos === '名詞')
       };
 
       // トークン内の各文字をチェック

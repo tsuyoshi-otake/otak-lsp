@@ -407,7 +407,12 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
       }
     }
     if (prefix || token.posDetail1 === '接尾' || (existing && existing.word.length >= token.surface.length)) continue;
-    if (!/^[\p{Script=Han}]{2,4}$/u.test(token.surface)) continue;
+    if (!/^[\p{Script=Han}]{1,4}$/u.test(token.surface)) continue;
+    // 未登録の一字は普通名詞の独立した読みだけを使う。「花見」「河川」の
+    // 一部や助数詞を拾わない。候補も同じ読みの生活語がある組に限る。
+    if (token.surface.length === 1 && (token.posDetail1 !== '一般' ||
+        !READINGS.get(reading)?.senses.some(s => s.word.length === 1) ||
+        /\p{Script=Han}/u.test(text.charAt(token.start - 1) + text.charAt(token.end)))) continue;
     const joined = joinedNoun(token.surface, reading, token.start);
     if (joined && !existing) {
       found.set(token.start, joined);
@@ -430,6 +435,7 @@ export function detectSemanticHomophones(text: string, tokens: readonly Token[])
   const tokensAt = new Map(tokens.map(token => [token.start, token]));
   for (const occurrence of collectOccurrences(text, tokens)) {
     const { word, start, group, observed, ending } = occurrence;
+    if (word.length === 1 && tokens.length > 0 && tokensAt.get(start)?.surface !== word) continue;
     const end = start + word.length;
     const left = text.slice(Math.max(0, start - HOMOPHONE_CONTEXT_LIMIT), start).split(SENTENCE_BREAK).pop() ?? '';
     const right = text.slice(end, end + HOMOPHONE_CONTEXT_LIMIT).split(SENTENCE_BREAK, 1)[0];

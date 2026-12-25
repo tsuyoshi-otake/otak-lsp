@@ -16,11 +16,11 @@ interface Source {
 function repeatedSources(ctx: ProofreadingRuleContext, tokens: readonly Token[], frames: readonly NounFrame[]) {
   const sources = new Map<string, Source>();
   for (const { head, modifier, particle, key, sahen } of frames) {
-    if (head.proper || modifier?.proper || sahen || !/^[にをが]\/[一-龠][一-龠ぁ-ゖ]{1,7}$/u.test(key)) continue;
+    if (head.proper || modifier?.proper || sahen || !/^[にをが]\/[一-龠ぁ-ゖ]{2,8}$/u.test(key)) continue;
     const start = tokens[modifier?.first ?? head.first].start;
     const prefix = ctx.text.slice(start, tokens[particle].end);
     const verb = key.slice(2);
-    if (prefix.length < 4 || prefix.length > 18 || prefix.length + verb.length < 8 ||
+    if (prefix.length < 2 || prefix.length > 18 ||
         !/^[一-龠々ぁ-ゖァ-ヶー]+$/u.test(prefix)) continue;
     const id = prefix + '/' + verb;
     const source = sources.get(id);
@@ -32,10 +32,13 @@ function repeatedSources(ctx: ProofreadingRuleContext, tokens: readonly Token[],
   for (const source of sources.values()) {
     if (source.positions.length < 2) continue;
     for (const position of source.positions) confirmed.add(position);
-    const first = source.prefix.slice(0, 2);
-    const bucket = buckets.get(first) ?? [];
-    if (bucket.length <= 12) bucket.push(source);
-    buckets.set(first, bucket);
+    // 短い句では転置・重複が先頭二字を壊す。先頭の取り得る形だけを定数個索引に加える。
+    const [a, b, c] = source.prefix + source.verb;
+    for (const first of new Set([a + b, b + a, a + c, a + a])) {
+      const bucket = buckets.get(first) ?? [];
+      if (bucket.length <= 12) bucket.push(source);
+      buckets.set(first, bucket);
+    }
   }
   return { buckets, confirmed };
 }
@@ -93,12 +96,24 @@ function match(ctx: ProofreadingRuleContext, tokens: readonly Token[], first: nu
   if (i === mark) {
     // 通る別の格・係助詞や口語での省略を尊重する。「お待ちする」などは原形が一致しない。
     if (kind === '置換' && !/^(?:を[おヲ]|が[かガカ]|に[二ニ])$/u.test(prefix[i] + observed[i])) return;
-    if (kind === '脱字' && !/^(?:ます|まし|ませ|ください)/u.test(ctx.text.slice(action.end, action.end + 4))) return;
+    if (kind === '脱字' && (prefix.length < 4 ||
+        !/^(?:ます|まし|ませ|[てで]ください)/u.test(ctx.text.slice(action.end, action.end + 5)))) return;
     return { start: start + head, end, replacement: prefix.slice(head) };
   }
   if (kind === '転置' && i === mark - 1) {
     if (tokens[j - 1].isVerb() || tokens[j - 1].posDetail1 === '接尾') return;
     return { start: start + head, end, replacement: prefix.slice(head) };
+  }
+  // 短い名詞は文字を補うと別の語になりやすい。独立した一字を残した転置と
+  // 二度打ちだけを扱い、一語として解析された別の名詞には手を入れない。
+  if (mark - head <= 3 && (kind === '転置' || kind === '重複') && i < mark) {
+    for (let k = first; k < j - 1; k++) {
+      const token = tokens[k];
+      if (token.start >= start + head && token.start >= start + i && token.start <= start + i + 1 &&
+          token.surface.length === 1 && token.posDetail1 === '一般' && token.isNoun()) {
+        return { start: start + head, end: end - 1, replacement: prefix.slice(head, mark) };
+      }
+    }
   }
   // 名詞内部の読み取れない一字、または助詞等に誤分割された断片だけを候補にする。
   // 既存の名詞句照合で扱う通常の脱字・重複・転置とは重ねない。
@@ -120,7 +135,8 @@ export function checkRepeatedPhrases(ctx: ProofreadingRuleContext, tokens: reado
   const found = new Map<string, ProofreadingDiagnostic | null>();
   for (let i = 0; i < tokens.length; i++) {
     const first = tokens[i];
-    if (!first.isNoun() || confirmed.has(first.start) ||
+    if ((!first.isNoun() && !(first.isParticle() && /^[をがに]$/u.test(first.surface) &&
+        tokens[i - 1]?.isParticle())) || confirmed.has(first.start) ||
         (i > 0 && tokens[i - 1].isNoun() && tokens[i - 1].end === first.start)) continue;
     const choices = buckets.get(ctx.text.slice(first.start, first.start + 2));
     if (!choices || choices.length > 12 ||

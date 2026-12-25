@@ -258,6 +258,52 @@ describe('正用形を索引にした慣用句の照合', () => {
     expect(check(context('青蘭の便りが届いた。'), [])).toEqual([]);
   });
 
+  it('名詞と「する」形が同じ語幹を共有しても、名詞・動詞のどちらの接続でも復元する', () => {
+    const pair = ['技術移転', '技術移転する'];
+    for (const entries of [pair, [...pair].reverse()]) {
+      const check = createIdiomSpellingChecker(entries);
+      for (const tail of ['の契約だ。', 'を支援する。', 'しました。', 'されました。']) {
+        expect(check(context('技術術移転' + tail), [])).toMatchObject([{ suggestions: ['技術移転'] }]);
+        expect(check(context('技術移転' + tail), [])).toEqual([]);
+      }
+      expect(check(context('技術術移転局の所管だ。'), [])).toEqual([]);
+    }
+  });
+
+  it('句の登録によらず、格助詞の重複・音便・崩れた名詞の読みと語順を実解析から復元する', async () => {
+    const analyzer = new MeCabAnalyzer();
+    for (const [bad, good] of [
+      ['授業をを休んだ。', '授業を休んだ。'],
+      ['果実が落ちちた。', '果実が落ちた。'],
+      ['くさびを打っった。', 'くさびを打った。'],
+      ['古い封筒をり開いた。', '古い封筒を切り開いた。'],
+      ['パンをたべべた。', 'パンをたべた。'],
+      ['歩みを早めめていた。', '歩みを早めていた。'],
+      ['鎧を脱いいだ。', '鎧を脱いだ。'],
+      ['旗を掲げげる。', '旗を掲げる。'],
+      ['課を題片づけた。', '課題を片づけた。'],
+      ['現場に機危が迫った。', '現場に危機が迫った。'],
+      ['後継者に主導件を渡した。', '後継者に主導権を渡した。'],
+      ['偏件を取り除いた。', '偏見を取り除いた。'],
+    ]) {
+      const hits = checkIdiomUsage(context(bad), await analyzer.analyze(bad));
+      expect(hits.map(({ range, suggestions }) => bad.slice(0, range.start.character) + suggestions?.[0]
+        + bad.slice(range.end.character))).toEqual([good]);
+      expect(checkIdiomUsage(context(good), await analyzer.analyze(good))).toEqual([]);
+    }
+  });
+
+  it('副詞可能名詞・ほかの辞書語・別の活用・引用の範囲を保護する', async () => {
+    const analyzer = new MeCabAnalyzer();
+    for (const text of [
+      '工事の音が遠くから聞こえた。', '山頂が遠くに見えた。', '海岸が遠くの方に見える。',
+      '船の明かりが近くから見える。', '水ににじんだ。', '街路ががら空きだ。',
+      '氷を手渡した。', '紙を手で折った。', '船に人が乗った。', '魚を見分けた。',
+      '山道をきり開いた。', '公園をみ回った。', '森を歩ききった。', '封筒を  り開いた。',
+      '砂に書いた文字が消えた。', '印刷の作業行程を調べた。', '「偏件を取り除いた。」',
+    ]) expect(checkIdiomUsage(context(text, false), await analyzer.analyze(text))).toEqual([]);
+  });
+
   it('助詞の接続と語の読みを実辞書で照合する', async () => {
     const analyzer = new MeCabAnalyzer();
     const cases = [

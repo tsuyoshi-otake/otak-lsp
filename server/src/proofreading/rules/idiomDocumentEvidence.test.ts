@@ -123,6 +123,32 @@ describe('同じ原稿の格助詞・述語・修飾語から照合する表現'
     expect(await diagnose(sources + '宵のツバキガネを掲げた。')).toEqual([]);
   });
 
+  it.each([
+    ['紐を結ぶ。紐を結んだ。', '紐をんだ。', '紐を結んだ。'],
+    ['錨を振った。錨を振る。', '錨をった。', '錨を振った。'],
+    ['葉を散らした。葉を散らす。', '葉をらした。', '葉を散らした。'],
+    ['石臼を回す。石臼を回した。', '石を臼回した。', '石臼を回した。'],
+    ['巻物を開く。巻物を開いた。', '物巻を開いた。', '巻物を開いた。'],
+  ])('短い名詞と動詞の二例から単独では決まらない語頭と転置を直す「%s」', async (examples, bad, good) => {
+    const line = '✒️' + bad;
+    const hits = await diagnose(examples + '\r\n' + line);
+    expect(hits.map(({ range, suggestions }) => [range.start.line,
+      line.slice(0, range.start.character) + suggestions?.[0] + line.slice(range.end.character),
+    ])).toEqual([[1, '✒️' + good]]);
+    expect(await diagnose(examples + good)).toEqual([]);
+    expect(await diagnose(examples + bad + bad)).toEqual([]);
+    expect(await diagnose(bad)).toEqual([]);
+  });
+
+  it('音便を共有する二つの原形や、別の格・辞書語・括弧内に基づく補完をしない', async () => {
+    const text = '薪を積んだ。薪を積む。';
+    expect(await diagnose(text + '薪を運んだ。薪を運ぶ。薪をんだ。')).toEqual([]);
+    expect(await diagnose(text + '薪を運んだ。薪を買った。薪が積まれた。')).toEqual([]);
+    expect(await diagnose(text + '「薪をんだ。」')).toEqual([]);
+    expect(await diagnose('「薪を積んだ。」薪を積む。薪をんだ。')).toEqual([]);
+    expect(await diagnose(text + '薪を  んだ。')).toEqual([]);
+  });
+
   it('引用内やマスクされた根拠、他の原稿は数えない', async () => {
     const quoted = first + '「' + second + '」' + rare;
     expect(await diagnose(quoted)).toEqual([]);

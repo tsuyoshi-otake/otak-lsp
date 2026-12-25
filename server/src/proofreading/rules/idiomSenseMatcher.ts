@@ -29,6 +29,7 @@ const CHARS = /^[一-龠々ぁ-ゖァ-ヶー]+$/u;
 const CASE = /[をがにのもでへは]/u;
 const NAME = /固有名詞|人名|組織/u;
 const NUMBER = /^[一二三四五六七八九十百千万億〇零]+$/u;
+const ORDINARY = /^(?:後輩|後任|後継|部下|仲間|先輩|相手|後継者|右手|左手|本心|人手|本日|背中|主役|本人|相棒|部長|後方|身分|本人|役割|上司|家族|知人|前任|将来|立場|経緯|結果|全員|運動|活動|本線|左右|前後)$/u;
 const NEGATIVE = /例えば|という語|という単語|意図的に|もじって|もじった|もじり|言葉遊び|ことば遊び|駄洒落|しゃれで|パロディ|字義通り|直訳|単語帳|誤字の例|仮名遣い|表記例|商標|登録名|固有名詞|法人名|製品名|文字列|テストケース|を入力|入力欄|スペースキー|読み方|引用文|出題|問題文|(?:例文|誤用例|見本|例示)(?:では|として|にある|の中)/u;
 const FREQUENT_VERB = /^(?:し|入れ|出|取|上げ|下げ|かけ|掛け|変え|増や|示|集め|言|持|使|待|立て|聞|切|送|食べ|閉じ|見|書|つけ|付け|出し|無く|振|着|受け|な|覚え|働|積|伸ば|運|決め|進め|入|守|戻|送|作|入れ替え)$/u;
 const SIMPLE_NOUN = /^(?:人|者|子|親|金|時|物|品|事|声|音|名|方|先|上|下|前|後|中|用|味|案|話|言|目|手|足|耳|口|声|心|色|皆|誰|頭|字|家|学校|先生|会社|電車|写真|作品|荷物|書類|料理|文書|時間|大人|機会|生徒|学生|家族|現場|仕事|車|会場|路地|方向|理由|事情|意見|指摘|意思|権利|問題|内容|結果|発表|候補|代表|相手|本人|資料|責任|気分|予定|業務|作業|指導|委員|必要|最初|全部|全員|風景|土地|面積|意向|場所|説明|質問|検査|確認|不足|思い|仕組み|台所|車両|番号|食事|希望|記録|財産|要望|行動|姿勢|様子|不満|情報|安全|承認|位置|本体|本人|姿勢|挨拶|制度|案件|作成|提案|思考)$/u;
@@ -51,6 +52,12 @@ const WORD_DOMAINS = [
   '文句言声音話語節詞字札句符詩音楽曲意見',
   '起立舞躍跳踊走踏歩進退巡転回周行',
   '閉塞封鍵開解固締縛',
+  '長短深浅高低太細大小強弱軽重左右上下内外広狭明暗濃薄多少厚薄遠近早遅新旧',
+  '穴口窓戸扉門溝道通隙間橋路線川岸海山里土瀬壁',
+  '心気身念思知考運意信望感想記憶録情声音夢願熱星光香美',
+  '枝花草種根芽木土地岩石布紙糸竹筋棒板柱材',
+  '器台机棚床場所席座位位置隅柱箱袋札皿印粒',
+  '始発起転回終了進退入出立歩座寝食飲動静走飛歩止',
 ];
 const RELATED = new Map<string, Set<string>>();
 for (const domain of WORD_DOMAINS) {
@@ -62,7 +69,7 @@ for (const domain of WORD_DOMAINS) {
 }
 
 const BODY = /^[目耳口舌顎眉額頬顔鼻唇歯首頭喉脇手腕肘指掌肩腰足脚膝腹胸背尻爪骨肌髪肝胆腸脳心身]$/u;
-const SENSORY = /^(?:疑|細め|澄ま|澄ませ|そばだて|見張|傾け|凝ら|配|奪われ|光らせ|向け|引き締め|白黒させ|真っ赤に|丸く|呑|巻|貸|すくめ)$/u;
+const SENSORY = /^(?:疑|細め|澄ま|澄ませ|そばだて|見張|傾け|凝ら|配|奪われ|光らせ|向け|引き締め|白黒させ|真っ赤に|丸く|呑|巻|貸|すくめ|弾ませ|躍らせ|膨らませ|踊らせ)$/u;
 const VALID_PAIRS = /^(?:首を左右に振|首を上下に振|首を前に振|首を後ろに振|目の前を|声の色を|口の中|胸の中|手の中|手の上|話の中|顔の色を変え|目の向きを変え|口の形を変え|目の形を変え|髪の色を変え|声の調子|目を大きく|目を赤く|目を青く|目を白く|目を黒く|満面に|お湯を|腕を高く|話を聞|指を貸|指を差|耳を細く|首を長く伸ば|気を変え|顔を出|言葉を選|力を借り|気合いを|人手を|大声を|本音を|声を上げ|文を|足を洗|手を洗|汗をか|手をたた|水をかけ|力を抜|目を閉じ|耳をふさ|頭を下げ|体を動か|息を止め|声を落と|言葉を発|進路を変え|船を出|両手を|顔を上げ|服を|商品を|命を懸け|氏名を|仕事に|手を使|手を差し出|胸を反ら|足を出|考えを|目を開|感想を|疑問を|関心を|一部を|指示を出|目線を|目標を|一方に|契約を|成果を|結果を|意見を|材料を|時間を|書類を|二人で|一人で)/u;
 
 // 実物に対する動作。人や抽象物が目的語のとき、適切な動作は成句の場面から選ぶ。
@@ -108,8 +115,8 @@ function meaningfulDifference(expected: string, actual: string): boolean {
   if (left >= 2 && right === 0 && /^[一-龠][ぁ-ゖ]$/u.test(removed) && /^[一-龠][ぁ-ゖ]$/u.test(inserted)) return true;
   if (left + right < 2) return false;
   if (right >= 2 && /^[赤青白黒黄緑橙紫茶金銀灰紅紺桃]{1,2}$/u.test(removed) && /^[赤青白黒黄緑橙紫茶金銀灰紅紺桃]{1,2}$/u.test(inserted)) return true;
+  if (KANA.test(actual) && KANA.test(expected)) return (right >= 1 && left >= 1) || (length >= 4 && right >= 2);
   if (CASE.test(removed) || CASE.test(inserted)) return false;
-  if (KANA.test(actual) && KANA.test(expected)) return right >= 1 && left >= 1;
   if (expected.length < 3 || actual.length < 3) return false;
   if (/^[一-龠][ぁ-ゖ]*$/u.test(inserted) && /^[一-龠][ぁ-ゖ]*$/u.test(removed)) {
     return left >= 1 && right >= 1 || right >= 2;
@@ -124,6 +131,8 @@ function matchesAction(entry: Entry, actual: string): boolean {
       && /^(?:手|肩|力|知恵)を$/u.test(anchor) && predicate === '貸') return true;
   if (LITERAL_ACTION.test(anchor + actual)) return false;
   if (misappliedAction(anchor, predicate, actual)) return true;
+  if (entry.phrase.endsWith('ない') && anchor.endsWith('も') && predicate.endsWith('ら') && actual.endsWith('ら')
+      && HANDLING.test(actual.slice(0, -1))) return true;
   // 活用を除いた動詞が残る複合動詞。身体動作や実物の操作としても自然な場合は保留する。
   if (actual.endsWith(predicate) && actual.length > predicate.length
       && /^(?:上げ|下げ|入れ|出|返|替え|切|込|並べ|取|渡|持|振|送|抜|伸ば|乗)$/u.test(predicate)) {
@@ -131,6 +140,52 @@ function matchesAction(entry: Entry, actual: string): boolean {
       && (ABSTRACT.test(anchor) || /^(?:身|本腰|肩の荷|指揮|旗|白旗|幕|矛先|口|けり)を$/u.test(anchor));
   }
   return meaningfulDifference(predicate, actual);
+}
+
+// 同一の語に漢字書きと仮名書きの両方があるとき、入力の書き方を維持する。
+const KANA_PREDICATES = new Map([
+  ['尖らせ', 'とがらせ'], ['潜め', 'ひそめ'], ['澄ま', 'すま'], ['巡ら', 'めぐら'],
+  ['握', 'にぎ'], ['絞', 'しぼ'], ['逸ら', 'そら'], ['凝ら', 'こら'], ['閉ざ', 'とざ'],
+  ['膨らませ', 'ふくらませ'], ['浮かべ', 'うかべ'], ['零', 'こぼ'], ['覚え', 'おぼえ'],
+]);
+
+// 一語丸ごと別の語が入った場合でも、名詞の前半・格・述語が揃えば元の語を絞れる。
+// 活用や一般の複合語を巻き込まないように、語尾・品詞と、場面を独立に確認する。
+const DISPLACED = /^(?:[一-龠](?:[ぁ-ゖ]{1,3}|[一-龠])?|[ぁ-ゖ]{2,4})$/u;
+const PHYSICAL = /(?:本物|現物|服装|姿勢|人体|指先|右手|片手|左手|動物|分類|生態|細胞|臓器|筋肉|食材|飼育|模型|ぬいぐるみ|玩具|アニメ|登山|水族館|魚類|料理人|動物園|鳥類|病院|症状|測量|床面|寸法|図面|工事|道路|展示品|素材|編み物|衣類|植物|栽培|駅前|帳簿|時計|実物|耳なし|パンの耳|図形|家具|重量|部品|表記例)/u;
+const VALID_COMPOUND = /^(?:通り|顔色|足音|足元|足首|耳元|目元|目尻|眉間|頬骨|口元|手元|身の上|身の丈|身の回り|身の危険|身の安全|背中|背骨|舌先|首筋|肩幅|頭上|身長|立場|立ち位置|役割|一命|本音|後ろ姿|後ろ足|後ろ髪|足場|難問|土台|生活|寸法|感情|料理|調子|布団|席順|事故|活動|機会|課題|利益|危険|時刻|当日|現場|都合|事情|光景|一人|一日|進路|体力|経験|真剣|行動|水面|風景|目線|実績|全体|全身|全力|地面|人気|会場)$/u;
+
+function replacedNoun(
+  entry: Entry, observed: string, tokens: readonly Token[], tokenIndex: number, start: number,
+): boolean {
+  const { stem, anchor, predicate } = entry;
+  const expected = anchor.slice(0, -1);
+  const marker = anchor.slice(-1);
+  const noun = observed.slice(0, -predicate.length - 1);
+  if (noun === expected || !/^[をがにで]$/u.test(marker) || !observed.endsWith(marker + predicate)) return false;
+  if (noun.length < 2 || !CHARS.test(noun) || ORDINARY.test(noun) || VALID_COMPOUND.test(noun)
+      || SIMPLE_NOUN.test(noun) || VALID_PAIRS.test(observed)) return false;
+  const limit = Math.min(expected.length, noun.length);
+  let shared = 0;
+  while (shared < limit && noun[shared] === expected[shared]) shared++;
+  if (!shared || shared === limit || (shared === 1 && !HAN.test(noun[0]))) return false;
+  const from = expected.slice(shared), to = noun.slice(shared);
+  // 長い語の先頭がたまたま一字重なるだけでは「試作品」と「試行錯誤」の区別がつかない。
+  // 共通部分が一字のときは、少なくとも一方が二字であることを要求する。
+  if (shared === 1 && (expected.length >= 4 || (from.length > 1 && to.length > 1))) return false;
+  if (shared === 1 && /^(?:な|い|ある|お|し|出|入|立|作|書|受け|迎え|続け)$/u.test(predicate)) return false;
+  if (from.length > 4 || to.length > 4 || !DISPLACED.test(to)) return false;
+  if (/[をはへが]/u.test(to) || ORDINAL.test(from + to)) return false;
+  if (shared === 1 && !HAN.test(from + to) && Math.min(from.length, to.length) < 2) return false;
+  const evidence = nounEvidence(tokens, tokenIndex, start, start + noun.length);
+  if (evidence === 'name') return false;
+  const fixed = shared + predicate.length;
+  if (fixed < 2 || stem.length < 4) return false;
+  // 契約書や日常文に普通に現れる「名詞＋する」「名詞＋言う」は分割だけで決めない。
+  if (FREQUENT_VERB.test(predicate) && shared < 2 && (noun.length < 3 || evidence === 'word')) return false;
+  if (evidence === 'word' && noun.length === 2 && !/^(?:期|陥|買|漏ら|携え|食ら|掘|損な|立たされ|飾|潰|担|くじ|注|固め|追い込まれ)$/u.test(predicate)) return false;
+  if (evidence === 'unknown' && shared === 1 && noun.length === 2 && !RELATED.get(from[0])?.has(to[0])) return false;
+  return true;
 }
 
 // 固い名詞の内部を別の語にしてしまったかを実際の分割で調べる。
@@ -180,6 +235,7 @@ function fitsNoun(
   while (left > 0 && HAN.test(stem[left - 1])) left--;
   while (right < stem.length && HAN.test(stem[right])) right++;
   const field = observed.slice(left, right);
+  if (ORDINARY.test(field)) return false;
   const evidence = nounEvidence(tokens, index, start + left, start + right);
   if (evidence === 'name' || right - left > 5) return false;
   if (field.length === 1) {
@@ -274,6 +330,7 @@ function retainedNoun(
   const a = left - (/[一-龠々]+$/u.exec(before)?.[0].length ?? 0);
   const b = observed.length - right + (/^[一-龠々]+/u.exec(after)?.[0].length ?? 0);
   const noun = observed.slice(a, b);
+  if (ORDINARY.test(noun)) return false;
   if (noun.length > 5 || (noun.length > 1 && SIMPLE_NOUN.test(noun))) return false;
   const evidence = nounEvidence(tokens, tokenIndex, start + a, start + b);
   if (evidence === 'name') return false;
@@ -303,6 +360,9 @@ export function createIdiomSenseMatcher(forms: ReadonlyMap<string, Form>, modifi
   const fixed = new Set([...IDIOM_ALTERNATIVES, ...forms.keys()]);
   const specific = new Set(IDIOM_SLOT_HEADWORDS);
   const familiar = new Set<string>();
+  const familiarNoun = new Set<string>();
+  const byCase = new Map<string, Entry[]>();
+  const initials = new Set<string>();
   const byFirst = new Map<string, Entry[]>();
   const byNext = new Map<string, Entry[]>();
   function index(map: Map<string, Entry[]>, key: string, entry: Entry): void {
@@ -313,22 +373,30 @@ export function createIdiomSenseMatcher(forms: ReadonlyMap<string, Form>, modifi
   for (const form of forms.values()) {
     const { stem, phrase } = form;
     familiar.add(stem);
+    const knownNoun = /^(.{2,8})[をがにで](?=.)/u.exec(stem)?.[1];
+    if (knownNoun) familiarNoun.add(knownNoun);
     if (stem.length < 3 || !HAN.test(stem)) continue;
     const explicit = sensesByPhrase.get(phrase);
     // 既に語ごとの字義用法を判定するルールには、分野を推測した弱い候補を重ねない。
     if (!explicit && (specific.has(phrase) || stem.length < 5 || !/[をにがのへではも]/u.test(stem))) continue;
     const senses = explicit ?? inferSenses(phrase);
     if (!senses.length && stem.length < 7) continue;
-    const anchor = /^(.{1,10}[をがにでもは])(?=.)/u.exec(stem)?.[0] ?? '';
+    // 仮名の動詞に含まれる「が」「で」を、二つ目の格助詞として切らない。
+    const anchor = /^([一-龠々]{1,6}を)[ぁ-ゖ]{2,}$/u.exec(stem)?.[1]
+      ?? /^(.{1,10}[をがにでもは])(?=.)/u.exec(stem)?.[0] ?? '';
     const entry = { ...form, senses, explicit: !!explicit, anchor, predicate: stem.slice(anchor.length) };
     index(byFirst, stem.slice(0, 2), entry);
     if (stem.length >= 4 && HAN.test(stem.slice(0, 2))) index(byNext, stem.slice(2, 4), entry);
+    if (explicit && anchor.length >= 3 && anchor.length <= 9 && HAN.test(anchor.slice(0, 2))) {
+      initials.add(stem[0]);
+      index(byCase, stem[0] + anchor.slice(-1) + entry.predicate[0], entry);
+    }
   }
 
   return (text: string, start: number, tokens: readonly Token[], tokenIndex: number): Hit | undefined => {
     const first = byFirst.get(text.slice(start, start + 2));
     const next = byNext.get(text.slice(start + 2, start + 4));
-    if (!first && (!next || !HAN.test(text[start]))) return;
+    if (!first && (!next || !HAN.test(text[start])) && !initials.has(text[start])) return;
     let found: Hit | undefined;
     let nearby: string | undefined;
     const use = (entry: Entry, end: number, replacement: string): boolean => {
@@ -340,6 +408,23 @@ export function createIdiomSenseMatcher(forms: ReadonlyMap<string, Form>, modifi
       found = { phrase: entry.phrase, replacement, end };
       return true;
     };
+    if (initials.has(text[start])) {
+      for (let pos = start + 2; pos < Math.min(start + 9, text.length - 1); pos++) {
+        if (!/[をがにで]/u.test(text[pos])) continue;
+        const entries = byCase.get(text[start] + text[pos] + text[pos + 1]);
+        if (!entries || familiarNoun.has(text.slice(start, pos))) continue;
+        for (const entry of entries) {
+          const end = pos + 1 + entry.predicate.length;
+          if (!text.startsWith(entry.predicate, pos + 1) || !entry.ending.test(text.slice(end, end + 6))) continue;
+          const observed = text.slice(start, end);
+          if (familiar.has(observed) || fixed.has(observed) || !replacedNoun(entry, observed, tokens, tokenIndex, start)) continue;
+          nearby ??= contextAround(text, start, start, 80);
+          const outside = nearby.replace(observed, ' ');
+          if (PHYSICAL.test(outside) || NEGATIVE.test(outside) || candidateDomain(entry, outside) !== 'allow') continue;
+          if (!use(entry, end, entry.stem)) return;
+        }
+      }
+    }
     // 活用が一致する箇所だけを述語の終端とし、助動詞は選択範囲外に残す。
     for (const bucket of [first, next]) {
       if (!bucket) continue;
@@ -370,13 +455,15 @@ export function createIdiomSenseMatcher(forms: ReadonlyMap<string, Form>, modifi
           const adverb = modifier.exec(text.slice(gap, gap + 18))?.[0] ?? '';
           const begins = gap + adverb.length;
           if (text.startsWith(predicate, begins) && ending.test(text.slice(begins + predicate.length, begins + predicate.length + 6))) return;
-          if (!/^[をに]$/u.test(anchor.slice(-1)) || predicate.length > 7) continue;
+          if (!/^[をにも]$/u.test(anchor.slice(-1)) || predicate.length > 7) continue;
           const length = Math.min(7, text.length - begins);
           for (let width = 1; width <= length; width++) {
             const end = begins + width;
             if (!ending.test(text.slice(end, end + 6))) continue;
             const actual = text.slice(begins, end);
             if (!CHARS.test(actual) || /[をはのにも]/u.test(actual) || !matchesAction(entry, actual)) continue;
+            const kana = KANA_PREDICATES.get(predicate);
+            if (kana && KANA.test(actual) && familiar.has(anchor + kana) && meaningfulDifference(kana, actual)) continue;
             const surface = anchor + actual;
             if (fixed.has(surface) || familiar.has(surface) || fixed.has(surface + entry.phrase.slice(stem.length))) continue;
             nearby ??= contextAround(text, start, start, 80);

@@ -15,6 +15,7 @@ import {
 } from '../../../../shared/src/advancedTypes';
 import { isBlank } from '../../utils/stringUtils';
 import { isNamedCompound, isQuantity } from './nounChainCompounds';
+import { isSplitNarabini } from './officialConjunctions';
 
 // 算用数字と漢数字を含む日付、法令番号、発出文書の定型を扱う。
 const ERA = '(?:明治|大正|昭和|平成|令和)';
@@ -27,14 +28,16 @@ const MONTH = `${YEAR}(?:${NUMBER}{1,3}|同)月`;
 const DATE = `${MONTH}${NUMBER}{1,3}日`;
 const TIME = `(?:午前|午後)?${NUMBER}{1,3}時(?:半|${NUMBER}{1,3}分(?:${NUMBER}{1,3}秒)?)?(?:頃|ごろ|現在)?`;
 const DATED_EXPRESSION = new RegExp(
-  `^(?:${DATE}${TIME}|${TIME}|${YEAR}度予算|${MONTH}末日|(?:${YEAR}度?|${MONTH})分[\\p{Script=Han}\\p{Script=Katakana}]{1,8}(?:料|費|金|額|税)|` +
+  `^(?:${DATE}${TIME}|${TIME}|${YEAR}度予算|${MONTH}末日|${YEAR}度?(?:総人口|人口|世帯数|出生数|死亡数)|` +
+  `(?:${YEAR}度?|${MONTH})分[\\p{Script=Han}\\p{Script=Katakana}]{1,8}(?:料|費|金|額|税)|` +
   `${DATE}(?:\\p{Script=Han}{1,5}議会?|委員会)(?:決定|決議|了解)|` +
   `(?:${YEAR}度?(?:末|初|中)?|${MONTH}(?:末|初|中|[上中下]旬)?|${DATE}|(?:${NUMBER}{1,3}|同)月${NUMBER}{1,3}日)` +
   `(?:分?以(?:前|後|降)(?:適用|最初|最後)?|前後?|後|頃|ごろ|現在|分|号|付け?|発行|刊行|施行|公布|改正|限り)?)$`, 'u'
 );
 const NUMBERED_REFERENCE = new RegExp(
   `^(?:第${NUMBER}+(?:号|条|項|款|編|章|節|目)(?:中|各項|各号|本文|[前後]段|[上下]欄[ァ-ヺ]?|[イロハニホヘト])?|` +
-  `第?${NUMBER}+号施行日(?:以?[前後]|以降)?|(?:法|附則)?別?表第?${NUMBER}+|様式第${NUMBER}+号?|第${NUMBER}+号様式)$`, 'u'
+  `第?${NUMBER}+号施行日(?:以?[前後]|以降)?|(?:法|附則)?別?表第?${NUMBER}+|` +
+  `(?:様式第${NUMBER}+号?|第${NUMBER}+号(?:の${NUMBER}+)?様式)(?:別表|別紙|備考)?)$`, 'u'
 );
 const ISSUER = '[\\p{Script=Han}]{1,32}(?:省|庁|都|道|府|県|市|区|町|村)[\\p{Script=Han}]{0,32}';
 const DOCUMENT_KIND = '(?:法律|政令|勅令|(?:[\\p{Script=Han}]{1,24})?(?:省令|府令|規則|条例|告示|訓令))';
@@ -60,6 +63,8 @@ function isFormalReference(document: string, start: number, end: number): boolea
   const numberedText = start > 0 && document[start - 1] === '第' ? `第${text}` : text;
   if (NUMBERED_REFERENCE.test(numberedText) || ZONING_CATEGORY.test(numberedText) || DATED_NOTICE.test(text)) return true;
   const after = document.slice(end, end + 160);
+  if (/(?:規則|条例|令)別(?:記|紙)$/u.test(text) && /^第[0-9０-９一二三四五六七八九十百]+号/u.test(after)) return true;
+  if (/(?:法|令|条例|規則)$/u.test(text) && /^[（(](?:次|前|本)[条項号章節]において「[^「」。\r\n]+」という/u.test(after)) return true;
   if (/(?:法|法律|令|条例|規則|基準|規程|要綱)$/u.test(text) && STATUTE_REFERENCE.test(after)) return true;
   if (/(?:法|法律|計画|基準|指針)等?$/u.test(text) &&
       /^(?:の(?:相当規定|規定|施行|改正|適用|附則|一部を改正)|に(?:基づ|定め|規定)|を(?:改正|公布|施行|策定))/u.test(after)) return true;
@@ -76,6 +81,8 @@ function isFormalReference(document: string, start: number, end: number): boolea
   const closing = /^([^「」『』。\r\n]*)([」』])/u.exec(document.slice(end, end + 160));
   if (opening && closing && closing[2] === (opening[1] === '「' ? '」' : '』')) {
     const title = opening[2] + text + closing[1];
+    if (/^第[0-9０-９一二三四五六七八九十百]+[条項号]改正[前後].+(?:法|令|条例|規則)$/u.test(title) &&
+        /^[」』]という/u.test(after)) return true;
     if (!opening[2] && !closing[1] && (/^[」』]とは[、，]?[^。！？\r\n]*をいう/u.test(after) ||
         (/以下(?:単に)?[「『]$/u.test(document.slice(Math.max(0, start - 5), start)) && /^[」』]という/u.test(after)))) return true;
     if (/(?:について|申(?:込|請)書|届(?:出)?書|証明書|報告書|調査書|計画書|規程|要領|要綱|指針|一覧表|早見表|対照表)$/u.test(title)) return true;
@@ -278,15 +285,22 @@ export class NounChainRule implements AdvancedGrammarRule {
       });
     };
 
-    for (const token of tokens) {
+    for (const [index, token] of tokens.entries()) {
       // 列挙の「その他」や配分の「それぞれ」が名詞でも、両側の名詞列は独立して検査する。
       if (!token.isNoun() || this.isSymbolLikeNounToken(token) || token.surface === 'その他' ||
+          (token.surface === '並び' && isSplitNarabini(tokens, index)) ||
           (token.surface === 'それぞれ' && token.posDetail1 === '副詞可能')) {
         flush();
         continue;
       }
       // 除外区間や空白をまたいで別の名詞列を連結しない。
       if (consecutiveNouns.length && consecutiveNouns[consecutiveNouns.length - 1].end !== token.start) flush();
+      // 旧表記「行つた」「持つた」が名詞二語に分かれる場合は、被修飾語から数え直す。
+      if (token.surface === 'つた' && consecutiveNouns.length === 1 &&
+          /^\p{Script=Han}$/u.test(consecutiveNouns[0].surface) && tokens[index - 2]?.pos === '助詞') {
+        consecutiveNouns = [];
+        continue;
+      }
       if (!/[・･、，]/u.test(token.surface)) {
         consecutiveNouns.push(token);
         // 「三日以上機械を動かす」では期間と目的語は別の句。

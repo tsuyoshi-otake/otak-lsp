@@ -10,6 +10,7 @@ import { COMPOUND_NOUNS } from './homophoneNounCompounds';
 import { NOUN_APPLICATIONS } from './homophoneNounApplications';
 import { NOUN_RELATIONS } from './homophoneNounRelations';
 import { NOUN_PARTS } from './homophoneNounParts';
+import { NOUN_TOPICS } from './homophoneNounTopics';
 import { DOMAIN_NOUNS } from './homophoneNounDomains';
 import { TRADE_SENSES } from './homophoneTrade';
 import { LIFE_SENSES } from './homophoneLife';
@@ -35,6 +36,7 @@ const dining = /木製|竹製|木の|竹の|食器|食事|弁当|配膳/u;
 const ENTRIES: readonly NounEntry[] = [
   ...NOUN_RELATIONS,
   ...NOUN_PARTS,
+  ...NOUN_TOPICS,
   ...NOUN_APPLICATIONS,
   ...COMPOUND_NOUNS,
   ...DOMAIN_NOUNS,
@@ -384,6 +386,18 @@ export function extendNounGroups(base: readonly HomophoneGroup[]): HomophoneGrou
 // 元の表記が成り立つ条件。別の表記をこの語へ置換する根拠には使わない。
 const financialLoss = near(/損失|損害|被害|損壊|盗難|破損|賠償|保険|修理費|見舞金|補填|事故|弁償/u);
 const ACCEPTED_NOUN_USES = new Map<string, Frame>([
+  // 「健診」は健康状態の確認。周囲に検査・受診などの語があるだけでは
+  // 特定の病気を対象とする「検診」と判断できない。歯科や妊婦では両用もある。
+  ['健診', [({ leftClause }) => !/(?:がん|癌|ガン|結核|肝炎|骨粗しょう症|骨粗鬆症)(?:の)?$/u.test(leftClause)]],
+  ['検診', [prefix(/(?:がん|癌|ガン|歯科|眼科|妊婦|乳幼児|乳児|幼児|結核|胃部|肝炎|子宮頸部)(?:の)?/u)]],
+  // 学問分野の同名・類似名や、文学的な別表記は原稿の語を優先する。
+  ['光学', [prefix(/情報|応用|量子|幾何|物理|電気|電子|非線形|結晶|波動|生体|医用|精密|機械|環境|材料|通信|宇宙|音響/u)]],
+  ['化学', [prefix(/有機|無機|生物|環境|地球|物理|材料|応用|海洋|生命|計算|高分子|物質|神経|宇宙|健康|基礎/u)]],
+  ['河', [suffix(/[のをがにではもへ]/u)]],
+  ['華', [suffix(/[のをがにではもへ]/u), near(/咲|花弁|花粉|開花|開く|つぼみ|蕾|散[るっ]/u)]],
+  // 歴史に関する資料を必ずしも「史料」に限定することはできない。
+  ['資料', [near(/歴史|史実|史書|古文書|書簡|収蔵|郷土|引用|文献|書誌|図書館/u)]],
+  ['史料', [near(/歴史|史実|史書|古文書|書簡|収蔵|郷土|引用|文献|書誌|図書館|史学|博物館/u)]],
   // 刑事事件についての提起・棄却だけでは、上級審への不服申立てとはいえない。
   ['公訴', [({ leftClause, right }) => !/(?:一審|原審|第一審)の判決(?:を不服として|に対して|を不服とし)$/u.test(leftClause) &&
     !/^(?:審|状|期限)/u.test(right)]],

@@ -17,6 +17,7 @@ const confusions: Readonly<Record<string, string>> = {
   貝: '見', 鳥: '烏', 遠: '園', 池: '地', 聞: '間', 午: '牛', 玉: '王', 傘: '笠',
   札: '礼', 教: '救', 会: '合', 挙: '拳', 筆: '笹', 晴: '清', 版: '板', 論: '輪',
   明: '朋', 蔵: '臓', 電: '雷', 書: '暑', 場: '揚', 園: '遠', 器: '噐', 機: '幾',
+  便: '使', 断: '段', 証: '正', 役: '没', 署: '暑', 院: '員',
 };
 const terms = [
   '起動 作動 移動 活動 変動 格納 納入 収納 端末 週末 月末 行末 文末 検索 検証 点検 検査 変換 交換',
@@ -45,6 +46,10 @@ const terms = [
   '地平線 水平線 境界線 停止線 車線 直線 曲線 赤外線 紫外線 信号線 地下道',
   '記念館 本館 別館 会館 大使館 領事館 音楽館 図書館分館 資料室 展示室 講義室',
   '遊歩道 自転車道 歩道橋 横断歩道 信号機 消火器 火災報知器 防災用品 救急車',
+  '市役所 区役所 町役場 村役場 郵便局 郵便番号 郵便物 郵便受 消防署 警察署 税務署',
+  '診断 健康診断 診断結果 診療所 総合病院 大学院生 証明写真 証明手続 証明番号',
+  '身分証 本人確認書 身分証明書 在学証明書 在職証明書 卒業証明書 納税証明書',
+  '公共施設 公共交通機関 運転免許証 住民基本台帳 電子申請書 利用申請書 登録申請書',
 ].join(' ').split(' ');
 
 // 変換候補は起動時に一度だけ作る。複数の復元先を持つものは自動で棄却する。
@@ -80,16 +85,25 @@ export function checkCompoundSpelling(ctx: ProofreadingRuleContext, tokens: read
   const { text, bracketDetector, bracketRanges, checkInBrackets, offsetToPosition } = ctx;
   const result: ProofreadingDiagnostic[] = [];
   const protectedOffsets = new Set<number>();
-  const beforeSuffix = new Set<number>();
+  const beforeSuffix = new Map<number, number>();
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     if (token.posDetail1 !== '固有名詞' && !(token.isNoun() && token.surface.length >= 2 &&
         token.reading && token.reading !== '*')) continue;
-    // 熟語の中の一字だけが人名になることがある。前後の名詞に挟まれた位置だけを記録する。
+    // 熟語の中間が人名や別の名詞になることがある。復元候補が接尾辞の末尾に
+    // 一致する場合だけ、前後に分割された名詞を一つの語として扱う。
     const left = tokens[i - 1], right = tokens[i + 1];
-    if (token.surface.length === 1 && left?.isNoun() && left.end === token.start &&
-        right?.posDetail1 === '接尾' && right.start === token.end && /^(?:書|館|場|室|機|器|庫)$/u.test(right.surface)) {
-      beforeSuffix.add(token.start);
+    if (left?.isNoun() && left.end === token.start &&
+        right?.posDetail1 === '接尾' && right.start === token.end &&
+        (token.surface.length === 1 && /^(?:書|館|場|室|機|器|庫|局)$/u.test(right.surface) ||
+          // 「郵／使番／号」のように未登録の一字と接尾辞が残った場合。
+          token.surface.length === 2 && token.posDetail1 === '一般' && left.baseForm === '*' &&
+          left.surface.length === 1 && /^(?:号|館|室|局|書)$/u.test(right.surface) ||
+          // 「正明」が人名になる場合、証明の種類または書類の取り扱いを表す文脈を要求する。
+          token.surface === '正明' && right.surface === '書' && left.posDetail1 !== '固有名詞' &&
+          (/^(?:身分|在学|在職|卒業|納税|所得|資格|残高|登録|居住|就労|出生|本人|加入|受講|発行)$/u.test(left.surface) ||
+            /^[のを](?:提出|交付|発行|有効期限|申請|取得|提示|原本)/u.test(text.slice(right.end, right.end + 6))))) {
+      beforeSuffix.set(token.start, right.end);
     }
     // 既知語を横切る二字を避ける。送り仮名を含む別語も分割しない。
     for (let p = token.start; p < token.end; p++) protectedOffsets.add(p);
@@ -132,7 +146,8 @@ export function checkCompoundSpelling(ctx: ProofreadingRuleContext, tokens: read
         const changed = start + i + offset;
         const repeated = word.length > preferred.length;
         // 重複した二文字のうち一方だけが既知語に属する場合、余分な方だけを除く。
-        const internal = offset > 0 && offset === word.length - 2 && beforeSuffix.has(changed);
+        const internal = beforeSuffix.get(changed) === start + i + size &&
+          (offset > 0 || word === '正明書');
         if (!internal && protectedOffsets.has(changed) && (!repeated || protectedOffsets.has(changed - 1))) continue;
         if (!repeated && word[offset + 1] !== preferred[offset + 1] &&
             protectedOffsets.has(changed + 1)) continue;

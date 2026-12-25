@@ -182,6 +182,11 @@ function permissionClause(text: string, end: number): string {
 
 function expressesPermission(text: string, verb: Token): boolean {
   const clause = permissionClause(text, verb.end);
+  // 例外時の上限・下限の変更や、施行に伴う旧様式の暫定利用も許可を表す。
+  if (/(?:やむを得ない場合|特別の理由|特別の事情)/u.test(clause) &&
+      /まで(?:縮小|延長|短縮|拡大|緩和)する$/u.test(clause)) return true;
+  if (/(?:省令|政令|条例|規則|府令)の施行/u.test(clause) &&
+      /当分の間.{0,64}(?:使用|利用|適用)する$/u.test(clause)) return true;
   if (/(?:権|権限|権利)を行使する$/u.test(clause)) return true;
   // 主体を省いた法令の条項もある。条文の参照や裁量の条件が同じ節にあれば可能形に直さない。
   if (/(?:(?:第|前)[〇一二三四五六七八九十百千0-9０-９]*[編章節款目条項号]|この法律|当該|の規定に(?:より|よらず|かかわらず)|の定めるところにより|必要があると認めるとき|に限り、)/u.test(clause)) return true;

@@ -59,6 +59,10 @@ export class AmbiguousTermRule implements AdvancedGrammarRule {
       pattern.lastIndex = 0;
       let match;
       while ((match = pattern.exec(text)) !== null) {
+        // 発話で「十人が、およそ、…」と補った概数。別の節に現れた数字は使わない。
+        if (/^(?:だいたい|おお?よそ)$/u.test(match[0]) && /[、，]/u.test(text[pattern.lastIndex]) &&
+            /[0-9０-９〇零一二三四五六七八九十百千万億兆](?:人|名|件|世帯|台|戸)(?:の(?:方々?|人々?|住民|参加者))?[がはを][、，]$/u.test(
+              text.slice(Math.max(0, match.index - 16), match.index))) continue;
         diagnostics.push(new AdvancedDiagnostic({
           range: {
             start: { line: 0, character: match.index },

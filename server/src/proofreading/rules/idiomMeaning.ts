@@ -6,6 +6,7 @@ import { predicateForms } from './idiomVerbForms';
 import { createIdiomSenseMatcher } from './idiomSenseMatcher';
 import { matchDoubtSense } from './idiomBodyExpressions';
 import { matchNounRelation } from './idiomNounRelation';
+import { createPredicateSelection } from './idiomPredicateSelection';
 
 // 正用の名詞・格・動詞のうち一つだけを入れ替える。失う情報の多い短い句には
 // 意味の手掛かりを求め、異なる成句にもなる組み合わせは索引を作る時点で除外する。
@@ -247,6 +248,7 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
   const forms = new Map(Array.from(source, form => [form.phrase, form]));
   const blend = createBlendMatcher(forms);
   const recover = createIdiomSenseMatcher(forms, ADVERB, SURROUNDINGS);
+  const selectPredicate = createPredicateSelection(forms.keys(), ADVERB);
   const correct = new Set(Array.from(forms.values(), form => form.stem));
   const index = new Map<string, Map<string, Candidate[]>>();
   function add(key: string, candidate: Candidate): void {
@@ -309,7 +311,7 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
     const saying = phrases && matchQuotedSaying(text, start, phrases, sayings);
     if (saying) return saying;
     const bucket = index.get(prefix);
-    if (!bucket) return blend(text, start) ?? recover(text, start, tokens, tokenIndex);
+    if (!bucket) return blend(text, start) ?? selectPredicate(text, start, tokens, tokenIndex) ?? recover(text, start, tokens, tokenIndex);
     let found: Match | undefined;
     for (const [key, candidates] of bucket) {
       const first = key.search(/[をにが]/u) + 1;
@@ -328,6 +330,6 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
         found = { end, replacement, phrase: form.phrase };
       }
     }
-    return found ?? blend(text, start) ?? recover(text, start, tokens, tokenIndex);
+    return found ?? blend(text, start) ?? selectPredicate(text, start, tokens, tokenIndex) ?? recover(text, start, tokens, tokenIndex);
   };
 }

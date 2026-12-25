@@ -6,6 +6,10 @@ const rule = new TermNotationRule();
 
 describe('技術名の脱字・重複と英単語の区別', () => {
   it.each([
+    ['操作マニュアルに', 'Slcak', 'Slack', 'の使い方を記した。'],
+    ['入門講義で', 'Jva', 'Java', 'の特徴を学ぶ。'],
+    ['手順書で', 'Lniux', 'Linux', 'の設定方法に触れる。'],
+    ['入門講座で', 'HMTL', 'HTML', 'の使用例を示す。'],
     ['仮想環境の概要図に', 'Liunx', 'Linux', 'を記載する。'],
     ['授業では', 'Reeact', 'React', 'の基礎を学ぶ。'],
     ['会報で', 'Slcak', 'Slack', 'を紹介する。'],
@@ -32,6 +36,9 @@ describe('技術名の脱字・重複と英単語の区別', () => {
   });
 
   it.each([
+    '技術講座でDelhiの歴史を扱った。',
+    '講演者のLiunxさんが設定方法を紹介した。',
+    '物語ではJvaの歴史を記す。',
     'WindowやAuthの設定を確認してください。',
     'APIとRPCの違いを説明した。',
     'OSの更新とPIの設定を担当する。',
@@ -117,6 +124,8 @@ describe('技術名の脱字・重複と英単語の区別', () => {
       { index: prefix.length, incorrect: wrong, correct: known }
     ]);
     expect(rule.detectIncorrectNotation(text, config)).toEqual([{ index: 0, incorrect: wrong, correct: known }]);
+    expect(rule.detectIncorrectNotation('講義で' + wrong + 'の操作方法を学んだ。', config))
+      .toEqual([{ index: 3, incorrect: wrong, correct: known }]);
     for (const body of [wrong + 'さんを呼ぶ。', wrong + 'の著書を読む。', 'We met ' + wrong + ' last week.']) {
       expect(rule.detectIncorrectNotation(prefix + body, defaults)).toEqual([]);
       expect(rule.detectIncorrectNotation(body, config)).toEqual([]);

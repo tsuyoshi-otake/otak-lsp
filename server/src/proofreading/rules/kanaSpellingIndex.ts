@@ -17,6 +17,7 @@ interface Entry {
   word: string;
   after: RegExp;
   before?: RegExp;
+  needsPredicate?: boolean;
 }
 
 const index = new Map<string, Entry[]>();
@@ -39,6 +40,13 @@ function add(words: string, after: RegExp, before?: RegExp, confusable = false) 
   for (const word of words.split(' ')) {
     correct.add(word);
     const entry = { word, after, before };
+    // 「じっくり」などの末尾でローマ字入力の r を落とすと「い」になる。
+    // 後続の動作とつながる位置に限定し、単独の形容詞には適用しない。
+    if (after === adverb && /っ[ぁ-ゖ]り$/u.test(word)) {
+      register(word.slice(0, -1) + 'い', {
+        word, before: /(?:^|[、。をがはにへでもとて])$/u, after: adverb, needsPredicate: true,
+      });
+    }
     for (let i = 0; i < word.length; i++) {
       const ch = word[i];
       const head = word.slice(0, i);
@@ -185,7 +193,19 @@ function crossesBoundary(
   // 名詞の末尾から始まる一致は、後続語の先頭を重ねた入力ではない。
   if (!token && entry.word === input.slice(1)) return true;
   if (!token) return false;
-  if (token.pos === '助詞' && token.surface.length === 1 && entry.word === input.slice(1)) return true;
+  if ((token.isParticle() || token.pos === '助動詞') &&
+      token.surface.length === 1 && entry.word === input.slice(1)) return true;
+  if (input.length < entry.word.length) {
+    const second = starts.get(token.end);
+    // 「いう／と」は動詞の引用・条件。「いもうと」の脱字とみなさない。
+    if (entry.after === noun && token.isVerb() && token.conjugationForm === '基本形' &&
+        second?.isParticle() && second.end === token.start + input.length) return true;
+    // 「調査は／し／ておる」など、係助詞と用言をまたいで副詞を補わない。
+    if (token.posDetail1 === '係助詞' && second?.isVerb() && second.conjugationForm.startsWith('連用')) {
+      const connective = starts.get(second.end);
+      if (connective?.posDetail1 === '接続助詞' && connective.end === token.start + input.length) return true;
+    }
+  }
   if (!entry.word.endsWith('ん') || entry.word !== input + 'ん') return false;
   if (token.surface === input) return token.pos === '助動詞' || token.conjugationForm === '基本形';
   const last = starts.get(token.end);
@@ -219,6 +239,11 @@ export function kanaSpellingAt(
     let word: string | undefined;
     for (const entry of entries) {
       const next = starts.get(start + length);
+      if (entry.needsPredicate) {
+        const predicate = next?.surface === 'と' ? starts.get(next.end) : next;
+        if (!predicate?.isVerb() &&
+            !(predicate?.posDetail1 === 'サ変接続' && starts.get(predicate.end)?.baseForm === 'する')) continue;
+      }
       const nounAfterAdverb = entry.after === adverb && next?.isNoun() &&
         ((next.posDetail1 === '一般' && next.surface.length >= 3 && starts.get(next.end)?.surface === 'を') ||
          (next.posDetail1 === '代名詞' && /^(?:ここ|そこ|あそこ|これ|それ|あれ|こちら|そちら)$/u.test(next.surface) &&
@@ -228,7 +253,8 @@ export function kanaSpellingAt(
       if (crossesBoundary(input, entry, token, starts)) continue;
       if (before.endsWith(input[0]) && input.startsWith(input[0].repeat(2)) &&
           !(token?.surface === input[0] && starts.get(token.end)?.surface === entry.word)) continue;
-      if (!token && !entry.before && !/^\p{Script=Han}/u.test(input) && !/[をがはにへでとてのも、。]$/u.test(before)) continue;
+      if (!token && !entry.before && !/^\p{Script=Han}/u.test(input) && !/[をがはにへでとてのも、。]$/u.test(before) &&
+          !(entry.after === clause && length >= 4 && /(?:た|だ|の)まま$/u.test(before) && next)) continue;
       if (token && token.baseForm !== '*' && token.end >= start + length && input.length < 4 &&
           !/\p{Script=Han}/u.test(input) && !entry.before) continue;
       if (length < 3 && !entry.before && !/\p{Script=Han}/u.test(input) && !/^(.)\1/u.test(input)) continue;

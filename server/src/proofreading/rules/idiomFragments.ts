@@ -44,7 +44,7 @@ export function predicateAfterCase(text: string, tokens: readonly Token[], parti
 
 // 句の組み合わせは記憶せず、格と動詞だけを引く。名詞が未登録でも同じ活用を使える。
 // 「持帰る」のような送り仮名の省略・別の活用として成立する短縮形は登録しない。
-export function indexPredicateRepairs(expressions: Iterable<string>) {
+export function indexPredicateRepairs(expressions: Iterable<string>, repeatedInDocument = false) {
   const seen = new Set<string>();
   const valid = new Set<string>();
   // 同じ活用から生成した異形は訂正先のオブジェクトを共有し、衝突時だけ候補を連ねる。
@@ -55,7 +55,9 @@ export function indexPredicateRepairs(expressions: Iterable<string>) {
     variants.set(key, other ? { ...value, other } : value);
   }
   for (const phrase of expressions) {
-    const match = /([をがに])([一-龠][ぁ-ゖ一-龠]{0,6}[うくぐすつぶむる])$/u.exec(phrase);
+    const match = repeatedInDocument
+      ? /^([をがに])([ぁ-ゖ一-龠]{1,7}[うくぐすつぶむる])$/u.exec(phrase)
+      : /([をがに])([一-龠][ぁ-ゖ一-龠]{0,6}[うくぐすつぶむる])$/u.exec(phrase);
     if (!match || seen.has(match[0]) || /する$/u.test(match[2])) continue;
     const [, particle, verb] = match;
     seen.add(match[0]);
@@ -63,6 +65,12 @@ export function indexPredicateRepairs(expressions: Iterable<string>) {
       valid.add(particle + surface);
       if (surface.length < 2) continue;
       const target = { replacement: particle + surface, after };
+      // 一文字目の脱落後に前項の送り仮名と後項の漢字が残る複合動詞を照合する。
+      // 活用語尾しか残らない場合はこの原稿内で同じ名詞・格の二例が必要。
+      if (/^[一-龠][いきぎしちびみり][一-龠]/u.test(surface) ||
+          (repeatedInDocument && /^[一-龠][ぁ-ゖ]/u.test(surface) && surface.length >= 3)) {
+        add(particle + surface.slice(1), target);
+      }
       // 「紐結をんだ」のように、格助詞の左に動詞の一字目が残った形。
       add(surface[0] + particle + surface.slice(1), target);
       for (let i = 0; i < surface.length - 1; i++) {
@@ -89,6 +97,8 @@ type PredicateIndex = ReturnType<typeof indexPredicateRepairs>;
 export function damagedPredicate(text: string, tokens: readonly Token[], particle: number, verb: number,
                                  index: PredicateIndex, displaced = false): Repair | undefined {
   const t = tokens[verb], p = tokens[particle];
+  // 「遠くから」「近くの」など、場所・時刻を表す副詞可能名詞を動詞に引き延ばさない。
+  if (t.posDetail1 === '副詞可能' || t.isAdverb()) return;
   if (t.isVerb() && t.posDetail1 === '自立' && t.baseForm !== '*' &&
       !(displaced && p.surface === 'を' && t.baseForm === 'いる' && t.surface === 'い')) return;
   if (t.isAdjective() || (t.posDetail1 === '固有名詞' && t.surface.length > 1)) return;
@@ -123,6 +133,20 @@ function verbRepair(text: string, tokens: readonly Token[], i: number): Repair |
     return { start: first.start, end: extra.end, replacement: extra.surface };
   }
   if (!first.isVerb() || first.posDetail1 !== '自立' || first.baseForm === '*') return;
+  // 動詞の末尾を二度打ちすると、二文字目が「いる」「する」や次の名詞に吸収される。
+  // 原形から生成した活用のうち、その一文字を外したときだけ接続できる形に限る。
+  const final = first.surface.slice(-1);
+  if (extra.surface[0] === final && /^[ぁ-ゖ]$/u.test(final) && first.surface.length >= 2 &&
+      !(extra.posDetail1 === '接尾' && /^(?:れる|られる)$/u.test(extra.baseForm)) &&
+      /^(?:た|て|だ|で|る|ま[しすせ]|な[いくかけ]|っ[たて])/u.test(text.slice(extra.start + 1, extra.start + 4))) {
+    const restored = first.surface + text.slice(extra.start + 1, extra.start + 9);
+    if (predicateForms(first.baseForm).some(({ surface, after }) =>
+      restored.startsWith(surface) && surface.length >= first.surface.length &&
+      (!after || after.test(restored.slice(surface.length))) &&
+      (surface.length !== first.surface.length || (after && !after.test(''))))) {
+      return { start: first.start, end: extra.start + 1, replacement: first.surface };
+    }
+  }
   // 体言接続形のまま「た・て」に続けない。解析された原形から同じ動詞の音便を復元する。
   if (first.conjugationForm === '体言接続特殊２' && first.conjugation.startsWith('五段・ラ行') &&
       first.baseForm === first.surface + 'る' && /^[たて]$/u.test(extra.surface)) {
@@ -166,6 +190,12 @@ export function matchIdiomFragments(text: string, tokens: readonly Token[], star
   const verb = predicateAfterCase(text, tokens, i);
   const action = tokens[verb];
   if (action.surface.length > 12 || text.slice(action.start, action.end) !== action.surface) return;
+  // 「ににじむ」「ががら空き」ではなく、独立した格助詞が二つ続く場合だけ。
+  if (verb === i + 1 && action.surface === particle.surface && action.isParticle() &&
+      action.end === tokens[verb + 1]?.start && tokens[verb + 1].isVerb() &&
+      tokens[verb + 1].posDetail1 === '自立' && VERB.test(tokens[verb + 1].surface)) {
+    return { start: particle.start, end: action.end, replacement: particle.surface };
+  }
   if (i === start + 2 && action.isVerb() && action.posDetail1 === '自立' && VERB.test(action.surface)) {
     const noun = doubledNoun(first, tokens[start + 1]);
     if (noun) return noun;

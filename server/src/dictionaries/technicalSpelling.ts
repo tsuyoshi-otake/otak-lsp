@@ -170,7 +170,7 @@ const commonWords = new Set(`
   grade lender bender blander blinder blonder blunder polar casandra apace pettier code oath est
   jet jets web elm hem sack slick plunk slunk spunk aline coda condo team zoo yarn earn
   java brae brave pearl pear perm pair flag flask gala sale scalar vary vine echo drop
-  tom den juli jula julie ban bin prism
+  tom den juli jula julie ban bin prism delhi
 `.trim().split(/\s+/u));
 // 一般英単語でもある表記を補うには、技術分野を特定する根拠が必要。
 const ambiguousWords = new Map([
@@ -251,6 +251,14 @@ function removeExtraLetter(word: string): string | undefined {
   return result;
 }
 
+// 技術名の説明では製品を操作する動詞が現れない。学習・解説の場面と、
+// 名称の直後に来る説明対象を組み合わせ、単独の人名・地名・略称とは区別する。
+function isTechnicalExplanation(before: string, after: string): boolean {
+  if (!/^の(?:基本機能|使用例|使用方法|操作方法|活用法|導入|機能|対応環境|設定方法|仕様|用途|導入例|実装例|注意点|利点|欠点|特徴|歴史|基礎|仕組み|解説)/u.test(after)) return false;
+  return /研修|講習|講座|実習|演習|技術|教材|手順書|授業|入門|講義|セミナー|説明会|研究会|勉強会|開発|解説|マニュアル|展示会|講演|発表/u.test(before) ||
+    /^の(?:基本機能|使用例|使用方法|操作方法|対応環境|設定方法|仕様|導入例|実装例)/u.test(after);
+}
+
 export function technicalSpelling(
   text: string, start: number, word: string, config?: AdvancedRulesConfig,
   activeNames?: ReadonlyMap<string, string | null>
@@ -263,7 +271,8 @@ export function technicalSpelling(
     const clause = text.slice(Math.max(0, start - 24), start).split(/[。！？\r\n`]|[ \t]{2,}/u).pop() ?? '';
     const tail = text.slice(start + word.length, start + word.length + 24).split(/[。！？\r\n`]|[ \t]{2,}/u)[0];
     if (/^(?:さん|氏|様|博士|教授|選手|社長|社の)/u.test(tail)) return;
-    return /通信|形式|構文|仕様|配信|ファイル|変換|ブラウザ|プロトコル|データ|書式|開発|コード|タグ|ヘッダ|設定|研修|教材|授業|勉強会|ライブラリ|標準化|規格|機能|実装|互換|読み込|書き込|解析|使い方|利用例|活用例|普及/u.test(clause + ' ' + tail)
+    return isTechnicalExplanation(clause, tail) ||
+      /通信|形式|構文|仕様|配信|ファイル|変換|ブラウザ|プロトコル|データ|書式|開発|コード|タグ|ヘッダ|設定|研修|教材|授業|勉強会|ライブラリ|標準化|規格|機能|実装|互換|読み込|書き込|解析|使い方|利用例|活用例|普及/u.test(clause + ' ' + tail)
       ? active : undefined;
   }
   const term = variants.has(word) ? variants.get(word) :
@@ -276,7 +285,8 @@ export function technicalSpelling(
     const before = text.slice(Math.max(0, start - 36), start).split(boundary).pop() ?? '';
     const after = text.slice(start + word.length, start + word.length + 36).split(boundary)[0];
     if (/^(?:さん|氏|様|博士|教授|選手|社長)/u.test(after)) return;
-    if (!hint.test(before) && !hint.test(after)) {
+    if (!hint.test(before) && !hint.test(after) &&
+        (strictHint || /^[A-Z]+$/.test(word) || !isTechnicalExplanation(before, after))) {
       // 三文字への短縮は分野が分かるか、製品特有の大文字と小文字の混在が残る場合だけ扱う。
       if (strictHint || (word.length < 4 && !/[a-z][A-Z]/.test(word))) return;
       const usage = /導入|インストール|開発|利用(?:環境|例|事例|方法|実績|状況)|普及|リリース|移行|セットアップ|設定|仕様|使い方|機能|教材|講習|研修|授業|勉強会|操作|活用|ユーザー?|ツール|(?:を|で)(?:利用|使用|使う|試す|試し|選択|実装|更新|起動|ビルド)/u;
@@ -308,7 +318,8 @@ function isProductUse(text: string, start: number, length: number): boolean {
   const left = text.slice(Math.max(0, start - 20), start).split(boundary).pop() ?? '';
   const right = text.slice(end, end + 20).split(boundary)[0];
   if (/^(?:さん|氏|様|博士|教授|選手|社長|君|先生|の論文|の著書)/u.test(right)) return false;
-  return /(?:製品|アプリ|ツール|パッケージ|ライブラリ|ソフト|サービス|モジュール|コマンド)(?:名|の|として)?$/u.test(left) ||
+  return isTechnicalExplanation(left, right) ||
+    /(?:製品|アプリ|ツール|パッケージ|ライブラリ|ソフト|サービス|モジュール|コマンド)(?:名|の|として)?$/u.test(left) ||
     /^(?:を|の|で|に|から)(?:再)?(?:インストール|起動|ビルド|導入|セットアップ|設定|実行|移行|不具合|更新|バージョン|リリース|拡張機能|プラグイン|API|サーバー?|ドライバー?|互換性|実装)/u.test(right);
 }
 

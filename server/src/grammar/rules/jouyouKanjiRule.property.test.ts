@@ -83,6 +83,27 @@ describe('Property-Based Tests: JouyouKanjiRule', () => {
   });
 
   describe('語の読みの提案', () => {
+    it.each(['第十二条後段（瑕疵）を準用する。', '指定建築物瑕疵担保責任の履行を求める。'])(
+      '条項の見出しと責任名の中だけ固有名詞設定を適用する %s', title => {
+        const text = title + '資料に瑕疵がある。';
+        const tokens = [text.indexOf('瑕疵'), text.lastIndexOf('瑕疵')].map(start => createToken('瑕疵', '名詞', '一般', start));
+        const positions = (excludeProperNouns: boolean) => rule.findNonJouyouKanji(
+          text, tokens, { excludeProperNouns, excludePlaceNames: false, excludeJinmeiKanji: false }
+        ).map(m => m.position);
+        expect(positions(true)).toEqual([text.lastIndexOf('瑕'), text.lastIndexOf('疵')]);
+        expect(positions(false)).toHaveLength(4);
+      }
+    );
+    it('地名の地域接尾辞を手掛かりに、隣接する名詞と普通名詞を分ける', () => {
+      const text = '西蓮市の蓮';
+      const tokens = [createToken('蓮', '名詞', '一般', 1), createToken('市', '名詞', '接尾', 2, '地域'),
+        createToken('蓮', '名詞', '一般', 4)];
+      const positions = (excludePlaceNames: boolean) => rule.findNonJouyouKanji(
+        text, tokens, { excludeProperNouns: false, excludePlaceNames, excludeJinmeiKanji: false }
+      ).map(m => m.position);
+      expect(positions(true)).toEqual([4]);
+      expect(positions(false)).toEqual([1, 4]);
+    });
     it.each(['地域強靱化基本計画を策定する。', '物流網強靱化に関する施策を公表する。'])(
       '施策名の一部と通常の表現を固有名詞設定に従って分ける %s', title => {
         const text = '📄' + title + '素材の強靱化を試みる。';

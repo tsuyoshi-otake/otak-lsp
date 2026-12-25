@@ -32,11 +32,16 @@ const vocabulary = [
   'ラップフィルム アルミホイル ポリバケツ ビニールシート ビニールテープ ハンドソープ',
   'タンブラー コーヒーメーカー ジューサー オーブントースター ミキサー ドライバー',
   'クレジットカード キャッシュカード ショッピングカート スマートフォン イヤホン',
+  'ホワイトボード ブラックボード キーボード スコアボード テーブルクロス スクリーン',
+  'スキャナー カートリッジ コンセント タッチパネル プロジェクター ディスプレイ',
+  'デジタルカメラ ビデオカメラ カメラケース コーヒーカップ ティーカップ マグカップ',
+  'ビニールバッグ ボールペン クリップボード ファイルケース リングファイル',
 ].join(' ').split(' ');
 
 // 終端の長音や「サンドウィッチ」等、表記の選択であるものは補わない。
 const accepted = new Set([...vocabulary, 'サンドウィッチ', 'サンドイチ', 'スパゲティ',
-  'スパゲッティー', 'スパゲッテイ', 'グランド', 'ドーナッツ', 'ハロウィン', 'ヴァイオリン']);
+  'スパゲッティー', 'スパゲッテイ', 'グランド', 'ドーナッツ', 'ハロウィン', 'ヴァイオリン',
+  'スキャナ', 'ディスプレー', 'プロジェクタ', 'キイボード', 'ホワイトボート']);
 const small = 'ァィゥェォャュョッ';
 const large = 'アイウエオヤユヨツ';
 function* spellings(word: string) {
@@ -50,9 +55,9 @@ function* spellings(word: string) {
   }
 }
 
-function indexWord(index: Map<string, string | null>, word: string) {
+function indexWord(index: Map<string, string | null>, word: string, minimum = 4) {
   for (const variant of spellings(word)) {
-    if (variant.length < 4 || accepted.has(variant)) continue;
+    if (variant.length < minimum || accepted.has(variant)) continue;
     const previous = index.get(variant);
     index.set(variant, previous === undefined || previous === word ? word : null);
   }
@@ -63,6 +68,20 @@ for (const word of vocabulary) indexWord(standard, word);
 // 色・原料・サイズを示す語に限って複合語の後半を照合する。任意の名称を切り分けない。
 const qualifier = /^(?:ホワイト|ブラック|ミルク|ビター|ダーク|スイート|ナッツ|フルーツ|バニラ|チョコレート|チョコ|ストロベリー|マンゴー|イチゴ|レモン|ミント|キャラメル|ココア|コーヒー|ソフト|ミニ|ジャンボ|キッズ|ベビー|スポーツ|アウトドア|オフィス|ポータブル|デジタル|ハンド)/u;
 
+// 短い語の転置や促音の脱落は、修飾語と組み合わさる場合だけ調べる。
+const shortBases = new Map<string, string | null>();
+for (const word of ['カメラ', 'カップ', 'バッグ', 'パック', 'ボード', 'マット', 'ラック', 'ケース']) {
+  indexWord(shortBases, word, 3);
+}
+
+function compoundSpelling(word: string): string | undefined {
+  const prefix = qualifier.exec(word)?.[0];
+  if (!prefix) return;
+  const tail = word.slice(prefix.length);
+  const base = standard.has(tail) ? standard.get(tail) : shortBases.get(tail);
+  return base ? prefix + base : undefined;
+}
+
 // 辞書に別表記でも載る濁点は普通名詞としての表記に限定する。
 const voiced = new Map([['バトミントン', 'バドミントン']]);
 
@@ -72,22 +91,23 @@ export function* katakanaSpellings(ctx: ProofreadingRuleContext, starts: Readonl
     const word = match[0], start = match.index!;
     if (word.length > 16 || accepted.has(word) ||
         !ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(start, ctx.bracketRanges)) continue;
+    const preferred = voiced.get(word) ?? (standard.has(word) ? standard.get(word) : compoundSpelling(word));
+    if (!preferred) continue;
     const token = starts.get(start);
-    if (!token?.isNoun() || token.posDetail1 === '固有名詞') continue;
+    if (!token?.isNoun()) continue;
     if (token.surface !== word) {
-      // 語末の重複文字や転置した断片が別のトークンになる場合に限定する。
       const next = starts.get(token.end);
-      if (!next || next.posDetail1 === '固有名詞' || token.surface + next.surface !== word ||
-          !standard.has(word) || !(token.surface === standard.get(word) || token.posDetail1 === '代名詞')) continue;
-    } else if (token.baseForm !== '*' && !voiced.has(word)) continue;
+      if (!next || next.posDetail1 === '固有名詞' || token.surface + next.surface !== word) continue;
+      // 一字落ちた色名が人名に分割されても、残る普通名詞と正式な複合語が一致する場合は補える。
+      const prefix = qualifier.exec(preferred)?.[0];
+      const lostPrefixLetter = prefix && token.surface.length + 1 === prefix.length &&
+        standard.has(word) && next.isNoun() && prefix + next.surface === preferred;
+      if (!lostPrefixLetter && (token.posDetail1 === '固有名詞' ||
+          !(token.surface === preferred || token.posDetail1 === '代名詞' ||
+            token.surface === prefix && next.baseForm === '*'))) continue;
+    } else if (token.posDetail1 === '固有名詞' || token.baseForm !== '*' && !voiced.has(word)) continue;
     if (/[A-Za-z0-9_・]$/u.test(ctx.text[start - 1] ?? '') ||
         /^(?:[A-Za-z0-9_・]|さん|氏|様|選手|社長|株式会社)/u.test(ctx.text.slice(start + word.length, start + word.length + 5))) continue;
-    let preferred = voiced.get(word) ?? standard.get(word);
-    if (!standard.has(word) && !preferred) {
-      const prefix = qualifier.exec(word)?.[0];
-      const base = prefix && standard.get(word.slice(prefix.length));
-      if (base) preferred = prefix + base;
-    }
-    if (preferred) yield { start, word, preferred };
+    yield { start, word, preferred };
   }
 }

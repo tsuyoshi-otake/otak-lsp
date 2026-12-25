@@ -1,6 +1,7 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { IDIOM_HEADWORDS } from './idiomHeadwords';
 import { indexPredicateRepairs, matchIdiomFragments } from './idiomFragments';
+import { createNounFragmentMatcher } from './idiomNounSpelling';
 import { indexIdiomReadings, matchIdiomReading } from './idiomReading';
 import { createIdiomMeaningMatcher } from './idiomMeaning';
 import { isIchidan } from './idiomVerbForms';
@@ -63,6 +64,7 @@ interface Form {
   stem: string;
   ending: RegExp;
   missingParticle?: number;
+  alternateEndings?: readonly RegExp[];
 }
 
 function canonical(phrase: string): Form {
@@ -93,10 +95,20 @@ function indexSpellings(headwords: readonly string[]) {
     if (phrase.length < 3 || phrase.length > MAX_LENGTH || !/^[一-龠々ぁ-ゖァ-ヺー]+$/u.test(phrase)) continue;
     forms.set(phrase, canonical(phrase));
   }
-  const valid = new Set(Array.from(forms.values(), form => form.stem));
+  // 「名詞」「名詞＋する」など同じ語幹への修正は一つにまとめ、接続できる語尾を残す。
+  // 読みと意味の照合には活用前の見出しが必要なので、元の forms は変更しない。
+  const spellings = new Map<string, Form>();
+  for (const form of forms.values()) {
+    const prior = spellings.get(form.stem);
+    if (!prior) spellings.set(form.stem, form);
+    else if (prior.ending !== form.ending && !prior.alternateEndings?.includes(form.ending)) {
+      const endings = [...(prior.alternateEndings ?? []), prior.ending];
+      spellings.set(form.stem, { ...form, phrase: form.stem, alternateEndings: endings });
+    }
+  }
   const index = new Map<string, Bucket>();
   function add(key: string, form: Form): void {
-    if (key.length < (form.missingParticle ? 2 : 3) || valid.has(key) || forms.has(key)) return;
+    if (key.length < (form.missingParticle ? 2 : 3) || spellings.has(key) || forms.has(key)) return;
     const start = key.slice(0, 2);
     let bucket = index.get(start);
     if (!bucket) {
@@ -105,14 +117,14 @@ function indexSpellings(headwords: readonly string[]) {
     }
     bucket.lengths.add(key.length);
     const previous = bucket.targets.get(key);
-    if (previous && previous.phrase !== form.phrase) {
+    if (previous && previous.stem !== form.stem) {
       bucket.targets.set(key, null);
     } else if (previous === undefined) {
       bucket.targets.set(key, form);
     }
   }
 
-  for (const form of forms.values()) {
+  for (const form of spellings.values()) {
     const { stem } = form;
     if (stem.length < 3 || !HAN.test(stem)) continue;
     const kanji = stem.replace(/[^一-龠]/gu, '').length;
@@ -126,7 +138,7 @@ function indexSpellings(headwords: readonly string[]) {
         // 「持ち帰る→持帰る」のような送り仮名の省略や、「手に汗握る」の助詞省略は許容する。
         if (HAN.test(char) || !HAN.test(left.slice(-1)) || !HAN.test(right[0] ?? '')) add(left + right, form);
       }
-      if (internal && form.ending !== NOMINAL_END && /^[をが]$/u.test(char)
+      if (internal && (form.ending !== NOMINAL_END || form.alternateEndings) && /^[をが]$/u.test(char)
           && HAN.test(left.slice(-1)) && HAN.test(right[0]) && !PARTICLE.test(right)
           && !/^(?:手に汗を握|耳を貸|手を貸|目を見|足を踏み入)/u.test(stem)) {
         add(left + right, { ...form, missingParticle: i });
@@ -145,6 +157,7 @@ function indexSpellings(headwords: readonly string[]) {
   return {
     index, readings: indexIdiomReadings(forms.values()), matchMeaning: createIdiomMeaningMatcher(forms.values()),
     predicates: indexPredicateRepairs(forms.keys()),
+    nounFragment: createNounFragmentMatcher(forms.keys()),
   };
 }
 
@@ -182,7 +195,7 @@ function expandsValidNoun(surface: string, stem: string, text: string, start: nu
 
 // 既存の個別ルールを優先する。語の部分訂正と句全体の訂正を同時に出さない。
 export function createIdiomSpellingChecker(expressions: readonly string[]) {
-  const { index, readings, matchMeaning, predicates } = indexSpellings([...IDIOM_HEADWORDS, ...expressions, ...IDIOM_SLOT_HEADWORDS]);
+  const { index, readings, matchMeaning, predicates, nounFragment } = indexSpellings([...IDIOM_HEADWORDS, ...expressions, ...IDIOM_SLOT_HEADWORDS]);
   return (ctx: ProofreadingRuleContext, previous: readonly ProofreadingDiagnostic[], tokens: readonly Token[] = []): ProofreadingDiagnostic[] => {
     const { text } = ctx;
     const occupied = new Map<number, Set<number>>();
@@ -200,8 +213,8 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
       const reading = tokens[tokenIndex]?.start === i && HAN.test(text[i])
         ? matchIdiomReading(readings, text, tokens, tokenIndex) : undefined;
       const meaning = matchMeaning(text, i, tokens, tokenIndex);
-      const fragment = !meaning && !reading && tokens[tokenIndex]?.start === i
-        ? matchIdiomFragments(text, tokens, tokenIndex, predicates) : undefined;
+      const fragment = !meaning && !reading && tokens[tokenIndex]?.start === i && tokens[tokenIndex].isNoun()
+        ? matchIdiomFragments(text, tokens, tokenIndex, predicates) ?? nounFragment(text, tokens, tokenIndex) : undefined;
       if (!bucket && !reading && !fragment && !meaning) continue;
       // 正用や正しい活用が出現したら、その内側にある短い誤字候補も採用しない。
       const valid = bucket?.valid.find(({ stem, ending }) => text.startsWith(stem, i)
@@ -216,7 +229,9 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
       for (const length of bucket?.lengths ?? []) {
         if (i + length > text.length) continue;
         const candidate = bucket?.targets.get(text.slice(i, i + length));
-        if (!candidate || !candidate.ending.test(text.slice(i + length, i + length + 5))) continue;
+        if (!candidate) continue;
+        const suffix = text.slice(i + length, i + length + 5);
+        if (!candidate.ending.test(suffix) && !candidate.alternateEndings?.some(ending => ending.test(suffix))) continue;
         if (candidate.missingParticle && !isParticleGap(text, i, i + length, candidate.missingParticle, tokens, tokenIndex)) continue;
         if (target && target.phrase !== candidate.phrase) {
           ambiguous = true;

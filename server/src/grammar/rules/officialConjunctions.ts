@@ -15,6 +15,18 @@ interface OfficialConjunctions {
 
 type ConjunctionOccurrence = Pick<Token, 'surface' | 'start' | 'end'>;
 
+// 列挙を結ぶ「並び／に」は名詞列と格助詞の境界にもなる。
+// 「席順の並びに」のような名詞用法は含めない。
+export function isSplitNarabini(tokens: readonly Token[], index: number): boolean {
+  const prev = tokens[index - 1];
+  const token = tokens[index];
+  const next = tokens[index + 1];
+  const head = tokens[index + 2];
+  return token.surface === '並び' && token.pos === '名詞' && prev?.pos === '名詞' &&
+    prev.end === token.start && token.end === next?.start && next.surface === 'に' && next.pos === '助詞' &&
+    next.end === head?.start && (head.pos === '名詞' || head.pos === '接頭詞');
+}
+
 function getConjunctions(
   sentence: Sentence,
   primary: ConjunctionSpelling,
@@ -38,8 +50,7 @@ function getConjunctions(
       if (prev?.pos !== '名詞' || prev.end !== token.start || token.end !== next?.start) continue;
       if (token.pos === '助詞' && token.surface === primary.hiragana && next.pos === '名詞') {
         found.push(token);
-      } else if (token.pos === '名詞' && token.surface === '並び' && next.surface === 'に' &&
-                 next.pos === '助詞' && tokens[i + 2]?.pos === '名詞' && next.end === tokens[i + 2].start) {
+      } else if (isSplitNarabini(tokens, i)) {
         found.push({ surface: '並びに', start: token.start, end: next.end });
       }
     }

@@ -16,6 +16,7 @@ import {
 import { containsJapanese } from '../../utils/regexPatterns';
 import { isBlank } from '../../utils/stringUtils';
 import { isHonorificNaruParticle } from './honorificErrorRule';
+import { isSplitNarabini } from './officialConjunctions';
 
 /**
  * 助詞連続使用検出ルール
@@ -48,7 +49,7 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
   private static readonly INDIRECT_QUESTION_FORMS = ['かどうか', 'か否か'];
   // 「資料を参考に」など、前置きの末尾になる機能語。前の名詞や本動詞には依存しない。
   private static readonly ADJUNCT_HEADS = new Set([
-    '対象', '中心', '基準', '契機', '機会', '参考', 'もと', '基', '元', '軸', '柱',
+    '対象', '目的', '中心', '基準', '契機', '機会', '参考', 'もと', '基', '元', '軸', '柱',
     '目安', '目途', 'めど', '限り', '境', '区切り', '皮切り', '背景', '前提', '理由', '役',
     '前', '機', '胸', '手掛かり', '手がかり', '合言葉', '念頭', '条件', '単位', '限度', '上限', '下限'
   ]);
@@ -134,6 +135,9 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
     if (ParticleRepetitionRule.CONDITION_NOUNS.has(prev.surface)) return '条件を表すに';
     if (prev.posDetail1 === '形容動詞語幹') return '様態を表すに';
     const next = tokens[index + 1];
+    if (/(?:との間|の相互間)$/u.test(before)) return '関係を表すに';
+    if (/^(?:共通|共同|一律|同時)$/u.test(prev.surface) && next?.start === particle.end &&
+        (next.pos === '動詞' || (next.posDetail1 === 'サ変接続' && tokens[index + 2]?.baseForm === 'する'))) return '様態を表すに';
     if (next?.pos === '動詞' && next.start === particle.end) {
       if (next.baseForm === '限る') return '限定を表すに';
       if (next.baseForm === 'する' && ParticleRepetitionRule.RESULT_NOUNS.has(prev.surface)) return '状態を表すに';
@@ -143,6 +147,9 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
 
   private deRole(tokens: Token[], index: number, before: string): string {
     const prev = tokens[index - 1];
+    // 広域の地名を示す「で」と、具体的な活動場所を示す「で」を分ける。
+    if (/[都道府県市区町村]$/u.test(before) && prev?.posDetail1 === '接尾' &&
+        tokens[index - 2]?.posDetail2 === '地域') return '地域ので';
     if (/(?:法律|条例|規則|政令|省令|府令|訓令|規程)$/u.test(before)) return '規定の根拠を表すで';
     if (/(?:一瞬|短時間|分間|時間|秒間)$/u.test(before)) return '所要時間ので';
     if (/(?:電話|メール|郵便|電車|自転車|バス|船|現金|カード|手書き|一括|方式|手法|言語|[A-Za-z])$/u.test(before) ||
@@ -210,10 +217,15 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
       i += 2;
       if (!advanceToNoun()) return false;
     }
-    while (adjacent() && tokens[i].pos === '名詞') i++;
+    if (marker === 'が' && tokens[i].surface === 'もの' &&
+        tokens[i + 1]?.surface === 'で' && tokens[i + 2]?.surface === 'ある' &&
+        /^(?:とき|場合)$/u.test(tokens[i + 3]?.surface ?? '') && tokens[i + 3].start === tokens[i].end + 3) return true;
+    while (adjacent() && (tokens[i].pos === '名詞' ||
+           (tokens[i].pos === '接頭詞' && tokens[i + 1]?.pos === '名詞' && tokens[i].end === tokens[i + 1].start))) i++;
     // 「届け出た本人又は代理人に」のように、被修飾名詞が並列される場合。
     if (adjacent() && /^(?:又は|若しくは|及び|並びに|または|および)$/u.test(tokens[i].surface)) {
       i++;
+      if (adjacent() && tokens[i].pos === '連体詞') i++;
       if (!adjacent() || tokens[i].pos !== '名詞') return false;
       while (adjacent() && tokens[i].pos === '名詞') i++;
     }
@@ -230,6 +242,13 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
   // 無視せず役割ごとに数えることで、同じ役割の反復は引き続き検出する。
   private clauseRole(tokens: Token[], index: number, before: string, after: string): string | undefined {
     const marker = tokens[index].surface;
+    const prev = tokens[index - 1];
+    // 「誰か」「どこか」の「か」は疑問詞と一体で不定の人や場所を表す。
+    // 「甲か乙か」など、普通名詞の選択を示す助詞とは区別する。
+    if (marker === 'か' && prev?.end === tokens[index].start &&
+        /^(?:誰|だれ|何|なに|どこ|何処|どれ|いつ|どなた|いずれ|どちら)$/u.test(prev.surface)) return '不定語の' + prev.surface + marker;
+    if (marker === 'は' && (this.isTemporal(tokens, index) ||
+        /(?:今日|昨日|明日|先日|当時|以前|今後|今回|前回|次回|この度|本日|当面|当初|これまで|今まで|[0-9０-９〇一二三四五六七八九十](?:年|月|日|年度))$/u.test(before))) return '時を示すは';
     // 旧表記の「行つた日」等では促音を含む過去形が名詞に分割される。
     // 後続の形式名詞や時点を確認し、単に「つ」を含む名詞は除外しない。
     if (/^(?:を|が|に|と)$/u.test(marker) &&
@@ -245,6 +264,8 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
     if (marker === 'に' && /^(?:規定する|掲げる|相当する|該当する|応じた|定める|係る|基づ[きく])/u.test(after)) return '参照のに';
     if (this.isRelativeClauseCase(tokens, index)) return '連体節の' + marker;
     if (marker === 'と' && /^(?:同様|同一|同等|同額)/u.test(after)) return '比較のと';
+    if (marker === 'と' && /^(?:書い|述べ|記載し|表記し|呼ん|答え|読ん|言っ)/u.test(after)) return '引用のと';
+    if (marker === 'という' && /^(?:ふう|風|よう)に/u.test(after)) return '様態のという';
     // 「甲と乙とを」の末尾は、列挙した全体に格助詞を付ける位置。
     const next = tokens[index + 1];
     if (marker === 'と' && next?.pos === '助詞' && tokens[index].end === next.start &&
@@ -258,6 +279,7 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
       return '法的根拠' + marker;
     }
     if (marker === 'に関する') {
+      if (/^(?:規定|基準|規程)に関する(?:事項|情報|記録)/u.test(after)) return '規定の対象に関する';
       // 所掌事務の末尾「…に関すること。」と、その中の連体修飾を区別する。
       // 「ことを」「ことが」のように本文が続く場合は同じ役割として数える。
       // 「分野に関する調査に関する業務の調整に関すること」では業務の範囲も独立する。
@@ -451,6 +473,10 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
     for (let index = 0; index < sentence.tokens.length; index++) {
       const token = sentence.tokens[index];
       const prev = index > 0 ? sentence.tokens[index - 1] : undefined;
+      if (token.surface === 'に' && prev?.surface === '並び' && isSplitNarabini(sentence.tokens, index - 1)) {
+        segmentIndex++;
+        continue;
+      }
 
       // 発話や挿入句の内外では助詞の係り先が異なる。引用内の重複は引き続き検査する。
       if (/[、，,；;\n\r]/.test(token.surface) ||
@@ -475,6 +501,9 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
       if (ParticleRepetitionRule.IGNORED_PARTICLES.has(token.surface)) {
         continue;
       }
+      // 名詞を挙げる「とか」は「も」と同じく各項目に付く。
+      if (token.surface === 'とか' && token.posDetail1 === '並立助詞' &&
+          prev?.pos === '名詞' && prev.end === token.start) continue;
       // 「が＋名詞＋で」は次の主語だけを別に数える。他の格まで区切ると
       // 「私が駅で公園で」のような場所の重複を見落とす。
       if (this.endsNominalPredicate(sentence.tokens, index)) subjectGroup++;

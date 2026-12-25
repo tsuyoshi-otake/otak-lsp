@@ -45,6 +45,16 @@ const PROCESS = /(?:作業|手順|変更|確認|申請|承認|決裁|依頼|検�
 
 // 「計画」「区域」だけでは正式名称とは限らない。指定を示す語や区分、後続の手続も確かめる。
 function isRegulatedName(name: string, after: string): boolean {
+  // 人名・担当分野を冠した役職や、設置・所掌の対象となる官署や会議体。
+  if (/(?:大臣|政務官|副大臣)$/u.test(name) && /^(?:[はがのに]|を務め)/u.test(after)) return true;
+  if (/(?:庁|省|局|本部|会議)$/u.test(name) && /^(?:の(?:所掌|所管)|を(?:設置|置く|開催))/u.test(after)) return true;
+  if (/(?:組合員|加入者|被保険者|在職者|職員)等?期間$/u.test(name)) return true;
+  if (/(?:入所|在籍|就学|入院|通所)等?(?:児童|生徒|学生|幼児|利用者)$/u.test(name)) return true;
+  if (/(?:担保|弁済|賠償|保証)責任$|(?:付|対象|積立|定期|普通)(?:預貯金|預金|貯金)$/u.test(name)) return true;
+  if (/(?:情報|登録|記録|台帳)ファイル$|(?:利用|活用)計画$|認証書$/u.test(name)) return true;
+  if (/証$/u.test(name) && /^(?:の用紙|[をの](?:交付|発行|返納|提示))/u.test(after)) return true;
+  if (/(?:道路|工事|事業|建設|施設|公共|鉄道)用地$|用(?:ため池|貯水池|資産)$/u.test(name)) return true;
+  if (/(?:対応|耐震|防火|免震|防音|適合|保護)構造$|(?:断面|表面|床面|投影面)積$/u.test(name)) return true;
   // 法令の題名に含まれる「…の…に関する法律」は「の」で名詞列が途切れる。
   if (/^(?:の[\p{Script=Han}\p{Script=Katakana}ー]{1,16})?に関する(?:法律|政令|省令|条例|規則|(?:臨時|特別|緊急)?措置法)/u.test(after)) return true;
   // 組織を定める法令名、組織の構成員、複数の組織の関係を示す「…間」。
@@ -74,6 +84,8 @@ function isRegulatedName(name: string, after: string): boolean {
   // 「Aその他省令で定めるB」のAは、定められた分類の一例。
   if (/^その他(?:の)?\p{Script=Han}{0,10}(?:法律|政令|省令|府令|規則|条例)で(?:定め|指定)/u.test(after)) return true;
   const classified = /^(?:当該|認定|登録|対象|指定|特定|管轄|所轄|一般|特別|第?[0-9０-９一二三四五六七八九十]{1,3}種)|型/u.test(name);
+  if (classified && /業(?:許可|免許|登録|者)$/u.test(name)) return true;
+  if (classified && /(?:販売|貸与|貸付|給付)$/u.test(name) && /^の(?:提供|いずれか|対象)/u.test(after)) return true;
   if (classified && /(?:計画|(?:区域|地区)[内外]?|事業|業務|営業|事業者|事業所|取引|契約|施設|介護|支援|サービス|学校|病院|園|ホーム|マンション|住宅|工場|対象物|建築物|工作物)$/u.test(name)) return true;
   if (classified && /(?:貸与|貸付|譲渡|給付)$/u.test(name) && /^に(?:係る|関する|要する)/u.test(after)) return true;
   if (classified && /(?:車両|自動車|自転車|輸送船|航行船|事業用資産|有価証券|暗号資産|投資信託|企業年金|医療機器|医薬品|放射性物質|燃料物質|対象物質|河川流域|専用施設)$/u.test(name)) return true;
@@ -151,6 +163,9 @@ const FRACTION = new RegExp(
   `^(?:年|月|日|縮尺)?${AMOUNT}分の${AMOUNT}(?:(?:以上|超)${AMOUNT}分の${AMOUNT})?(?:以上|以下|以内|未満)?$`, 'u'
 );
 const RATIO = new RegExp(`^${AMOUNT}(?:対${AMOUNT}){1,3}$`, 'u');
+const RATE_CHANGE = new RegExp(`^${AMOUNT}(?:パーセント|％|%|割)(?:以上|以下|未満|程度)(?:増加|減少|上昇|低下|増減|拡大|縮小)$`, 'u');
+// 二国間協議の呼称。数式を含む任意の名詞列には適用しない。
+const BILATERAL = /^\p{Script=Han}{2}[0-9０-９]プラス[0-9０-９]$/u;
 const DECIMAL_PLACE = new RegExp(`^小数(?:点以下|第)${AMOUNT}(?:位|桁)(?:未満|以下|以上|まで)?$`, 'u');
 // 和文の小数点「・」は列挙の境界にもなるため、数字だけの部分は切り分けた後で扱う。
 const DIGITS = /^[0-9０-９〇零一二三四五六七八九]+$/u;
@@ -181,7 +196,8 @@ const COORDINATE = new RegExp(
 export function isQuantity(chain: string, after = ''): boolean {
   if (chain.length > 64) return false;
   if (QUANTITY.test(chain) || FRACTION.test(chain) || COORDINATE.test(chain) || DIGITS.test(chain)
-      || RATIO.test(chain) || DECIMAL_PLACE.test(chain) || FISCAL_SPAN.test(chain) || RELATIVE_SPAN.test(chain)) return true;
+      || RATIO.test(chain) || RATE_CHANGE.test(chain) || BILATERAL.test(chain)
+      || DECIMAL_PLACE.test(chain) || FISCAL_SPAN.test(chain) || RELATIVE_SPAN.test(chain)) return true;
   if (chain.match(PROCESS)) return false;
   if (ADDRESS.test(chain) || ITEM_COUNT.test(chain)) return true;
   if (!/[0-9０-９]/u.test(chain)) return false;

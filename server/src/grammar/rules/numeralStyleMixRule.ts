@@ -126,7 +126,7 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
       if (/[（(]$/u.test(before) && /^[）)]/u.test(after) &&
           (ANNEX_PREFIX.test(text.slice(Math.max(0, match.index - 12), match.index - 1)
             .replace(/[〇一二三四五六七八九十百千]{1,8}$/u, '')) ||
-           /^[）)]の(?:表|項|欄|号|規定|区分|部分|細目)/u.test(text.slice(end, end + 6)))) continue;
+           /^[）)](?:算式|計算式|の(?:表|項|欄|号|規定|区分|部分|細目))/u.test(text.slice(end, end + 6)))) continue;
       if (/^の[一二三四五六七八九十百]+(?:、|及び|又は|から|に掲げ)/u.test(text.slice(end, end + 16)) &&
           /(?:^|[　、，\n]|及び|又は|並びに|若しくは)$/u.test(before)) continue;
       if (/[（(]$/u.test(before) && /^[）)]/u.test(after) &&

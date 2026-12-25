@@ -8,6 +8,7 @@ const unitReadings = new Map([
   ['場', 'ジョウ'], ['機', 'キ'], ['車', 'シャ'], ['船', 'セン'], ['証', 'ショウ'], ['券', 'ケン'],
   ['表', 'ヒョウ'], ['図', 'ズ'], ['書', 'ショ'], ['計', 'ケイ'], ['法', 'ホウ'], ['版', 'バン'],
   ['型', 'ガタ'], ['品', 'ヒン'], ['業', 'ギョウ'], ['者', 'シャ'],
+  ['欄', 'ラン'], ['録', 'ロク'], ['状', 'ジョウ'], ['票', 'ヒョウ'], ['系', 'ケイ'], ['科', 'カ'],
 ]);
 const unitPrefix = '^(?:時間|担当者|責任者|向け|' + [...unitReadings.keys()].join('|') + ')';
 
@@ -32,6 +33,9 @@ export function sceneField(modifier: RegExp): Clue {
 export function sceneClues(modifier: RegExp, relation: RegExp): [Clue, Clue, Clue] {
   // 読点や別の目的語を越えず、短い連体節や手段・場所を挟む場合も扱う。
   const dependent = new RegExp('^(?:からの?|までの?|[のはもがをでにへ])(?:は|も)?[^、，を。]{0,10}?(?:' + relation.source + ')', 'u');
+  // 「AとBの相性」の B が属性に対応する場合。引用や独立した述語には広げない。
+  const comparison = new RegExp('^と[一-龯ァ-ヺー]{0,6}(?:' + relation.source +
+    ')[一-龯ァ-ヺー]{0,6}の(?:相性|違い|差異|比較|境界|区別|関係|共通点)', 'u');
   const reversed = new RegExp('(?:' + relation.source + ')(?:[をがでに][^、，を]{1,9})?(?:した|する|された|される|った|いた|た|ている|ていた|る|の)' +
     '(?:[一-龯ァ-ヺー]{1,8}の?)?$', 'u');
   const direct = predicate('をがはも', relation);
@@ -41,7 +45,7 @@ export function sceneClues(modifier: RegExp, relation: RegExp): [Clue, Clue, Clu
     '(?:を|が|の|で|から|は|に)(?:は|も)?(?:さらに|詳しく|新たに|正確に|改めて)?(?:' + relation.source + ')', 'u');
   return [
     sceneField(modifier),
-    context => dependent.test(context.right) || direct(context) || withUnit.test(context.right) ||
+    context => dependent.test(context.right) || comparison.test(context.right) || direct(context) || withUnit.test(context.right) ||
       reversed.test(context.leftClause),
     context => withUnit.test(context.right),
   ];

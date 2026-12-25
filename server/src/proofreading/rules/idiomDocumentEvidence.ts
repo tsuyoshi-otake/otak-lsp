@@ -94,7 +94,7 @@ export function checkIdiomDocumentEvidence(
 function recurringPredicates(ctx: ProofreadingRuleContext, tokens: readonly Token[], frames: readonly NounFrame[]) {
   const anchors = new Map<string, Map<string, number>>();
   for (const { particle, head, modifier, sahen, key } of frames) {
-    if (sahen || head.proper || modifier?.proper || !/^[をがに]\/[一-龠].{2,7}$/u.test(key)) continue;
+    if (sahen || head.proper || modifier?.proper || !/^[をがに]\/[一-龠ぁ-ゖ]{2,8}$/u.test(key)) continue;
     const anchor = ctx.text.slice(tokens[modifier?.first ?? head.first].start, tokens[particle].end);
     const actions = anchors.get(anchor) ?? new Map<string, number>();
     actions.set(key, (actions.get(key) ?? 0) + 1);
@@ -128,7 +128,7 @@ function recurringPredicates(ctx: ProofreadingRuleContext, tokens: readonly Toke
     if (!key || (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(p.start, ctx.bracketRanges))) continue;
     let index = indexes.get(key);
     if (!index) {
-      index = indexPredicateRepairs([key]);
+      index = indexPredicateRepairs([key], true);
       indexes.set(key, index);
     }
     const repair = damagedPredicate(ctx.text, tokens, i, verb, index);

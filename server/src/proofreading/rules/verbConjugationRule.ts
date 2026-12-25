@@ -189,6 +189,12 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
   }
   const { stem, continuative, irrealis, onbin, potential } = form;
   const writtenPastStem = stem + onbin;
+  // 「遊びたさ」「読みたそうな」の願望の「た」が、過去の「た」と解析される場合がある。
+  // 連用形と接尾語の組で判別し、撥音便の「読んた」や過去の伝聞とは区別する。
+  if (verb.surface === stem + continuative && next.surface === 'た' &&
+      ((after?.surface === 'さ' && after.posDetail1 === '接尾') ||
+       (after?.surface === 'そう' && (after.posDetail1 === '接尾' ||
+         last?.surface === 'な' || last?.surface === 'に')))) return;
   // 「待た」「育た」は未然形そのものと同じ表層になる。「ない」「ず」「せる」などが
   // 続く未然形は保ち、過去形の終止・引用・連体と判別できる場合だけ促音を補う。
   if (verb.baseForm.endsWith('つ') && onbin === 'っ' && verb.conjugationForm === '未然形' &&
