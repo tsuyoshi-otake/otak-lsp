@@ -5,6 +5,7 @@ export interface NounContext {
   afterCase: string;
   afterAdjunct: string;
   afterCaseGoalPredicate: string;
+  nominalAction?: { modifier: string; action: string; requirePredicate: boolean };
 }
 
 // 語義の根拠は同じ節の格関係・複合語の境界・意味分野を組み合わせる。
@@ -41,10 +42,20 @@ export function attribute(pattern: RegExp): Clue {
 // 「市民研修講師を招く」「市民研修の講師が招かれる」のように、複合語と
 // 連体修飾で共通の中心語を使う。分野と動作の両方が合う場合のみ根拠にする。
 export function governedBy(modifier: RegExp, verb: RegExp): Frame {
-  const head = prefix(new RegExp('(?:' + modifier.source + ')(?:の|への|向けの|用の|に関する)?', 'u'));
+  const head = new RegExp('(?:' + modifier.source + ')' +
+    '(?:の|[でもへと]の|向けの|用の|からの|に関する|についての|のための|に必要な|に対する)?$', 'u');
+  // 活用する述語は語幹、名詞化した動作は形態素全体で照合する。
+  const wholeAction = new RegExp('^(?:' + verb.source + ')$', 'u');
   const related = predicate('をはもが', verb);
   const object = transitive(verb);
-  return [head, context => related(context) || object(context)];
+  return [
+    context => head.test(context.nominalAction?.modifier ?? context.leftClause),
+    context => {
+      const event = context.nominalAction;
+      if (event && !wholeAction.test(event.action)) return false;
+      return (event && !event.requirePredicate) || related(context) || object(context);
+    },
+  ];
 }
 
 export function argument(pattern: RegExp, particle = 'を'): Clue {

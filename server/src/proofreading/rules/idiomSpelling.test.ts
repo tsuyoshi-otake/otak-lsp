@@ -1,0 +1,168 @@
+import * as fc from 'fast-check';
+import { MeCabAnalyzer } from '../../mecab/analyzer';
+import { computeLineStarts, offsetToLineAndCharacter } from '../../utils/lineStarts';
+import { BracketRangeDetector } from '../bracketRangeDetector';
+import { IDIOM_HEADWORDS } from './idiomHeadwords';
+import { createIdiomSpellingChecker } from './idiomSpelling';
+import { checkIdiomUsage } from './idiomUsage';
+
+function context(text: string, checkInBrackets = true) {
+  const bracketDetector = new BracketRangeDetector();
+  const starts = computeLineStarts(text);
+  return {
+    text, checkInBrackets, bracketDetector, bracketRanges: bracketDetector.detect(text),
+    offsetToPosition: (offset: number) => offsetToLineAndCharacter(starts, offset),
+  };
+}
+
+function corrected(text: string) {
+  const found = checkIdiomUsage(context(text));
+  expect(found).toHaveLength(1);
+  const [{ range, suggestions }] = found;
+  return text.slice(0, range.start.character) + suggestions?.[0] + text.slice(range.end.character);
+}
+
+describe('正用形を索引にした慣用句の照合', () => {
+  it('登録されていない目的語と動詞の組み合わせも、格と語境界から二度打ちを検出する', async () => {
+    const analyzer = new MeCabAnalyzer();
+    for (const [bad, good] of [
+      ['望遠鏡を支支える。', '望遠鏡を支える。'],
+      ['🧭重い錨を揚揚げた。', '🧭重い錨を揚げた。'],
+      ['古い城の門を閉閉じた。', '古い城の門を閉じた。'],
+      ['この区画の灯りを消消しました。', 'この区画の灯りを消しました。']
+    ]) {
+      const hits = checkIdiomUsage(context(bad), await analyzer.analyze(bad));
+      expect(hits).toHaveLength(1);
+      const [{ range, suggestions }] = hits;
+      expect(bad.slice(0, range.start.character) + suggestions?.[0] + bad.slice(range.end.character)).toBe(good);
+      expect(checkIdiomUsage(context(good), await analyzer.analyze(good))).toEqual([]);
+    }
+    for (const text of ['「望遠鏡を支支える」', '鏡を支 支える。', '研究会会長を招く。', '楽器を生き生きと演奏する。']) {
+      expect(checkIdiomUsage(context(text, false), await analyzer.analyze(text))).toEqual([]);
+    }
+  });
+
+  it.each([
+    ['先週の講演は目から鱗が落ちちました。', '先週の講演は目から鱗が落ちました。'],
+    ['余計なことに首を突っ込込んでしまった。', '余計なことに首を突っ込んでしまった。'],
+    ['同僚の手の内を明明かさない。', '同僚の手の内を明かさない。'],
+    ['契約に先立って気をき引締めてほしい。', '契約に先立って気を引き締めてほしい。'],
+    ['このままでは二足のを踏みそうだ。', 'このままでは二の足を踏みそうだ。'],
+    ['迎えを待つ子の肩に力が入り、肩のを力抜いた。', '迎えを待つ子の肩に力が入り、肩の力を抜いた。'],
+    ['彼が顔に泥塗をった。', '彼が顔に泥を塗った。'],
+    ['音楽に耳を傾傾ければ落ち着く。', '音楽に耳を傾ければ落ち着く。'],
+    ['ここで白羽のが立つのは誰だろう。', 'ここで白羽の矢が立つのは誰だろう。'],
+    ['立つ鳥跡を濁さすという言葉を覚えた。', '立つ鳥跡を濁さずという言葉を覚えた。'],
+    ['高い目標を掲げて切磋磨に励む。', '高い目標を掲げて切磋琢磨に励む。'],
+    ['まさに温知故新である。', 'まさに温故知新である。'],
+    ['地元の催しに顔を久しぶりに足しました。', '地元の催しに顔を久しぶりに出しました。'],
+    ['支援センターに足を何度も学んでくれた。', '支援センターに足を何度も運んでくれた。'],
+    ['厳しい条件に二の足を積まなかった。', '厳しい条件に二の足を踏まなかった。'],
+    ['裏方として身を粒にして働いていた。', '裏方として身を粉にして働いていた。'],
+    ['移民の詩が再び脚効を浴びるようになった。', '移民の詩が再び脚光を浴びるようになった。'],
+    ['近況の話に見事な鼻を咲かしました。', '近況の話に見事な花を咲かしました。'],
+    ['子どもたちは手に水を握りながら応援した。', '子どもたちは手に汗を握りながら応援した。'],
+    ['その案に真摯に耳を片向けた。', 'その案に真摯に耳を傾けた。'],
+    ['国際交流大使の候補として姉に白羽の矢が当たつと聞いた。', '国際交流大使の候補として姉に白羽の矢が立つと聞いた。'],
+  ])('「%s」の変更後に同じ指摘を繰り返さない', (bad, good) => {
+    expect(corrected(bad)).toBe(good);
+    expect(checkIdiomUsage(context(good))).toEqual([]);
+  });
+
+  it('既存の定型表現や似た別表現を誤記としない', () => {
+    const text = IDIOM_HEADWORDS.map(phrase => '「' + phrase + '」。').join('\n');
+    expect(checkIdiomUsage(context(text))).toEqual([]);
+  });
+
+  it.each([
+    '運よく欲しかった本が手に入る。',
+    '観客の一人が腹を立てて帰った。',
+    '子どもがかかとを返した。',
+    '姉は手に汗握る試合を見ていた。',
+    '軍隊の一員が隊列を乱して自軍を抜いた。',
+    '解剖学の講義で、私たちは動物の足を学んだ。',
+    '人物のイラストにもう一人の顔を足した。',
+    '新しい模型では第二の足を組むことができる。',
+    '手に水を握って洗い場まで運んだ。',
+    '家族のために身を犠牲にして働いた。',
+    '彼は小さな円を切る。',
+    '国立公園の案内図に載った。',
+    '隣の誰かが釘を指した。',
+    '立っている人の頭を数えてくれた。',
+    '遠い日の友を思う心を歌った。',
+    '心を抱いて生まれてきた。',
+    '軽く腹を締めて立つ。',
+    '自然に肩を戻した。',
+    '白羽の矢が   当たつという断片を記録した。',
+    '古い石橋をたたいて\n歩いた。',
+    '顔に   泥塗をった。',
+    '斜めの線が目を凝らすと浮かび上がる。',
+  ])('「%s」の字義用法や境界を保つ', text => {
+    expect(checkIdiomUsage(context(text))).toEqual([]);
+  });
+
+  it('辞書で語を補う位置が一意に決まらなければ訂正を控える', () => {
+    const check = createIdiomSpellingChecker(['青紫蘭の便り', '青黄蘭の便り']);
+    expect(check(context('青蘭の便りが届いた。'), [])).toEqual([]);
+  });
+
+  it('助詞の接続と語の読みを実辞書で照合する', async () => {
+    const analyzer = new MeCabAnalyzer();
+    const cases = [
+      ['質問は問題の確信を鋭く突いた。', '質問は問題の核心を鋭く突いた。'],
+      ['学友が異表を突いて答えた。', '学友が意表を突いて答えた。'],
+      ['新しい論点に一席を投じた。', '新しい論点に一石を投じた。'],
+      ['新作の発表がブームに博者を一層かけた。', '新作の発表がブームに拍車を一層かけた。'],
+      ['説明がどうにも用量を得ない。', '説明がどうにも要領を得ない。'],
+      ['彼女は脚光浴びました。', '彼女は脚光を浴びました。'],
+      ['部下の意見にも耳傾けてください。', '部下の意見にも耳を傾けてください。'],
+      ['私もここで腕磨きます。', '私もここで腕を磨きます。'],
+    ];
+    for (const [bad, good] of cases) {
+      const findings = checkIdiomUsage(context(bad), await analyzer.analyze(bad));
+      expect(findings).toHaveLength(1);
+      const [{ range, suggestions }] = findings;
+      expect(bad.slice(0, range.start.character) + suggestions?.[0] + bad.slice(range.end.character)).toBe(good);
+      expect(checkIdiomUsage(context(good), await analyzer.analyze(good))).toEqual([]);
+    }
+    for (const text of [
+      '年頭に置いた門松を片付けた。',
+      '投手の足運びを観察した。',
+      '観客は手に汗握りました。',
+      '彼女は「腕磨いてね」と励ましてくれた。',
+      'その薬の用量を得ないまま出発した。',
+      '予報を聞いて家族で足を運びます。',
+      '声をかけて式の席を用意した。',
+      '確信を   突いた。',
+      '新任の先生は他人の勧告に耳を傾けました。',
+    ]) expect(checkIdiomUsage(context(text), await analyzer.analyze(text))).toEqual([]);
+  });
+
+  it('後から加えた正用形でも挿入された重複を除き、活用や原文の位置を守る', () => {
+    const check = createIdiomSpellingChecker(['夜空に星を散らす']);
+    fc.assert(fc.property(
+      fc.integer({ min: 1, max: 5 }),
+      fc.constantFrom('す', 'した', 'しています', 'せば', 'さずに', 'そう'),
+      (index, suffix) => {
+        const stem = '夜空に星を散ら';
+        const actual = stem.slice(0, index) + stem.slice(index, index + 1) + stem.slice(index);
+        const text = '🌌彼は' + actual + suffix + '。';
+        const found = check(context(text), []);
+        expect(found).toHaveLength(1);
+        const [{ range, suggestions }] = found;
+        expect(text.slice(0, range.start.character) + suggestions?.[0] + text.slice(range.end.character))
+          .toBe('🌌彼は' + stem + suffix + '。');
+      },
+    ), { numRuns: 30 });
+  });
+
+  it('実辞書の分割に依存せず括弧の設定と改行後のUTF-16位置を守る', async () => {
+    const text = '「青筋を立立てる」と記した。\r\n😅彼は気を引き締締めていた。';
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    expect(checkIdiomUsage(context(text), tokens)).toHaveLength(2);
+    const found = checkIdiomUsage(context(text, false), tokens);
+    expect(found).toHaveLength(1);
+    expect(found[0].range.start).toEqual({ line: 1, character: 4 });
+    expect(found[0].suggestions).toEqual(['気を引き締め']);
+  });
+});

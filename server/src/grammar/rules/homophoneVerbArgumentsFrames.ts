@@ -40,6 +40,29 @@ export const VERB_FRAGMENTS = new Map<string, Fragment>([
 ]);
 
 export const VERB_FRAMES = new Map<string, VerbFrame>([
+  ['降る', {
+    replacement: '振', argument: /(?:手|腕|拳|旗|大漁旗|扇子|うちわ|団扇|ハンカチ|指揮棒|バット|ラケット|ゴルフクラブ|ペンライト|しっぽ|尻尾|サイコロ|首|頭)を$/u,
+    head: /(?:旗|指揮棒|うちわ|バット|ラケット|ハンカチ|ペンライト)$/u,
+    // 「土手を降る」など、経路や傾斜を表す場所には適用しない。
+    exclude: /(?:土手|山手|坂下|上手|下手|船頭|橋頭)を/u
+  }],
+  ['留める', {
+    replacement: '止', argument: /(?:自動車|車両|列車|電車|バス|タクシー|エンジン|モーター|ポンプ|時計|警報|目覚まし|アラーム|装置|機械|扇風機|換気扇|空調|運転|再生|作動|呼吸|出血|水道|電源|流れ)を$/u,
+    exclude: /留め具|固定|取り付け|ねじ|ネジ|ボルト|接着|ピンで|金具|ロープ|ひも|紐|ベルト|手首|記憶|心に|胸に|記録に|印象|記念|係留|保管|拘束|留置|待機|範囲内/u
+  }],
+  ['写す', {
+    replacement: '映', argument: /(?:映像|字幕|映画|動画|ニュース|スライド|テロップ|中継|スクリーン|番組|録画|アニメーション)を$/u,
+    exclude: /カメラ|写真|レンズ|撮影|三脚|ノート|用紙|紙に|手帳|書き写|模写|コピー|複写|複製|ダビング|筆記|手書き|書き取|鉛筆|ペンで|文字で|文字に|書き起こ/u
+  }],
+  ['上る', {
+    replacement: '登', argument: /(?:雪山|岩山|高山|山頂|稜線|岩壁|断崖|崖|絶壁|峰|岩峰|火山|山脈|頂上|裏山|山岳)[にをへ]$/u,
+    // 明確な登攀の対象に限る。高度の変化、乗り物や経路の上りは別の意味になる。
+    exclude: /上空|気流|雲|煙|太陽|月が|日が|朝日|夕日|飛行|航空機|気球|ヘリ|ロープウェイ|ケーブルカー|エレベーター|リフト|電車|登山鉄道|自動車|自転車|バスで|車で|道を|坂を|階段|話題|候補|数に|達する/u
+  }],
+  ['賭ける', {
+    replacement: '掛', argument: /(?:錠|鍵|眼鏡|めがね|メガネ|サングラス|上着|コート|ジャケット|背広|帽子|衣類|スーツ|カーテン|電話|アイロン|掃除機)を$/u,
+    exclude: /賭博|賭け事|勝負|勝敗|競馬|ポーカー|賭け金|賞品|ゲーム|勝ち負け|負けたら/u
+  }],
   ['初める', { replacement: '始', argument: BEGIN_ACTIVITY }],
   ['空ける', { replacement: '開', argument: /(?:窓|扉|ドア|障子|雨戸|引き戸|襖|シャッター|門扉|ふた|蓋|チャック|ファスナー)を$/u }],
   ['穿く', { replacement: '履', argument: /(?:靴|くつ|スニーカー|上履き|下駄|ブーツ|サンダル|シューズ|パンプス|スリッパ|長靴|草履|ローファー|ハイヒール)を$/u }],
@@ -181,7 +204,8 @@ export function matchVerbFrame(frame: VerbFrame, tokens: readonly Token[], index
     const before = text.slice(Math.max(0, token.start - 32), token.start).split(/[。！？、\s「」]/u).pop() ?? '';
     const after = text.slice(token.end, token.end + 16).split(/[。！？、\s「」]/u)[0];
     const context = before + token.surface + after;
-    if ((frame.evidence && !frame.evidence.test(context)) || frame.exclude?.test(context)) return;
+    // null は同じ候補を格だけで再提案してはいけない場合。undefined は該当する格がない場合。
+    if ((frame.evidence && !frame.evidence.test(context)) || frame.exclude?.test(context)) return null;
   }
   return { preferred, argument };
 }

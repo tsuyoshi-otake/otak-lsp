@@ -197,6 +197,11 @@ export function isLikelyPlaceName(text: string, position: number): boolean {
   const searchEnd = Math.min(position + 15, text.length);
   const subsequentText = text.substring(position, searchEnd);
 
+  // 支局名は地名が一文字でも成立する。離れた一般名詞まで地名として扱わない。
+  if (/^[一-龯々ヶ]{1,6}(?:支局|支庁|出張所|支所|分署)(?=$|[、。のにへはがを]|及び|並びに|又は|若しくは)/u.test(subsequentText)) {
+    return true;
+  }
+
   for (const suffix of CHIMEI_SUFFIX_PATTERNS) {
     let idx = subsequentText.indexOf(suffix);
     while (idx >= 0) {

@@ -46,6 +46,22 @@ describe('校正比較で確認した表現と公開設定の組合せ', () => {
       .toEqual(['こんにちわ', '少しづつ']);
   });
 
+  it('未登録の句を同じ格と述語から復元し、単語の診断と競合しない', async () => {
+    const text = '銀砂の風向時計を回す。銀砂の風向時計をそっと回した。\r\n😀銀砂の風風向時計を回そう。';
+    const issues = async (source: string, wordUsage: boolean) =>
+      (await analyze(source, { proofreading: { typo: { wordUsage } } }))
+        .filter(d => d.code === 'kana-usage' || d.code === 'idiom-usage');
+    expect(await issues(text, true)).toMatchObject([{
+      target: '風風向時計', start: { line: 1, character: 5 }, suggestions: ['風向時計']
+    }]);
+    expect(await issues(text, false)).toEqual([]);
+    expect(await issues('銀砂の風風向時計を回そう。', true)).toEqual([]);
+    const name = 'ホシカザリムシ';
+    const repeated = '森の' + name + 'を探した。';
+    const hits = await issues(repeated + repeated + '森のホシザカリムシを探す。', true);
+    expect(hits.filter(d => d.target === 'ホシザカリムシ')).toHaveLength(1);
+  });
+
   it('同じ原稿の反復から未登録語の脱落・転置を判定し、文書や除外範囲を越えない', async () => {
     const standard = 'トルフィナモード';
     const text = standard + 'を選び、' + standard + 'を解除した。\r\n😀トルフィモナードは別項を参照。';

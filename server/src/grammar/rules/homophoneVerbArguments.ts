@@ -98,7 +98,7 @@ const FAMILIES: readonly VerbFamily[] = [
   {
     alternatives: ['聞く', '聴く', '効く', '利く'],
     senses: [
-      ['効く', /(?:薬|薬剤|痛み止め|風邪薬|解熱剤|鎮痛剤|注射|治療)が$/u],
+      ['効く', /(?:薬|薬剤|痛み止め|風邪薬|解熱剤|鎮痛剤|麻酔|注射|治療|特効薬|抗生物質|抗菌剤|ワクチン|予防策|防止策|湿布|治療法|漢方|殺虫剤|洗剤|除草剤)が$/u],
       ['利く', /(?:^気|機転|融通|見通し|小回り|鼻)が$/u],
       ['聞く', /(?:噂|うわさ|道順|行き方|行き先|道案内|場所|理由|都合|名前)を$/u],
     ],
@@ -261,6 +261,20 @@ const SENSES_BY_LEMMA = new Map(FAMILIES.flatMap(({ alternatives, senses }) =>
   alternatives.map(lemma => [lemma, senses] as const)
 ));
 
+// 「引ける」「写せる」のように可能動詞で辞書が独立した原形を返すことがある。
+// 五段動詞として確認できる語だけを索引に入れ、一段動詞の「着る」「寝る」等と区別する。
+const POTENTIAL_BASES = new Map<string, string>();
+const GODAN_RU = /^(?:撮|取|採|捕|執|摂|獲|乗|載|図|上|降|振|掘|彫|釣|吊|折|織)る$/u;
+for (const lemma of [...SENSES_BY_LEMMA.keys(), ...VERB_FRAMES.keys()]) {
+  const tail = lemma.slice(-1);
+  const row = 'うくぐすつぬぶむ'.indexOf(tail);
+  if (row !== -1) POTENTIAL_BASES.set(lemma.slice(0, -1) + 'えけげせてねべめ'[row] + 'る', lemma);
+  else if (GODAN_RU.test(lemma)) POTENTIAL_BASES.set(lemma.slice(0, -1) + 'れる', lemma);
+}
+
+// 「引き続ける」など、前の動作の開始・継続・完了を表す後項だけは格を共有する。
+const ASPECT = /^(?:始める|続ける|終える|終わる|すぎる|過ぎる)$/u;
+
 interface Argument {
   first: number;
   phrase: string;
@@ -303,7 +317,7 @@ function argumentBefore(tokens: readonly Token[], index: number, text: string): 
   let cursor = sharedObjectCase(tokens, index, caseBeforeQuantity(tokens, index));
   const marker = tokens[cursor];
   if (marker?.pos !== '助詞' || !/^(?:を|に|が|は|で|として|と|から|へ|まで)$/u.test(marker.surface)) return;
-  if (tokens[cursor - 1]?.surface === 'だけ') cursor--;
+  if (/^(?:だけ|のみ|ばかり)$/u.test(tokens[cursor - 1]?.surface)) cursor--;
   const head = tokens[cursor - 1];
   // 仮名の気象語が「みぞ／れ」「あら／れ」と解析された場合も連続した名詞として扱う。
   if (tokens[index].baseForm === '振る' && marker.surface === 'が' && head?.surface === 'れ' && cursor >= 2) {
@@ -331,7 +345,19 @@ function argumentBefore(tokens: readonly Token[], index: number, text: string): 
     const parent = /(?:胸|腰|膝|ひざ|足|肩|首|腕|背中|指|腹|山|丘|高台|坂)の(?:どの)?$/u.exec(location);
     if (parent) noun = parent[0].split('の')[0];
   }
-  return { first: start, phrase: noun + marker.surface, marker: marker.surface };
+  // 「写真を教室のスクリーンに写す」の「教室の」は行き先の一部。
+  // 格の選択には末尾を使い、前の格を探すときだけ連体修飾の範囲を含める。
+  let first = start;
+  while (first >= 2 && start - first < 6 && tokens[first - 1].surface === 'の' &&
+      tokens[first - 1].posDetail1 === '連体化' && tokens[first - 2].pos === '名詞' &&
+      tokens[first - 2].posDetail1 !== '非自立') {
+    let parent = first - 2;
+    while (parent > 0 && start - parent < 6 && tokens[parent - 1].pos === '名詞') parent--;
+    const span = tokens[start].start - tokens[parent].start;
+    if (span > 24 || tokens.slice(parent, start).map(t => t.surface).join('') !== text.slice(tokens[parent].start, tokens[start].start)) break;
+    first = parent;
+  }
+  return { first, phrase: noun + marker.surface, marker: marker.surface };
 }
 
 // 「塩を水で溶く」のように、目的語だけでなく手段や移動先も必要な場合。
@@ -414,12 +440,18 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
       }
     }
     if (token.pos !== '動詞' || token.posDetail1 === '非自立') continue;
-    const senses = SENSES_BY_LEMMA.get(token.baseForm);
-    const frame = VERB_FRAMES.get(token.baseForm);
+    const potential = token.conjugation === '一段' && !SENSES_BY_LEMMA.has(token.baseForm) &&
+      !VERB_FRAMES.has(token.baseForm) ? POTENTIAL_BASES.get(token.baseForm) : undefined;
+    // 「降り」は「降る」の連用形でもある。「降りる」「降りた」には適用しない。
+    const continuative = token.surface === '降り' && token.baseForm === '降りる' && next?.start === token.end &&
+      (ASPECT.test(next.baseForm) || /^(?:ます|ながら|たい|つつ)$/u.test(next.baseForm));
+    const base = continuative ? '降る' : potential ?? token.baseForm;
+    const senses = SENSES_BY_LEMMA.get(base);
+    const frame = VERB_FRAMES.get(base);
     const specialSense = /^(?:住む|履く|鳴く|誤る)$/u.test(token.baseForm);
     if ((!senses && !frame && token.baseForm !== '帰る' && !specialSense) || text.slice(token.start, token.end) !== token.surface) continue;
     // 「取り寄せる」など、直後の別動詞と結び付く複合動詞は対象外。
-    if (next?.pos === '動詞' && next.start === token.end && next.posDetail1 === '自立') continue;
+    if (next?.pos === '動詞' && next.start === token.end && next.posDetail1 === '自立' && !ASPECT.test(next.baseForm)) continue;
     if (specialSense) {
       const special = nonNominalSense(token, text);
       if (special) {
@@ -429,27 +461,32 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
     }
     const near = argumentBefore(tokens, i, text);
     const far = near && near.marker !== 'を' ? argumentBefore(tokens, near.first, text) : undefined;
+    // 「写真が取れた」「氷が溶けた」のような自動詞とも取れる形は保留する。
+    if (potential && near?.marker !== 'を' && far?.marker !== 'を' &&
+        !(near?.marker === 'に' && /^(?:乗る|載る|上る)$/u.test(base))) continue;
     const outer = far && far.marker !== 'を' && (frame || token.baseForm === '移す') ? argumentBefore(tokens, far.first, text) : undefined;
     if (frame) {
       const suggestion = matchVerbFrame(frame, tokens, i, text, [near?.phrase, far?.phrase, outer?.phrase]);
+      if (suggestion === null) continue;
       if (suggestion) {
         yield { token, ...suggestion };
         continue;
       }
     }
     if (!near) continue;
-    const coupled = coupledSense(token.baseForm, near, far?.marker === 'で' && outer?.marker === 'を' ? outer : far);
-    const governing = far && ((far.marker === 'を' && near.marker === 'で') ||
+    const coupled = coupledSense(base, near, far?.marker === 'で' && outer?.marker === 'を' ? outer : far);
+    const governing = far && ((far.marker === 'を' && /^(?:で|から|に|へ)$/u.test(near.marker) &&
+      !senses?.some(([, required]) => required.test(near.phrase))) ||
       (near.marker === 'まで' && token.baseForm === '渇く')) ? far : near;
     const argument = coupled && far ? far.phrase + near.phrase : governing.phrase;
     const candidates = senses?.filter(([, required]) => required.test(governing.phrase)) ?? [];
-    const target = coupled ?? contextualSense(token.baseForm, governing, text.slice(token.end, token.end + 8)) ??
+    const target = coupled ?? contextualSense(base, governing, text.slice(token.end, token.end + 8)) ??
       (candidates.length === 1 ? candidates[0][0] : undefined);
     // 計器で測る重さには「測る」も使われる。
-    if (!target || target === token.baseForm || (target === '量る' && token.baseForm === '測る')) continue;
-    const originalStem = token.baseForm.replace(/[ぁ-ゖ]+$/u, '');
+    if (!target || target === base || (target === '量る' && base === '測る')) continue;
+    const originalStem = base.replace(/[ぁ-ゖ]+$/u, '');
     const targetStem = target.replace(/[ぁ-ゖ]+$/u, '');
-    if (!token.surface.startsWith(originalStem) || !target.endsWith(token.baseForm.slice(originalStem.length))) continue;
+    if (!token.surface.startsWith(originalStem) || !target.endsWith(base.slice(originalStem.length))) continue;
     yield { token, preferred: targetStem + token.surface.slice(originalStem.length), argument };
   }
 }

@@ -70,10 +70,19 @@ function followedByWaiting(text: string, tokens: readonly Token[], start: number
 // 「お読み」「お買い」は敬語を作るが、音便形の「読ん」「買っ」には付かない。
 // 語彙を限定せずに調べる場合は、五段動詞・音便・過去の助動詞をすべて確かめる。
 function followsObjectInPast(text: string, previous: Token, verb: Token, past: Token | undefined): boolean {
-  // 「本」は後続の「お」によって接頭詞と解析される場合がある。
+  // 「本」は接頭詞、「米」は国名と解析される場合がある。時を示す名詞や人名は広げない。
+  const objectHead = previous.posDetail1 === '接尾' && previous.posDetail2 === '一般' ||
+    previous.posDetail1 === '副詞可能' && !TIME_TOPIC.test(previous.surface) &&
+      /^(?:結果|内容|原因|経緯|詳細|事実|事情|理由|方針|目的|現状|方法|経過)$/u.test(previous.surface) ||
+    previous.posDetail2 === '地域' && previous.surface.length === 1 &&
+      /^(?:買う|選ぶ|売る|洗う|炊く|研ぐ|運ぶ|配る)$/u.test(verb.baseForm);
   if (!(previous.isNoun() && (/^(?:一般|サ変接続)$/u.test(previous.posDetail1) ||
-        previous.baseForm === '*' && /^[ァ-ヶー]{3,}$/u.test(previous.surface)) ||
+        objectHead || previous.baseForm === '*' && /^[ァ-ヶー]{3,}$/u.test(previous.surface)) ||
         previous.pos === '接頭詞' && previous.surface === '本')) return false;
+  // 「待ったをかける」の名詞と、伝聞・時点を伴う動詞の過去形が同じ表層になる。
+  if (verb.isNoun() && verb.surface === '待った' && adjacent(text, verb, past)) {
+    return past.posDetail1 === '接尾' && /^(?:そう|時|際|後)$/u.test(past.surface);
+  }
   if (!verb.isVerb() || verb.posDetail1 !== '自立' || !verb.conjugation.startsWith('五段') ||
       verb.conjugationForm !== '連用タ接続' || !/^\p{Script=Han}.*[っんい]$/u.test(verb.surface) ||
       !adjacent(text, verb, past) || past.pos !== '助動詞') return false;

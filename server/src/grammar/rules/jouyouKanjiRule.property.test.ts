@@ -490,6 +490,16 @@ describe('Property-Based Tests: JouyouKanjiRule', () => {
       );
     });
 
+    it('支局の地名を保護し、同じ字への新字体変換を出さない', () => {
+      const text = '萩支局及び椋川出張所に届ける。';
+      const check = (excludePlaceNames: boolean) => rule.check([createToken(text, '名詞', '一般', 0)],
+        createContext(text, [createSentence(text, 0)], { excludePlaceNames, excludeJinmeiKanji: false }));
+      expect(check(true)).toEqual([]);
+      const found = check(false);
+      expect(found.length).toBeGreaterThan(0);
+      expect(found.some(d => d.message.includes('新字体「萩」'))).toBe(false);
+    });
+
     it('地名接尾辞があっても地名漢字でない場合は除外しない', () => {
       const text = '鑛山で働く';
       const token = createToken(text, '名詞', '一般', 0);

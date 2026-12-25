@@ -7,7 +7,7 @@
 
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { findHtmlTagRanges } from '../technicalTextRanges';
-import { localTechnicalNames, technicalName, technicalSpelling } from '../../dictionaries/technicalSpelling';
+import { activeTechnicalNames, localTechnicalNames, technicalName, technicalSpelling } from '../../dictionaries/technicalSpelling';
 import { technicalKanaSpelling } from '../../dictionaries/technicalKanaSpelling';
 import { technicalKanjiSpelling } from '../../dictionaries/technicalKanjiSpelling';
 import { technicalContrasts } from '../../dictionaries/technicalConcepts';
@@ -35,6 +35,7 @@ type PhraseTrieNode = {
 
 type CompiledDictionary = {
   singleWord: Map<string, string>;
+  activeNames: ReadonlyMap<string, string | null>;
   phraseTrieRoot: PhraseTrieNode;
   maxPhraseWords: number;
 };
@@ -260,7 +261,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
    * テキスト内の誤った表記を検出
    */
   detectIncorrectNotation(text: string, config: AdvancedRulesConfig, excludedRanges: readonly Range[] = []): Array<{ incorrect: string; correct: string; index: number }> {
-    const { singleWord, phraseTrieRoot, maxPhraseWords } = this.getCompiledDictionaries(config);
+    const { singleWord, activeNames, phraseTrieRoot, maxPhraseWords } = this.getCompiledDictionaries(config);
 
     const termTokenRegex = new RegExp(TERM_TOKEN_PATTERN.source, TERM_TOKEN_PATTERN.flags);
     const tokens: Array<{ value: string; start: number; end: number }> = [];
@@ -275,7 +276,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
 
     const results: Array<{ incorrect: string; correct: string; index: number }> = [];
     const localNames = config.enableWebTechDictionary && tokens.length >= 3
-      ? localTechnicalNames(tokens.filter(t => t.value.length >= 7 &&
+      ? localTechnicalNames(tokens.filter(t => t.value.length >= 6 &&
         text[t.start - 1] !== '@' && text[t.end] !== '@' &&
         !this.isInExcludedRegion(t.start, t.value.length, excludedRanges)).map(t => t.value))
       : undefined;
@@ -333,8 +334,8 @@ export class TermNotationRule implements AdvancedGrammarRule {
 
       const token = tokens[i];
       const correct = singleWord.get(token.value) ??
-        (config.enableWebTechDictionary ? technicalSpelling(text, token.start, token.value, config) : undefined) ??
-        (text[token.start - 1] !== '@' && text[token.end] !== '@' ? localNames?.get(token.value) : undefined);
+        (config.enableWebTechDictionary ? technicalSpelling(text, token.start, token.value, config, activeNames) : undefined) ??
+        (!activeNames.has(token.value) && text[token.start - 1] !== '@' && text[token.end] !== '@' ? localNames?.get(token.value) : undefined);
       if (correct) {
         results.push({
           incorrect: token.value,
@@ -444,7 +445,8 @@ export class TermNotationRule implements AdvancedGrammarRule {
       node.correct = correct;
     }
 
-    const compiled = { singleWord, phraseTrieRoot, maxPhraseWords };
+    const activeNames = activeTechnicalNames(dictionaries.values());
+    const compiled = { singleWord, activeNames, phraseTrieRoot, maxPhraseWords };
     this.cachedCompiledKey = cacheKey;
     this.cachedCompiled = compiled;
     return compiled;

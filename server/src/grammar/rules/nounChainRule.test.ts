@@ -257,6 +257,115 @@ describe('NounChainRule', () => {
     expect(checkChain('', ['機材', '修理', '変更', '依頼', '申請', '書'], 'を示す。')).toHaveLength(1);
   });
 
+  it('実辞書で制度・等級付き資格・緯度経度と、定義された名称を分割しない', async () => {
+    const analyzer = new MeCabAnalyzer();
+    for (const text of [
+      '国外研修生活支援手当等を支給する。',
+      '域内希少植物種子貯蔵庫の設置に関する条例を読む。',
+      '水位観測用防護柵その他条例で定める施設を設置する。',
+      '第二級地質環境調査士の資格を要する。',
+      '第一種航空機安全整備士を置く。',
+      '北緯三十三度十二分東経百二十五度五分を基点とする。',
+      '東経１２８度３２分８秒南緯２１度９分１２秒で観測する。',
+      '北緯四十一度三十分以北を調査する。',
+      '「水上避難経路案内板」とは、経路を表示する看板をいう。',
+      '看板（以下「水上避難経路案内板」という。）を設置する。',
+      '水上避難経路案内板（以下「案内板」という。）を設置する。'
+    ]) {
+      const tokens = await analyzer.analyze(text);
+      expect(rule.detectNounChains(text, tokens, context.config.nounChainThreshold)).toHaveLength(1);
+      expect(rule.check(tokens, { ...context, documentText: text })).toEqual([]);
+    }
+  });
+
+  it('未知の分野にも等級と制度区分を適用し、名称に続く手続を隠さない', () => {
+    const domain = fc.array(fc.constantFrom('樹', '島', '岬', '湖', '錦', '樺', '峡'), {
+      minLength: 2, maxLength: 4
+    }).map(chars => chars.join(''));
+    fc.assert(fc.property(domain, fc.constantFrom('３', '二', '5'), (subject, grade) => {
+      const names = [
+        [grade, '級', subject, '環境', '観測', '士'],
+        [grade, '種', subject, '輸送', '業務'],
+        ['登録', subject, '巡回', '保全', '事業'],
+        ['広域', subject, '調査', '支援', '手当', '等']
+      ];
+      for (const name of names) {
+        expect(checkChain('', name, 'を確認する。')).toEqual([]);
+        expect(checkChain('', [...name, '変更', '承認', '依頼'], 'を確認する。')).toHaveLength(1);
+      }
+    }), { seed: 41879, numRuns: 30 });
+  });
+
+  it('座標・範囲・条項の一部に似た語句だけでは除外しない', () => {
+    for (const parts of [
+      ['西経', '百', '五十', '度', '二十', '分'],
+      ['十', '人', '以上', '二十', '人', '以内'],
+      ['申請', '後', '三', '箇月', '以内'],
+      ['同年', '同月', '二', '十', '日', '以前'],
+      ['第', '三', '十', '条', '後段'],
+      ['第', '二', '号', '施行', '日', '以後']
+    ]) {
+      expect(checkChain('', parts, 'を示す。')).toEqual([]);
+      expect(checkChain('', [...parts, '内容', '変更', '依頼'], 'を出す。')).toHaveLength(1);
+    }
+    expect(checkChain('「', ['機材', '移設', '変更', '承認', '依頼'], '」という文章を読む。')).toHaveLength(1);
+    expect(checkChain('', ['機材', '手順', '変更', '計画', '案'], 'の運用に関する条例を読む。')).toHaveLength(1);
+  });
+
+  it('法令の列挙語「その他」の両側にある作業名は独立した範囲で診断する', async () => {
+    const analyzer = new MeCabAnalyzer();
+    const text = '📋予算変更検討結果報告書その他機材移設変更承認依頼を確認する。';
+    const tokens = await analyzer.analyze(text);
+    const found = rule.check(tokens, { ...context, documentText: text });
+    expect(found.map(({ range }) => text.slice(range.start.character, range.end.character)))
+      .toEqual(['予算変更検討結果報告書', '機材移設変更承認依頼']);
+  });
+
+  it.each([
+    '科学技術国際企画室は本庁に置く。',
+    '地域森林保全指導官を任命する。',
+    '海底地形調査専門員免状を交付する。',
+    '新規研修参加決定通知書を発行する。',
+    '地域映像配信者登録簿に記載する。',
+    '教育支援基金運用契約を締結する。',
+    '学校給食供給委託契約に係る規定を整える。',
+    '公的住宅管理法人法及び住宅条例を改正する。',
+    '地域防災支援条例施行規則別記様式を改める。',
+    '臨時輸送燃料確保命令（第十一条を参照）を適用する。',
+    '国際森林技術展示会実行代表の設置に関する特別措置法を確認する。',
+    '令和五年七月二日以降発生する事由に限る。',
+    '小数点以下五位未満を切り捨てる。',
+    '面積を四十五対五十五の比で配分する。',
+    '水力発電事業者間の協議を行う。',
+    '自動制御用加熱炉を設置する。'
+  ])('役職・証明書・法令名や数量は名詞の数だけで分割しない %s', async text => {
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    expect(rule.detectNounChains(text, tokens, context.config.nounChainThreshold).length).toBeGreaterThan(0);
+    expect(rule.check(tokens, { ...context, documentText: text })).toEqual([]);
+  });
+
+  it('「それぞれ」の前の役職名を人数と切り離す', async () => {
+    const text = '東西の支部に国際人材育成監督官それぞれ二人を置く。';
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    const [role] = rule.detectNounChains(text, tokens, context.config.nounChainThreshold);
+    expect(role.nouns.map(t => t.surface).join('')).toBe('国際人材育成監督官');
+    expect(rule.check(tokens, { ...context, documentText: text })).toEqual([]);
+  });
+
+  it('末尾の分類や数値を含む長い手続の連鎖は診断する', () => {
+    for (const parts of [
+      ['技術', '文書', '変更', '申請', '通知', '書'],
+      ['登録', '申請', '承認', '業務', '委託', '契約'],
+      ['契約', '変更', '依頼', '受付', '登録', '簿'],
+      ['発注', '変更', '確認', '担当', '指導', '官'],
+      ['三十', '対', '四十', '対', '三十', '集計', '結果'],
+      ['小数点', '以下', '二', '桁', '切捨', '手順', '変更']
+    ]) {
+      const after = parts[parts.length - 1] === '契約' ? 'を締結する。' : 'を確認する。';
+      expect(checkChain('', parts, after)).toHaveLength(1);
+    }
+  });
+
   it('同じ文の説明に含まれる長い名詞列を、正式名称と区別して診断する', () => {
     const before = '「団体利用登録申請書」は';
     const nouns = ['市民', '文化', '会館', '全館', '共通'];

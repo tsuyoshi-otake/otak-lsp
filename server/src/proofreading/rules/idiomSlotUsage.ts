@@ -165,6 +165,12 @@ const BLOCKED_LIMBS = /寝袋|布団|毛布|袖口|長袖|すそ|衣装|拘束|�
 const ANIMAL_SURFACE = /(?:犬|いぬ|イヌ|猿|さる|サル|熊|くま|クマ|虎|とら|トラ|獅子|ライオン|馬|うま|ウマ|牛|うし|ウシ|豚|ぶた|ブタ|兎|うさぎ|ウサギ|鼠|ねずみ|ネズミ|狐|きつね|キツネ|狸|たぬき|タヌキ|狼|おおかみ|オオカミ|蛙|かえる|カエル|鳥|とり|トリ)/;
 
 const ENTRIES: readonly SlotEntry[] = [
+  // 緊迫した場面が明示された「手に水を握る」は語句ルールが扱う。
+  // ここでは、その手掛かりのない定型表現と、実際に液体を手にする動作を区別する。
+  slot(/(?<![一-龠々])手に/, '汗', /を(?:握|にぎ)(?:[らりるれろ]|っ[たて])/, '手に汗を握る', '緊張しながら見守る', {
+    surface: '(?:水|油|雨|涙|汁|雫|あぶら|みず|しずく)',
+    literal: /水[道面滴槽流]|川[辺岸]|泉|海[岸辺]|風呂|洗[いっう]|こぼ|零[れし]|飲[みむん]|運[んぶ]|すく[いうっ]|掬|砂に|注[いぐ]|両手|手のひら|握りしめ|握り締め|実験|手品|氷|水遊び|水を握って(?:顔|手|口)|(?:接戦|熱戦|緊張|息を[の呑飲]む|白熱|はらはら|ハラハラ|見守)[^。！？]{0,24}手に水|手に水を(?:握|にぎ)る(?:ほどの|ような)?(?:接戦|熱戦|展開|場面|試合)/,
+  }),
   // 同音の語とその係り先を確定できた候補を、範囲が曖昧な未知語より先に処理する。
   ...LEXICAL_VARIANTS.map(({ prefix, suffix, surface, replacement, preferred, meaning, context, literal, fixedWord }) => ({
     ...slot(prefix, replacement, suffix, preferred, meaning, { surface, context, literal }),
@@ -567,6 +573,8 @@ const ENTRIES: readonly SlotEntry[] = [
     return phraseSlots(preferred, meaning, [PHRASE_START, ...words], { context, literal });
   }),
 ];
+
+export const IDIOM_SLOT_HEADWORDS: readonly string[] = [...new Set(ENTRIES.flatMap(entry => entry.preferred.split('／')))];
 
 // 固定語を共有する候補は一度の原文走査で絞り込む。辞書や入力ごとに正規表現を作り直さない。
 const BY_FIRST_CHAR = new Map<string, { word: string; entry: SlotEntry }[]>();

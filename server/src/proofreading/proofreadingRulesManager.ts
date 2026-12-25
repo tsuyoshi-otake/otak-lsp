@@ -20,6 +20,7 @@ import { checkWordUsage } from './rules/wordUsageRule';
 import { checkCompoundSpelling } from './rules/compoundSpelling';
 import { checkKanaVerbSpelling } from './rules/kanaVerbSpelling';
 import { checkIdiomUsage } from './rules/idiomUsage';
+import { checkIdiomDocumentEvidence } from './rules/idiomDocumentEvidence';
 import { checkVerbConjugation } from './rules/verbConjugationRule';
 import { checkTariMissing } from './rules/tariMissingRule';
 import { checkCharTypeRunLength } from './rules/charTypeRunLengthRule';
@@ -86,6 +87,19 @@ export class ProofreadingRulesManager {
       for (const diagnostic of checkKanaVerbSpelling(ctx, tokens)) diagnostics.push(diagnostic);
       for (const diagnostic of checkIdiomUsage(ctx, tokens)) diagnostics.push(diagnostic);
       for (const diagnostic of checkVerbConjugation(ctx, tokens)) diagnostics.push(diagnostic);
+      // 単語の反復でも見つかる表記は一度だけ示す。辞書や活用の指摘を優先する。
+      const local = checkIdiomDocumentEvidence(ctx, tokens);
+      if (local.length) {
+        const position = ({ range }: ProofreadingDiagnostic) =>
+          [range.start.line, range.start.character, range.end.line, range.end.character].join(':');
+        const occupied = new Set(diagnostics.map(position));
+        for (const diagnostic of local) {
+          const key = position(diagnostic);
+          if (occupied.has(key)) continue;
+          occupied.add(key);
+          diagnostics.push(diagnostic);
+        }
+      }
     }
 
     if (categories.expression.enable && categories.expression.tariMissing) {

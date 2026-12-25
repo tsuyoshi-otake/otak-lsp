@@ -40,6 +40,14 @@ describe('OyobiNarabiniRule', () => {
     config: { ...DEFAULT_ADVANCED_RULES_CONFIG, enableOyobiNarabini: true, preferKanjiConjunctions }
   });
 
+  it('読替対象の断片は保ち、引用外の接続詞は判定する', () => {
+    const text = '原本並びに写しのうち「及び」とあるのは「並びに」とする。';
+    const issues = rule.check([], createContext(text, [createSentence(text)]));
+    expect(issues.map(d => d.range.start.character)).toEqual([2]);
+    const normal = '「申請書並びに資料」を提出してください。';
+    expect(rule.check([], createContext(normal, [createSentence(normal)]))).toHaveLength(1);
+  });
+
   it('「並びに」を単独使用した箇所ごとに警告する', () => {
     fc.assert(
       fc.property(fc.array(fc.constantFrom('項目A', '項目B', '項目C'), { minLength: 2, maxLength: 4 }), items => {

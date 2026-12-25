@@ -1,5 +1,6 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { HOMOPHONE_CONTEXT_LIMIT } from './homophoneContextPatterns';
+import { modifierWidth } from './homophoneCaseModifiers';
 import { acceptsNounUse, extendNounGroups, nounSenseEvidence } from './homophoneNounFrames';
 import {
   HOMOPHONE_CATEGORIES,
@@ -79,7 +80,6 @@ const CASE_PREFIX = /^[をがはでにもへ](?:は|も)?[、，]?/u;
 const CASE_OBJECT = /^([^、，を]{1,28})を(?:は|も)?[、，]?/u;
 const CASE_GOAL = /^([^、，にへを]{1,24})[にへ](?:は|も)?[、，]?/u;
 const NEGATED_ARGUMENT = /^[^、，を]{1,28}(?:では|で|じゃ)なく(?:て)?[、，]?/u;
-const MODIFIER = /^(?:もう一度|さらに|もっと|いっそう|少し|すぐに|順に|慎重に|丁寧に|一時的に|十分に|念入りに|漏れなく|一斉に|一度に|(?:再来|来|今|先|翌)[年月春夏秋冬週日朝晩](?:に|から|まで)?|(?:半|[0-9０-９一二三四五六七八九十百]+)(?:日間?|週間?|か月|ヶ月|時間?|分間?|秒間?|回)(?:ほど|だけ|後に|前に|以内に|に)?)/u;
 
 const FORM_PATTERNS: Record<HomophoneForm, RegExp> = {
   action: /^(?:する|すれ|すべ|し(?:た|て|ま|な|よう|つつ|続け|始め|直[しす]|、|，|$)|さ[れせ])/u,
@@ -148,14 +148,66 @@ function contextualCue([role, category]: HomophoneCue, context: ContextWindow): 
 
 function skipModifiers(text: string, offset: number, start: number, tokensAt: ReadonlyMap<number, Token>): number {
   for (let count = 0; count < 3; count++) {
-    const surface = MODIFIER.exec(text.slice(offset))?.[0].length ?? 0;
     const token = tokensAt.get(start + offset);
-    const parsed = token?.pos === '副詞' && text.startsWith(token.surface, offset) ? token.surface.length : 0;
-    const width = Math.max(surface, parsed);
+    const width = modifierWidth(text.slice(offset), token, token && tokensAt.get(token.end));
     if (width === 0) break;
     offset += width;
   }
   return offset;
+}
+
+// 「研修講師を選定」と同じ二つの根拠を「研修講師の選定」「研修で選定した講師」
+// からも得る。サ変名詞に直接結び付く格や活用を確認し、後続の別の名詞までは広げない。
+function nominalAction(
+  left: string, right: string, start: number, end: number, tokensAt: ReadonlyMap<number, Token>
+) {
+  const first = tokensAt.get(start);
+  const after = tokensAt.get(end);
+  if (!first || first.posDetail1 === '固有名詞' || first.end > end ||
+      !after || !right.startsWith(after.surface)) return;
+
+  // 「視察の予約」「録画した抗議」のように、元の語を独立した動作としても
+  // 解釈できる場合は保留する。サ変同士が直結する複合名詞は引き続き調べる。
+  if (first.posDetail1 === 'サ変接続' && after.pos === '助詞') return;
+  const action = after.surface === 'の' && after.posDetail1 === '連体化' ? tokensAt.get(after.end) : after;
+  if (action?.pos === '名詞' && action.posDetail1 === 'サ変接続') {
+    const particle = tokensAt.get(action.end);
+    if (particle?.pos === '助詞' && /^(?:を|が|は|も|に|へ|の|で)$/u.test(particle.surface) &&
+        right.startsWith(action.surface + particle.surface, action.start - end)) {
+      return { modifier: left, action: action.surface, requirePredicate: false };
+    }
+  }
+
+  if (after.pos !== '助詞' || !/^(?:を|が|は|も|に|へ|で)$/u.test(after.surface)) return;
+  const clause = /(?:する|した|される|された|してい[るた]|されてい[るた])$/u.exec(left);
+  if (!clause) return;
+  const origin = start - left.length;
+  const stemEnd = origin + clause.index;
+  if (tokensAt.get(stemEnd)?.baseForm !== 'する') return;
+  // 「毎日測定した」など、直前の漢字までを語幹に含めない。
+  let verb: Token | undefined;
+  for (let width = 2; width <= 6 && width <= clause.index; width++) {
+    const token = tokensAt.get(stemEnd - width);
+    if (token?.end === stemEnd && token.surface === left.slice(clause.index - width, clause.index)) {
+      verb = token;
+      break;
+    }
+  }
+  if (verb?.pos !== '名詞' || verb.posDetail1 !== 'サ変接続') return;
+
+  // 助詞と動作の間は短い修飾語だけに限る。目的語や独立した述語を越えない。
+  const head = verb.start - origin;
+  const limit = Math.max(0, head - 16);
+  const prefix = left.slice(limit, head);
+  for (const marker of prefix.matchAll(/のために|向けに|から|で/gu)) {
+    const offset = limit + marker.index!;
+    const particle = tokensAt.get(origin + offset + (marker[0] === 'から' ? 0 : marker[0].length - 1));
+    if (particle?.posDetail1 === '格助詞' && skipModifiers(left, offset + marker[0].length, origin, tokensAt) === head) {
+      // 独立した名詞なら「研修で紹介した格子を組み立てる」も正用。後続の述語にも同じ語義を求める。
+      return { modifier: left.slice(0, offset), action: verb.surface, requirePredicate: first.pos === '名詞' && first.end === end };
+    }
+  }
+  return;
 }
 
 function afterCaseArgument(right: string, start: number, tokensAt: ReadonlyMap<number, Token>) {
@@ -182,7 +234,9 @@ function afterCaseArgument(right: string, start: number, tokensAt: ReadonlyMap<n
   }
   if (marker[0].startsWith('を')) {
     const goal = CASE_GOAL.exec(context.afterCase);
-    if (goal) {
+    // 文字列だけで「〜に」を探すと「資料を読んで別の人に…」の独立した述語を
+    // 飛び越える。形態素がある場合は相手を表す名詞句の境界も必要。
+    if (goal && (!tokensAt.has(start + head) || cursor === head + goal[0].replace(/[はも、，]+$/u, '').length)) {
       context.afterCaseGoal = goal[1];
       context.afterCaseGoalPredicate = right.slice(skipModifiers(right, head + goal[0].length, start, tokensAt));
     }
@@ -301,10 +355,12 @@ export function detectSemanticHomophones(text: string, tokens: readonly Token[])
     const end = start + word.length;
     const left = text.slice(Math.max(0, start - HOMOPHONE_CONTEXT_LIMIT), start).split(SENTENCE_BREAK).pop() ?? '';
     const right = text.slice(end, end + HOMOPHONE_CONTEXT_LIMIT).split(SENTENCE_BREAK, 1)[0];
+    const leftClause = left.slice(Math.max(left.lastIndexOf('、'), left.lastIndexOf('，')) + 1);
     const context = {
       left,
-      leftClause: left.slice(Math.max(left.lastIndexOf('、'), left.lastIndexOf('，')) + 1),
+      leftClause,
       right,
+      nominalAction: observed && !ending ? nominalAction(leftClause, right, start, end, tokensAt) : undefined,
       ...afterCaseArgument(right, end, tokensAt),
     };
 

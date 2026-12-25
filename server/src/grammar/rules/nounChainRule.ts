@@ -20,7 +20,7 @@ import { isNamedCompound, isQuantity } from './nounChainCompounds';
 const ERA = '(?:明治|大正|昭和|平成|令和)';
 const NUMBER = '[0-9０-９〇零一二三四五六七八九十百千万]';
 const YEAR = `(?:${ERA}?(?:元|${NUMBER}{1,4})|同|翌|前)年`;
-const MONTH = `${YEAR}${NUMBER}{1,3}月`;
+const MONTH = `${YEAR}(?:${NUMBER}{1,3}|同)月`;
 const DATE = `${MONTH}${NUMBER}{1,3}日`;
 const TIME = `(?:午前|午後)?${NUMBER}{1,3}時(?:半|${NUMBER}{1,3}分(?:${NUMBER}{1,3}秒)?)?(?:頃|ごろ|現在)?`;
 const DATED_EXPRESSION = new RegExp(
@@ -30,13 +30,14 @@ const DATED_EXPRESSION = new RegExp(
   `(?:分?以(?:前|後|降)(?:適用)?|前後?|後|頃|ごろ|現在|分|号|付け?|発行|刊行|施行|公布|改正)?)$`, 'u'
 );
 const NUMBERED_REFERENCE = new RegExp(
-  `^(?:第${NUMBER}+(?:号|条|項|款|編|章|節|目)(?:中|各項|[上下]欄[ァ-ヺ]?|[イロハニホヘト])?|(?:法|附則)?別?表第?${NUMBER}+|様式第${NUMBER}+(?:号)?)$`, 'u'
+  `^(?:第${NUMBER}+(?:号|条|項|款|編|章|節|目)(?:中|各項|各号|本文|[前後]段|[上下]欄[ァ-ヺ]?|[イロハニホヘト])?|` +
+  `第${NUMBER}+号施行日(?:以?[前後])?|(?:法|附則)?別?表第?${NUMBER}+|様式第${NUMBER}+(?:号)?)$`, 'u'
 );
 const ISSUER = '[\\p{Script=Han}]{1,32}(?:省|庁|都|道|府|県|市|区|町|村)[\\p{Script=Han}]{0,32}';
 const DOCUMENT_KIND = '(?:法律|政令|勅令|(?:[\\p{Script=Han}]{1,24})?(?:省令|府令|規則|条例|告示|訓令))';
 const REFERENCE_YEAR = `${ERA}(?:元|${NUMBER}{1,4})年`;
 const STATUTE_REFERENCE = new RegExp(
-  `^(?:第${NUMBER}{1,8}(?:条|項|号|章)|[（(]${REFERENCE_YEAR}${DOCUMENT_KIND}第)`, 'u'
+  `^(?:[（(]?第${NUMBER}{1,8}(?:条|項|号|章)|[（(]${REFERENCE_YEAR}${DOCUMENT_KIND}第)`, 'u'
 );
 const DATED_NOTICE = new RegExp(
   `^(?:${REFERENCE_YEAR}${DOCUMENT_KIND}|${DATE}付け?${ISSUER}(?:長|官|知事)通知)$`, 'u'
@@ -60,16 +61,19 @@ function isFormalReference(document: string, start: number, end: number): boolea
   if (/(?:法|法律|計画|基準|指針)等?$/u.test(text) &&
       /^(?:の(?:規定|施行|改正|適用|附則|一部を改正)|に(?:基づ|定め|規定)|を(?:改正|公布|施行|策定))/u.test(after)) return true;
   if (/(?:法|法律|政令|省令|府令|条例|規則|規程|条約|協定|号)附則$/u.test(text)) return true;
-  if (/(?:政令|省令|府令|施行令|規則|条例|規程|勅令|年法律)(?:等|様式)?$/u.test(text)) return true;
+  if (/(?:政令|省令|府令|施行令|規則|条例|規程|勅令|年法律)(?:等|別表|(?:別紙|別記)?様式)?$/u.test(text)) return true;
   // 旧法令の片仮名の助詞・動詞まで名詞列として解析される場合がある。
   if (/ニ(?:関スル|依ル|於ケル).{0,32}(?:法律|命令|規則|条例)$/u.test(text)) return true;
-  // 定義文の冒頭では「…とは、…をいう」の両端を確認する。
-  if (/^とは[、，]?[^。！？\r\n]*を(?:いう|言う)/u.test(after)) return true;
+  // 定義文では定義語と「という」「をいう」の両端を確認する。
+  if (/^とは[、，]?[^。！？\r\n]*を(?:いう|言う)/u.test(after) ||
+      /^[（(]以下(?:単に)?「[^「」。\r\n]+」という/u.test(after)) return true;
   // 「〜に関する…について」と引用した通知名を保持する。
   const opening = /([「『])([^「」『』。\r\n]*)$/u.exec(document.slice(Math.max(0, start - 160), start));
   const closing = /^([^「」『』。\r\n]*)([」』])/u.exec(document.slice(end, end + 160));
   if (opening && closing && closing[2] === (opening[1] === '「' ? '」' : '』')) {
     const title = opening[2] + text + closing[1];
+    if (!opening[2] && !closing[1] && (/^[」』]とは[、，]?[^。！？\r\n]*をいう/u.test(after) ||
+        (/以下(?:単に)?[「『]$/u.test(document.slice(Math.max(0, start - 5), start)) && /^[」』]という/u.test(after)))) return true;
     if (/(?:について|申(?:込|請)書|届(?:出)?書|証明書|報告書|調査書|計画書|規程|要領|要綱|指針|一覧表|早見表|対照表)$/u.test(title)) return true;
   }
   // 対象を限定する制度上の複合語と影響調査・調査書の名称を保持する。
@@ -271,7 +275,9 @@ export class NounChainRule implements AdvancedGrammarRule {
     };
 
     for (const token of tokens) {
-      if (!token.isNoun() || this.isSymbolLikeNounToken(token)) {
+      // 列挙の「その他」や配分の「それぞれ」が名詞でも、両側の名詞列は独立して検査する。
+      if (!token.isNoun() || this.isSymbolLikeNounToken(token) || token.surface === 'その他' ||
+          (token.surface === 'それぞれ' && token.posDetail1 === '副詞可能')) {
         flush();
         continue;
       }
@@ -312,7 +318,13 @@ export class NounChainRule implements AdvancedGrammarRule {
       const endOffset = error.range.end.character;
       const chain = context.documentText.slice(startOffset, endOffset);
       const date = context.documentText[startOffset - 1] === 'の' ? chain.replace(/^(?:うち|内)/u, '') : chain;
-      if (DATED_EXPRESSION.test(date) || isQuantity(chain) || isNamedCompound(error.nouns, chain) ||
+      const after = context.documentText.slice(endOffset, endOffset + 32);
+      // 「…日以後開始する」等では直後のサ変動詞の語幹も名詞として解析される。
+      const last = error.nouns[error.nouns.length - 1];
+      const dateWithVerb = last.posDetail1 === 'サ変接続' && /^(?:する|すべき|し[たてまな]|され)/u.test(after) &&
+        DATED_EXPRESSION.test(date.slice(0, -last.surface.length));
+      if (DATED_EXPRESSION.test(date) || dateWithVerb || isQuantity(chain) ||
+          isNamedCompound(error.nouns, chain, after) ||
           isFormalReference(context.documentText, startOffset, endOffset)) {
         continue;
       }

@@ -55,10 +55,16 @@ function getConjunctions(
 }
 
 export function checkOfficialConjunctions(
-  { config, sentences }: RuleContext,
+  { config, sentences, documentText }: RuleContext,
   { code, primary, secondary }: OfficialConjunctions
 ): AdvancedDiagnostic[] {
   const diagnostics: AdvancedDiagnostic[] = [];
+  // 読替規定の引用は接続の前後が省略されている。引用の内外を一続きに判定しない。
+  const quoted = new Set<number>();
+  const pairs = /「[^「」\r\n]*」とある(?:のは|のを|を)[、 　]*「[^「」\r\n]*」/gu;
+  for (const match of documentText.matchAll(pairs)) {
+    for (let j = 1; j < match[0].length - 1; j++) quoted.add(match.index + j);
+  }
   for (let i = 0; i < sentences.length; i++) {
     let sentence = sentences[i];
     const conjunctions = getConjunctions(sentence, primary, secondary);
@@ -70,9 +76,11 @@ export function checkOfficialConjunctions(
       sentence = sentences[++i];
       for (const item of getConjunctions(sentence, primary, secondary)) conjunctions.push(item);
     }
-    const hasPrimary = conjunctions.some(({ surface }) => surface === primary.kanji || surface === primary.hiragana);
+    const hasPrimary = conjunctions.some(({ surface, start }) => !quoted.has(start) &&
+      (surface === primary.kanji || surface === primary.hiragana));
 
     for (const { surface, start, end } of conjunctions) {
+      if (quoted.has(start)) continue;
       const isPrimaryHiragana = surface === primary.hiragana;
       const isSecondaryHiragana = surface === secondary.hiragana;
       const isHiragana = isPrimaryHiragana || isSecondaryHiragana;

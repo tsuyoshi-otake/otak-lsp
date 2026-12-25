@@ -11,6 +11,13 @@ interface Usage {
 const SURU = /^(?:する|し(?:[てたな、]|ま|よう|次第)|さ(?:れ[るたてなま]|せ))/u;
 const NOUN_END = /^(?:$|[をはがのでにともへや、。！？!?」』）\s]|から|まで)/u;
 const SURU_OR_NOUN = new RegExp(SURU.source + '|' + NOUN_END.source, 'u');
+const SAME_CLAUSE_NOUN = /(?:^|[^\p{Script=Han}々])$/u;
+const LEGAL_REFERENCE = /(?:条|項|号|各号|規定|規則|条例|法律|政令|省令|条約|附則|付則|別表|[条項号](?:の[〇一二三四五六七八九十百千0-9０-９]{1,8}){1,4})/u.source;
+const LEGAL_CITATION = /(?:条|項|号|別表|[条項号](?:の[〇一二三四五六七八九十百千0-9０-９]{1,8}){1,4})(?:ただし書|但書|本文|後段|前段|まで)?(?:[イロハニホヘトチリヌルヲ])?の$/u;
+const PERIOD_ACTION = /^(?:[がを](?:経過|満了|延長|短縮|更新|通算)|[がは][0-9０-９一二三四五六七八九十百千]+(?:日|週間|か月|箇月|年)|の(?:満了|経過|更新|末日|終期)|(?:満了|経過)後)/u;
+// 「期間の指定」は日程にも使う。組織を指すと確認できる後続語に絞る。
+const ORGANIZATION_ACTION = /^(?:の長(?=$|[がはをにへとのや、及又])|の(?:職員|所在地|権限|設置)(?=$|[がはをにへとのや、。及又])|に(?:照会|委託|付託)|を(?:新設|設置|所管))/u;
+const RELATIVE_PARTY = /(?:[るうくぐすつぬぶむた]|ない)$/u;
 
 // 同音の実在語は、発表媒体・対象・格関係など、用途を区別できる場合だけ扱う。
 const TERMS: readonly Usage[] = [
@@ -25,6 +32,18 @@ const TERMS: readonly Usage[] = [
   { word: '決済額', suggestion: '決算額', before: /(?:歳入|歳出)の$/u, after: NOUN_END },
   { word: '裁決', suggestion: '採決', before: /(?:議案|動議|決議案|採択案|修正案)を$/u, after: SURU },
   { word: '試行', suggestion: '施行', before: /^(?:この|本)(?:条例|法律|規則|政令|省令)は、?[^、]{1,24}(?:日|月|年)から$/u, after: /^する[。．]|^する$/u },
+  // 文脈に時間の長さや部署の役割が現れる場合は、前の名詞が辞書にない場合も判定できる。
+  { word: '機関', suggestion: '期間', before: /(?:^|[^\p{Script=Han}々]|保存|猶予|経過|有効|納付|存続|休止|休業|契約|在任|留置|審査|申請|登録|募集|営業|受給|指定)$/u, after: PERIOD_ACTION },
+  { word: '機関', suggestion: '期間', before: /[0-9０-９一二三四五六七八九十百千]+(?:日|週間|か月|箇月|年)を(?:超えない|超える|下らない)$/u, after: /^(?:ごと|内|を定め)/u },
+  { word: '期間', suggestion: '機関', before: /(?:^|[^\p{Script=Han}々]|行政|立法|司法|実施|執行|審査|検査|登録|指定|諮問|監督|調査|研究|金融|医療|教育)$/u, after: ORGANIZATION_ACTION },
+  { word: '対称', suggestion: '対象', before: /(?:補助|助成|給付|免除|軽減|支援|交付|審査|適用|申請|届出|検査|給付金|補助金)(?:の)?$/u, after: /^(?:[はをがのにと]|者|事業|施設|物件|区域|経費|世帯|期間|要件|品目|費用)/u },
+  { word: '対称', suggestion: '対象', after: /^と(?:なる|なった|する|した)(?:者|患者|世帯|事業者|法人|団体|業務|申請|契約|許可|経費)/u },
+  { word: '摘要', suggestion: '適用', before: /(?:^|[^\p{Script=Han}々]|特例|除外|優先|遡及|随時)$/u, after: /^(?:除外|免除|停止|開始|対象|範囲|を受け|が(?:あ|な)る|しない場合)/u },
+  { word: '摘要', suggestion: '適用', before: /(?:規定|要件|基準|条項|第[〇一二三四五六七八九十百千0-9０-９]{1,8}条)の$/u, after: /^(?:[がを](?:排除|受け|停止)|に(?:関して|ついて)[^、]{0,14}(?:除外|準用)|の有無)/u },
+  { word: '施工', suggestion: '施行', before: /(?:法|法律|条例|規則|政令|省令|府令|告示|命令|附則|付則)の$/u, after: /^(?:期日|の日|[前後][、。にはの]|に伴|と同時|の際|される日|する日)/u },
+  { word: '施工', suggestion: '施行', before: /(?:法|法律|条例|規則|政令|省令|府令|命令)$/u, after: /^(?:規則|細則|令)(?:第|別表|の(?:規定|改正)|[をはにが、。])/u },
+  { word: '施工', suggestion: '施行', before: /^(?:この|本)(?:法|法律|条例|規則|政令|省令|府令|命令)は[、，]?[^、，]{0,28}(?:[年月日]|公布の時)から$/u, after: SURU },
+  { word: '施行', suggestion: '施工', before: /(?:道路|河川|舗装|建設|造成|耐震|解体|建築|改修|土木|修繕|新築|改築|橋梁)工事の$/u, after: /^(?:業者|方法|管理|計画|技術|状況|箇所|現場)/u },
   { word: '徴集', suggestion: '徴収', before: /(?:税|税金|料金|使用料|手数料|占用料|保険料|負担金)(?:[をは]|[をは][^、]{1,9}(?:に|とに|ずつ))$|[0-9０-９一二三四五六七八九十百千万億]円を$/u, after: SURU },
   { word: '無量', suggestion: '無料', before: /(?:料金|費用|(?:参加|利用|観覧|入場|受講|受験|視聴|入館)料|参加費|手数料)[はが]$/u, after: /^(?:です|だ[。]|で(?:す|あり|[、。])|と(?:する|し[まて])|[。]|$)/u },
   { word: '執念', suggestion: '周年', before: /(?:開館|開園|開業|創立|創業|設立|開校|結成|発足|開設|開店|開局|竣工|合併)[0-9０-９一二三四五六七八九十百千]+$/u, after: /^(?:を(?:記念|迎え|祝)|に(?:寄せ|合わせ|あわせ)|記念|祭|行事|式典|[、。])/u },
@@ -33,9 +52,19 @@ const TERMS: readonly Usage[] = [
   { word: '住民移動届', suggestion: '住民異動届', after: NOUN_END },
   { word: '前域', suggestion: '全域', before: /(?:市内|町内|村内|県内|区内|道内|府内|管内|区域|地域)(?:の)?$/u, after: NOUN_END },
   { word: '既定', suggestion: '規定', before: /(?:条|項|号|規則|条例|法律|約款|定款|附則|付則|別表|各号|[条項号]の[〇一二三四五六七八九十百千0-9０-９]{1,8}|[イロハニホヘトチリヌルヲ])の$/u, after: /^(?:に(?:基づ|もとづ|よ|従|定め|かかわらず|違反|該当|適合|関し|規定|おいて)|を(?:適用|準用|改正|廃止|設け)|の(?:例|適用|施行|趣旨)|は[、，])/u },
+  { word: '既定', suggestion: '規定', before: LEGAL_CITATION, after: /^(?:に(?:基づ|もとづ|よ|従|定め|かかわらず|違反|該当|適合|関し|規定|おいて)|を(?:適用|準用|改正|廃止|設け)|の(?:例|適用|施行|趣旨)|[（(]|は[、，])/u },
+  { word: '既定', suggestion: '規定', before: /(?:改正|経過措置|罰則|準用|適用除外)$/u, after: /^(?:[をが](?:適用|準用|廃止|施行)|の(?:施行|適用|準用)|は[、，]?[^、，]{0,28}(?:施行|適用|準用))/u },
   { word: '新生', suggestion: '申請', before: /(?:交付|更新|登録|変更|許可|認可|免許|指定|承認|確認|認定)の$/u, after: /^(?:[をがはに]|の(?:手続|方法|期限|際|時|書類))/u },
+  { word: '新生', suggestion: '申請', before: /(?:^|[^\p{Script=Han}々]|交付|更新|登録|変更|許可|認可|免許|指定|承認|認定|受給|給付|継続|利用|休止)$/u, after: /^(?:書(?:を(?:提出|差し出|添え|受理|送付)|の(?:様式|提出|写し))|期限|手続|番号(?:を通知|の記入))/u },
+  { word: '新生', suggestion: '申請', before: /(?:交付|変更|登録|許可|認可|認定|承認|指定|免許|更新|給付|利用)$/u, after: /^(?:者|書類|に係る)(?!児)/u },
   { word: '師弟', suggestion: '指定', after: /^(?:し(?:た|て|な|又は)|する|され)(?:者|場所|区域|施設|機関|日|期間|方法|場合|もの|こと|る|た|なければ)/u },
-  { word: '機準', suggestion: '基準', after: /^(?:[をがはにのでと、。]|値|日|額|率|省令|規則|別表)/u },
+  { word: '師弟', suggestion: '指定', before: /(?:役所|長|大臣|機関|規則|条例|省令|別途|別に)(?:により|が|で)?$/u, after: SURU },
+  { word: '師弟', suggestion: '指定', before: /(?:^|[^\p{Script=Han}々]|新|既|再|未)$/u, after: /^(?:法人|(?:試験|検査|審査|研修|認証|調査|登録)機関|管理者|事業所|施設|区域|医療機関|代理人|申請|取消し)/u },
+  { word: '師弟', suggestion: '指定', before: new RegExp(LEGAL_REFERENCE + 'の$', 'u'), after: /^(?:[はをが]、?[^、]{0,28}(?:行[いう]|受け|取り消|要する)|に(?:関し|係る|よ[るり]))/u },
+  { word: '機準', suggestion: '基準', before: /(?:^|[^\p{Script=Han}々]|評価|審査|審判|安全|認定|認証|認可|選定|選考|許可|資格|登録|承認|技術|適用)$/u, after: /^(?:[をがはにのでと、。]|値|日|額|率|省令|規則|別表)/u },
+  { word: '手読', suggestion: '手続', before: /(?:^|[^\p{Script=Han}々]|申請|登録|許可|許認可|認定|行政|異議|更新|変更|登記|取消|審理|審判|審査|移管|移行|届出|監査|破産|清算|再生)$/u, after: /^(?:[をがはにのでと、。]|き|法|規則|書類|一覧|方法|窓口|開始|終了)/u },
+  { word: '社', suggestion: '者', before: /(?:配偶|受刑|服役|未成年|高齢|受験|受講|修了|受診|入院|退院|就学|入学|適格|違反|従業|被疑|被災|避難|求職|離職)$/u, after: /^(?:[がはをにへのでとも、。]|等|又は|若しくは|及び|名簿)/u },
+  { word: '社', suggestion: '者', before: RELATIVE_PARTY, after: /^[はが][、，]?[^、，]{1,32}(?:拘禁刑|懲役|禁錮|死刑)に処す/u },
   { word: '満量', suggestion: '満了', before: /(?:期限|期間|任期|契約|日数)[がのは]$/u, after: SURU_OR_NOUN },
   { word: '減面', suggestion: '減免', before: /(?:税|税額|使用料|手数料|授業料|保険料|保育料|給食費|受講料)の$/u, after: /^(?:を|が|の|申請|対象|制度|する|に(?:ついて|関し|係る))/u },
   { word: '用式', suggestion: '様式', before: /(?:所定|指定|別紙|申請書|届出書|報告書|願書|申込書|届書)の$|(?:^|[^\p{Script=Han}々])[新旧]$/u, after: NOUN_END },
@@ -52,7 +81,12 @@ const TERMS: readonly Usage[] = [
   { word: 'コミニュティ', suggestion: 'コミュニティ', before: /(?:^|[^ァ-ヺー])$/u, after: /^(?:$|[^ァ-ヺー]|センター|スペース|バス|サービス|サイト|カフェ|イベント)/u },
 ];
 
-const termsByWord = new Map(TERMS.map(entry => [entry.word, entry]));
+const termsByWord = new Map<string, Usage[]>();
+for (const entry of TERMS) {
+  const frames = termsByWord.get(entry.word);
+  if (frames) frames.push(entry);
+  else termsByWord.set(entry.word, [entry]);
+}
 const TERM_PATTERN = new RegExp([...termsByWord.keys()]
   .sort((a, b) => b.length - a.length).map(escapeRegex).join('|'), 'gu');
 
@@ -62,12 +96,17 @@ const END = /(?=$|[。．！？!?」』）\r\n])/u.source;
 const POLITE_TYPO = [
   // 義務・準用・期間などの定型構文は、前後がそろったときだけ欠けた文字を補う。
   { pattern: /(?:なれば|なけば|なけれ|なけは|なければば)(?=なら(?:な[いかくけ]|ず|ぬ)|なりません)/gu, suggestion: 'なければ' },
-  { pattern: /にいて(?=は?、?(?:準用|規定|適用|定め|読み替え|同じ|同様))/gu, suggestion: 'において', before: /(?:条|項|号|場合|規則|別表|条例|[号条項]の[〇一二三四五六七八九十百千0-9０-９]{1,8})$/u },
+  { pattern: /にいて(?=[はも、，「『\p{Script=Han}\p{Script=Katakana}])/gu, suggestion: 'において', before: new RegExp('(?:' + LEGAL_REFERENCE + '|場合)$', 'u') },
   { pattern: /にる(?=ものと|ことと|[。、]|$)/gu, suggestion: 'による', before: /(?:の例|の規定|の定め|ところ|の方法|の基準|省令|政令|条例|規則)$/u },
   { pattern: /とる(?=。|$)/gu, suggestion: 'とする', before: /(?:もの|場合|こと|例外|対象|同様|同じ|必要|不要|可能|有効|無効)$/u },
-  { pattern: /もとする(?=。|$)/gu, suggestion: 'ものとする', before: /(?:[すけされいうくぐつぬぶむるた]る|ない|以外の|に該当した)$/u },
+  { pattern: /とる(?=。|$)/gu, suggestion: 'とする', before: /(?:事項|書類|項目|様式|機関|方法|施設|区域|期間|基準|条件|内容|名称|種類|要件)は[、，]?(?:次の|別表の)(?:とおり|通り)$/u },
+  { pattern: /とる(?=。|$)/gu, suggestion: 'とする', before: /は[、，]?(?:次に|次の各号に)掲げる(?:者|事項|書類|項目|様式|機関|方法|施設|区域|期間|基準)$/u },
+  { pattern: /とる(?=。|$)/gu, suggestion: 'とする', before: /(?:期間|期限|期日|年限|任期)(?:は|を|が)[、，]?[^、，を]{0,16}[0-9０-９一二三四五六七八九十百千]+(?:日|週間|か月|箇月|年|月[〇一二三四五六七八九十百千0-9０-９]+日)$/u },
+  { pattern: /もとする(?=。|$)/gu, suggestion: 'ものとする', before: /(?:[るうくぐすつぬぶむた]|ない|べき|以外の)$/u },
   // 似た字の混入。条項の番号や送り仮名から語の位置を確かめる。
   { pattern: /(?<=第[〇一二三四五六七八九十百千0-9０-９]{1,10})状(?=第|[イロハニホヘトチリヌルヲにのをはがでと、。及又若（])/gu, suggestion: '条' },
+  { pattern: /(?<=[前次同本各当])状(?=(?:第[〇一二三四五六七八九十百千0-9０-９]{1,10}[項号]|の(?:規定|例|適用|準用)))/gu, suggestion: '条' },
+  { pattern: /(?<=（[〇一二三四五六七八九十百千0-9０-９]{1,5}）の)既定(?=の例によ[るり]|に(?:基づ|よ[るり])|を(?:適用|準用))/gu, suggestion: '規定' },
   { pattern: /場台(?=[にをがのはでも、。]|$)/gu, suggestion: '場合', before: /[たるいなきのむくうす]$/u },
   { pattern: /事頂(?=[によをはとがので、。]|$)/gu, suggestion: '事項' },
   { pattern: /走め(?=[たるてらずなま、])/gu, suggestion: '定め', before: /(?:に|で|を|が|は|と|の)$/u },
@@ -127,16 +166,18 @@ export function checkCivicUsage(ctx: ProofreadingRuleContext, tokens: readonly T
   for (const match of text.matchAll(TERM_PATTERN)) {
     const word = match[0];
     const start = match.index!;
-    const entry = termsByWord.get(word)!;
     const before = nearby(text, start, -1);
-    if (entry.before ? !entry.before.test(before) : /[\p{Script=Han}々]$/u.test(before)) continue;
+    const frames = termsByWord.get(word)!;
+    if (!frames.some(frame => (frame.before ?? SAME_CLAUSE_NOUN).test(before))) continue;
     while (tokenIndex < tokens.length && tokens[tokenIndex].end <= start) tokenIndex++;
     const token = tokens[tokenIndex];
     if (token && token.start <= start && token.end >= start + word.length && token.posDetail1 === '固有名詞') continue;
     const right = start + word.length;
     const following = nearby(text, right, 1);
     const boundary = text[right + following.length] ?? '';
-    if (entry.after && !entry.after.test(following + boundary)) continue;
+    const after = following + boundary;
+    const entry = frames.find(frame => (frame.before ?? SAME_CLAUSE_NOUN).test(before) && (!frame.after || frame.after.test(after)));
+    if (!entry) continue;
     emit(start, word.length, entry.suggestion, true);
   }
 

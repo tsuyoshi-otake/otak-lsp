@@ -1,6 +1,7 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { COMPOUND_ENTRIES } from './idiomCompounds';
 import { checkIdiomSlots, contextAround } from './idiomSlotUsage';
+import { createIdiomSpellingChecker } from './idiomSpelling';
 import { escapeRegex, ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
 interface IdiomDescription {
@@ -47,6 +48,13 @@ function verb(prefix: string, from: Verb, to: Verb, description: IdiomDescriptio
   // 「落ちた」などは、元の語幹だけに反応する条件より優先する。
   alternatives.reverse();
   const replacements = VERB_FORMS[to[1]].map(ending => to[0] + ending).reverse();
+  // 語幹だけが取り違えられて正しい終止形の語尾が残ることもある。
+  // 連用形や助動詞の接続を巻き込まないよう、異なる行の五段動詞の終止形だけで照合する。
+  if (from[1] !== to[1] && from[1] !== '一段' && to[1] !== '一段' && from[0].length >= 2) {
+    const ending = VERB_FORMS[to[1]][0];
+    alternatives.push('(' + escapeRegex(from[0] + ending) + ')(?=[、。！？，」』）]|$|と|こ[とれ]|場面|の[はでをが]|よう|まで|はず)');
+    replacements.push(to[0] + ending);
+  }
   return {
     ...description,
     pattern: new RegExp('(?<=' + prefix + ')(?:' + alternatives.join('|') + ')', 'gu'),
@@ -421,6 +429,8 @@ const ENTRIES: readonly IdiomUsageEntry[] = [
   },
 ];
 
+const checkIdiomSpelling = createIdiomSpellingChecker(ENTRIES.map(({ preferred }) => preferred));
+
 export function checkIdiomUsage(ctx: ProofreadingRuleContext, tokens: readonly Token[] = []): ProofreadingDiagnostic[] {
   const diagnostics: ProofreadingDiagnostic[] = [];
   for (const entry of ENTRIES) {
@@ -452,5 +462,6 @@ export function checkIdiomUsage(ctx: ProofreadingRuleContext, tokens: readonly T
   const rangeKey = ({ range }: ProofreadingDiagnostic) =>
     [range.start.line, range.start.character, range.end.line, range.end.character].join(':');
   const knownRanges = new Set(diagnostics.map(rangeKey));
-  return [...diagnostics, ...checkIdiomSlots(ctx, tokens).filter(diagnostic => !knownRanges.has(rangeKey(diagnostic)))];
+  const existing = [...diagnostics, ...checkIdiomSlots(ctx, tokens).filter(diagnostic => !knownRanges.has(rangeKey(diagnostic)))];
+  return [...existing, ...checkIdiomSpelling(ctx, existing, tokens)];
 }
