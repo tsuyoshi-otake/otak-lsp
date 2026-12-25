@@ -286,7 +286,8 @@ function caseBeforeQuantity(tokens: readonly Token[], index: number): number {
   let i = previousCase(tokens, index);
   if (tokens[i]?.surface === 'と' && tokens[i - 1]?.pos === '副詞') i -= 2;
   // 「荷重に」のように格助詞が副詞化と判定される名詞を読み飛ばさない。
-  if (tokens[index - 1]?.surface === 'に' && tokens[index - 2]?.surface === '荷重') return index - 1;
+  if (tokens[index - 1]?.surface === 'に' &&
+      (tokens[index - 2]?.surface === '荷重' || tokens[index].baseForm === '絶える')) return index - 1;
   if (tokens[i]?.surface === '一方' && tokens[i + 1]?.surface === '的') i--;
   if (/^(?:ずつ|ほど|くらい|ぐらい|ばかり|も)$/u.test(tokens[i]?.surface)) i = previousCase(tokens, i);
   if (tokens[i]?.posDetail1 === '接尾' && tokens[i - 1]?.posDetail1 === '数') {
@@ -314,6 +315,17 @@ function sharedObjectCase(tokens: readonly Token[], index: number, cursor: numbe
 // 候補になる述語ごとに見直す距離は一定にし、改行・句読点や別の述語を越えない。
 function argumentBefore(tokens: readonly Token[], index: number, text: string): Argument | undefined {
   const end = tokens[index].start;
+  // 「ほうき」の「き」を助動詞と判定するなど、格助詞までが分割・結合された道具名。
+  // 表層形全体と格助詞、前後の形態素境界が一致する場合だけ復元する。
+  const split = /(?:竹ぼうき|座敷ぼうき|ほうき|物干しざお|おけ|くい|くぎ|もや)([をがでに])$/u.exec(text.slice(Math.max(0, end - 10), end));
+  if (split) {
+    const start = end - split[0].length;
+    let first = index - 1;
+    while (first > 0 && tokens[first].start > start) first--;
+    if (tokens[first]?.start === start && tokens.slice(first, index).map(t => t.surface).join('') === split[0]) {
+      return { first, phrase: split[0], marker: split[1] };
+    }
+  }
   let cursor = sharedObjectCase(tokens, index, caseBeforeQuantity(tokens, index));
   const marker = tokens[cursor];
   if (marker?.pos !== '助詞' || !/^(?:を|に|が|は|で|として|と|から|へ|まで)$/u.test(marker.surface)) return;
@@ -394,6 +406,10 @@ function contextualSense(base: string, near: Argument, following: string): strin
 // 否定と組み合わせた「～ずに済む」は名詞の格ではない。近くに居住の文脈があれば保留。
 function nonNominalSense(token: Token, text: string) {
   const before = text.slice(Math.max(0, token.start - 32), token.start).split(/[。！？、\s「」]/u).pop() ?? '';
+  if (token.baseForm === '負う' && !/責任|負傷|背負|傷|けが|怪我|おんぶ/u.test(before) &&
+      /(?:(?:逃げ|逃走|走り去|遠ざか|先を行|飛び去).{0,7}(?:人|車|犬|猫|仲間|泥棒|船|バス|動物|鳥)を|(?:鳥|人|車|選手|犬|船|動き|姿|行方)を(?:目|視線|双眼鏡|カメラ)で)$/u.test(before)) {
+    return { preferred: '追' + token.surface.slice(1), argument: before.slice(-10) };
+  }
   if (token.baseForm === '住む' && /(?:ずに|なくて|ないで)$/u.test(before) &&
       !/(?:家|賃|宅|寮|町|市|村|部屋|物件|マンション|アパート|引っ越|暮ら|地元)/u.test(before)) {
     return { preferred: '済' + token.surface.slice(1), argument: before.slice(-6) };
@@ -434,7 +450,8 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
     if (fragment && next?.start === token.end && fragment.continuation.test(text.slice(token.end, token.end + 6)) &&
         text.slice(token.start, next.end) === token.surface + next.surface) {
       const argument = argumentBefore(tokens, i, text);
-      if (argument && fragment.argument.test(argument.phrase)) {
+      if (argument && fragment.argument.test(argument.phrase) && (!fragment.prior ||
+          fragment.prior.test(text.slice(Math.max(0, token.start - 32), token.start).split(/[。！？、\s「」]/u).pop() ?? ''))) {
         yield { token, preferred: fragment.preferred, argument: argument.phrase };
         continue;
       }
@@ -448,7 +465,7 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
     const base = continuative ? '降る' : potential ?? token.baseForm;
     const senses = SENSES_BY_LEMMA.get(base);
     const frame = VERB_FRAMES.get(base);
-    const specialSense = /^(?:住む|履く|鳴く|誤る)$/u.test(token.baseForm);
+    const specialSense = /^(?:住む|履く|鳴く|誤る|負う)$/u.test(token.baseForm);
     if ((!senses && !frame && token.baseForm !== '帰る' && !specialSense) || text.slice(token.start, token.end) !== token.surface) continue;
     // 「取り寄せる」など、直後の別動詞と結び付く複合動詞は対象外。
     if (next?.pos === '動詞' && next.start === token.end && next.posDetail1 === '自立' && !ASPECT.test(next.baseForm)) continue;

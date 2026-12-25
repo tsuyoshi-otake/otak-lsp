@@ -1,0 +1,247 @@
+import { contextAround } from './idiomSlotUsage';
+import { IDIOM_SAYINGS } from './idiomHeadwords';
+
+// 正用の名詞・格・動詞のうち一つだけを入れ替える。失う情報の多い短い句には
+// 意味の手掛かりを求め、異なる成句にもなる組み合わせは索引を作る時点で除外する。
+interface Form {
+  phrase: string;
+  stem: string;
+  ending: RegExp;
+}
+
+interface Frame {
+  head: string;
+  field: string;
+  group: string;
+  context?: RegExp;
+  literal?: RegExp;
+}
+
+const FACE = '目 耳 眉 鼻 口 舌 顎 顔 頬 歯 唇';
+const LIMB = '手 足 腕 肘 肩 膝 腰 背中 胸 腹 首';
+const MOTION = '走らせ 歩かせ 転ばせ 飛ばせ 滑らせ 浮かせ 揺らせ 回らせ';
+const IMPACT = '撃 討 放 撃ち放 穿';
+const RAISE = '持ち上げ 引き上げ 起こし 立て 掲げ 持ち出し';
+const FLUID = '油 水 汗 涙 酢 酒 塩 砂 泥 血 毒';
+const SEAL = '札 印 版 板 章 券 紙 票 証';
+const SHAPE = '輪 線 列 筋 点 面 棒 円 枠 帯';
+const SURPRISE = /驚|びっくり|まさか|衝撃|信じ|仰天|思わず|突然|意外|予想|想像|予期|初めて|光景|思いも|思っても|知らせ|報せ|報告|聞い|聞く|聞き|発表|告げ|事実|知っ|見て|見た|見せ|目の当たり/u;
+const DANGER = /危|恐|怖|事故|寸前|間一髪|思わず|突然|すれすれ|ぶつか|かけ|急に|あわや|ヒヤ|ひや|落ち|転び|飛び出|滑|崩れ|倒れ|脱線|衝突|迫っ|迫る|無事/u;
+const CONTEST = /試合|競|勝|選手|敗|相手|対戦|強豪|名人|王者|強敵|強い|挑戦|決戦|争|首位|実力|互角|技術|記録|ライバル|準備|先に|先行|攻め|守り|先回り|対策/u;
+const SURROUNDINGS = /料理|調理|食材|食事|野菜|包丁|鍋|火力|油絵|絵の具|着色|洗剤|塗料|塗装|工房|実験|実習|温度|栽培|植物|花壇|園芸|野鳥|羽根|動物|解剖|標本|医療|診察|治療|症状|手術|患者|筋肉|運動|体操|姿勢|ストレッチ|マッサージ|模型|人形|ぬいぐるみ|イラスト|似顔絵|彫刻|漫画|図案|描い|描く|デザイン|アニメ|キャラクター|比喩ではなく/u;
+const FEELING = /思い|思わず|感動|感心|納得|なるほど|気付|気づ|合点|ひらめ|妙案|分かっ|わかっ|解決|答え|理由|説明|指摘|言葉|話を/u;
+const WAIT = /期待|楽しみ|楽しみに|待ち|待っ|待つ|夢|希望|わくわく|ワクワク|うれし|嬉し|喜び|想像|思い描|心待ち|初めて|いよいよ|明日|前夜|出発|控え/u;
+const FAILURE = /退|辞|閉|中止|終了|解散|断念|解消|撤|諦|あきらめ|別れ|分かれ|離れ|去る|去っ|廃|終え|最後|幕を|引退|決別|対立|不和|決裂|方針/u;
+const DISPUTE = /論|批判|非難|怒|対立|騒動|口論|火種|事態|騒ぎ|悪化|けんか|喧嘩|炎上|混乱|反発|不満|発言|余計|謝罪/u;
+const TROUBLE = /困|悩|迷|難|問題|事態|失|途絶|見つか|なく|無く|足り|打つ手|どう|不安|不明|選択|原因|分から|わから|不足|対応|解決|手段/u;
+
+const FRAMES: Frame[] = [];
+
+function frame(head: string, field: string, group: string, context?: RegExp, literal?: RegExp): void {
+  FRAMES.push({ head, field, group, context, literal });
+}
+
+// 表情や身体反応。語尾を残すため、置き換える語群は活用語尾の直前までで指定する。
+frame('肝を冷やす', '冷や', '濡ら 湿ら 温め 冷ま 凍ら 乾か 焦が 流 冷却', DANGER);
+frame('肝を冷やす', '肝', '胃 腎 腹 心臓 肺', DANGER);
+frame('目を見張る', '見張', '引っ張 張 突っ張 引き張 見守 見開け', SURPRISE);
+frame('目を丸くする', '目', FACE, SURPRISE);
+frame('目を疑う', '目', '鼻 眉 舌 唇', /見て|見た|光景|目の前|目に|眺め/u);
+frame('耳を疑う', '耳', FACE, /聞|耳に|報|話|発言|言葉|声|音|告げ|知らせ|宣言|噂/u);
+frame('胸を躍らせる', '躍らせ', MOTION, WAIT);
+frame('胸をなで下ろす', '下ろ', '戻 返 落 流 直', /安心|ほっと|ホッ|無事|間に合|助か|安堵|大丈夫|終わ|心配|問題|聞い|確認/u);
+frame('眉をひそめる', 'ひそめ', 'すぼめ 縮め くぼめ しぼめ すくめ', /嫌|不快|不満|不審|批判|迷惑|常識|悪|失礼|乱暴|騒音|臭|におい|発言|行為|態度|様子|言葉|思わず|見て|聞い/u);
+frame('肩を並べる', '肩', '肘 腕 膝 背中 腰 胸', CONTEST);
+frame('頭を悩ませる', '悩ませ', '迷わせ 困らせ 戸惑わせ 苦しませ 悩まし', TROUBLE);
+frame('膝を打つ', '打', IMPACT, FEELING);
+frame('涙を呑む', '呑', '組 汲 踏 揉 挟 掴', /悔|敗|負け|破れ|勝|試合|落選|断念|諦|あきらめ|辞退|逃し|かなわ|及ば|届か|辛|つら|残念|我慢|耐え/u, /詩|泉|器|容器|グラス/u);
+frame('腹を立てる', '立て', RAISE, /怒|腹立|失礼|態度|不満|ひど|不当|無礼|侮辱|理不尽|約束|発言|仕打ち|言い方|文句|反発/u);
+frame('息を吹き返す', '吹き', '投げ 打ち 巻き 押し 振り 繰り', /命|回復|蘇|復活|活気|復調|救|再び|再開|奇跡|持ち直|意識|心臓|反撃|一時|一度/u);
+frame('腕を鳴らす', '鳴ら', '響か 轟か 唸ら 震わ', CONTEST);
+frame('口を滑らせる', '滑らせ', MOTION, /秘密|うっかり|つい|漏ら|内緒|誰にも|口止め|約束|話し|言っ|言い|言わ|ばれ|バレ|酒|酔|余計|黙っ|隠し/u);
+frame('腰を抜かす', '抜か', '外 落 崩 飛ば ずら', SURPRISE);
+frame('後ろ髪を引かれる', '引かれ', '押され 払われ つかまれ 握られ', /思い|気持ち|別れ|立ち去|帰|去っ|去る|残し|未練|名残|惜し|出発|後に/u, /髪型|美容|理容|事故|暴行/u);
+frame('重い腰を上げる', '腰', LIMB, /やっと|ついに|ようやく|とうとう|やむなく|動き|着手|決心|決意|始め/u);
+frame('胸を借りる', '胸', LIMB, CONTEST);
+frame('歯を食いしばる', '食い', '噛み 咬み 結び かみ', /耐え|我慢|頑張|痛み|必死|こらえ|悔し|苦し|辛|つら|最後|乗り越え|踏ん張/u);
+frame('歯が立たない', '立た', '届か 及ば 敵わ 通じ', CONTEST, /食べ|硬い|固い|かじ|噛|かむ/u);
+
+// 勝負・評価・交渉・対立など、具体物の操作と区別する必要がある動詞。
+frame('先手を打つ', '打', IMPACT, CONTEST);
+frame('先手を打つ', '手', LIMB, CONTEST);
+frame('火花を散らす', '散ら', '吹か 飛ば 放 灯 噴か', CONTEST, /花火|火薬|電気|電車|火災|火事|溶接|車輪|戦車|鉄道|エンジン|炎|爆発/u);
+frame('勝負を挑む', '挑', '結 組 望 頼 掴', CONTEST);
+frame('しのぎを削る', '削', '掘 切 彫 取 競', CONTEST);
+frame('借りを返す', '返', '試 託 晴 戻 崩', CONTEST);
+frame('苦杯を喫する', '杯', '皿 器 盃 酒 碗 茶', CONTEST);
+frame('金字塔を打ち立てる', '塔', '台 柱 碑 像 壇 標 屋');
+frame('白羽の矢が立つ', '矢', '弓 弦 槍 刀 剣 的 旗 矛', undefined, /武器|弓道|矢羽|矢筒|展示|武具/u);
+frame('一目置く', '目', FACE, /実力|能力|力量|一流|腕前|技術|才能|実績|尊敬|認め|評価|存在|周囲|仲間|上司|同僚|先輩|後輩|誰も|誰から|誰より|さえ|でさえ/u);
+frame('一肌脱ぐ', '肌', '袖 裾 襟 腕 皮 服 旗', /ため|助け|支援|応援|協力|頼|力に|手伝|救|困|仲間|友人|後輩|地域|くれ|もら/u);
+frame('顔に泥を塗る', '泥', FLUID, /名誉|信頼|期待|恥|恩|世話|評判|代表|上司|先生|師|親|約束|裏切|失敗|汚名/u, /化粧|メイク|砂浜|日焼け|泥遊び|皮膚|肌|パック/u);
+frame('火に油を注ぐ', '油', FLUID, DISPUTE, /消火|実際の火|燃料/u);
+frame('一石を投じる', '石', '粒 岩 砂 球 玉 票', /議論|論争|社会|世間|問題|業界|論文|研究|常識|一連|疑問|提案|発言|制度|政策|現状|これまで|改革/u, /投票|選挙|野球|池|川|湖/u);
+frame('一線を画す', '線', SHAPE, /他|違|区別|従来|過去|独自|明確|これまで|別の|一味|異な|既存|普通/u);
+frame('太鼓判を押す', '判', SEAL);
+frame('心血を注ぐ', '血', '汗 水 液 血液 涙 魂');
+frame('白紙に戻す', '紙', '糸 布 板 色 絹', /計画|案|企画|決定|契約|交渉|約束|合意|方針|見直|最初|初め|一旦|いったん|撤回/u);
+frame('看板を下ろす', '下ろ', '閉ざ 閉じ 畳 消', FAILURE);
+frame('袂を分かつ', '袂', '襟 裾 袖 衿 服', FAILURE);
+frame('鳴りを潜める', '潜め', '沈め 伏せ 鎮め 抑え', /最近|以前|当時|今|勢い|騒ぎ|一時|かつて|すっかり|急に|次第に|突然|以来|消え|話題|静か/u);
+frame('音を上げる', '上げ', RAISE, /耐え|厳し|過酷|苦し|辛|つら|訓練|練習|限界|諦|弱音|根を|疲れ|大変|一日|初日/u, /楽器|音量|音階|演奏|音楽|周波数/u);
+frame('途方に暮れる', '暮れ', '沈み 埋もれ 迷い 困り 呆れ', TROUBLE);
+frame('羽を伸ばす', '伸ば', '転が 休ま 回 広げ', /休暇|休日|休み|のんびり|旅行|温泉|久しぶり|仕事|日頃|家族|ゆっくり|たまに|思い切り|存分/u, /鳥|昆虫|蝉|蝶|翼/u);
+frame('道草を食う', '食', '吸 拾 洗 買 追', /学校|帰り|途中|帰宅|帰っ|帰る|歩い|寄り|遅れ|遅く|遅刻|下校|子供|子ども|友達/u, /採取|野草|牧場|草花|草食/u);
+frame('腹をくくる', 'くく', 'しば 縛 括り直', /覚悟|決意|決心|決断|責任|いよいよ|とうとう|思い切|決め|挑戦|引き受け|もう|ついに/u);
+frame('首をかしげる', 'かしげ', 'ましげ かじげ さしげ ねじげ ひしげ');
+frame('手をこまねく', 'こまね', 'こまつ こまて こまぬけ こまげ こまさ');
+frame('先を越される', '越され', '抜けられ 抜かされ 追い越され', CONTEST, /走|レース|道路|自動車|列車/u);
+frame('心を鬼にする', '鬼', '獣 虎 蛇 龍 悪魔 魔物 修羅', /厳し|しかっ|叱|断|許さ|突き放|反対|我慢|諭|拒|見送|決め|教育|覚悟|処分|責任|指導|敢えて|あえて/u);
+frame('身に染みる', '染み', 'にじみ 滲み しみ込み 染まり', /言葉|ありがた|有難|温かさ|優しさ|親切|苦労|厳しさ|大切さ|教え|孤独|重み|実感/u);
+frame('油を売る', '売', '練 絞 煎 盛', /仕事|途中|サボ|さぼ|立ち話|無駄話|雑談|寄り道|遅刻|勤務|戻ら|上司|叱/u);
+frame('波に乗る', '乗', '座 走 渡 浸', /流行|勢い|調子|人気|景気|連勝|成功|好調|成長|ブーム/u, /波乗り|海|サーフ|水上|船/u);
+frame('歯止めをかける', '止め', '車 留め 型 切れ', /増加|上昇|減少|悪化|流出|低下|下落|暴走|被害|拡大|加速|少子|過疎|上がり|膨張/u);
+frame('拍車をかける', '車', '子 手 動 節', /増加|上昇|減少|悪化|流出|低下|下落|暴走|被害|拡大|加速|少子|過疎|上がり|膨張/u);
+frame('見切りをつける', '切り', '送り 直し 込み 納め', FAILURE);
+frame('胸を痛める', '痛め', '痛めつけ 傷めつけ', /被害|犠牲|事故|事件|悲し|心配|ニュース|報道|様子|境遇|現状/u);
+frame('胸を痛める', '胸', '棟');
+frame('腰を抜かす', '腰', '越し');
+frame('重い腰を上げる', '腰', '越し');
+frame('腕を鳴らす', '鳴ら', '均 慣ら', CONTEST);
+frame('腹をくくる', 'くく', '九九');
+frame('心を許す', '許', '詐');
+frame('心を許す', '許', '逃', /信じ|信用|安心|信頼|打ち解け|警戒|親し|友人|仲間|同僚|相手|次第に|少しずつ/u);
+frame('輪を掛ける', '輪', '和 環', /より|さらに|一段と|以上に|一層|もっと|にも増して|前にも増して/u);
+frame('音を上げる', '音', '根', /耐え|厳し|過酷|苦し|辛|つら|訓練|練習|限界|疲れ|大変|一日|初日/u);
+frame('雲泥の差', '泥', '底 泡 石 土 砂 霧 岩 沼');
+frame('鶴の一声', '鶴', '蔓 弦');
+frame('氷山の一角', '角', '辺 端 片 欠 画');
+
+// 同音・近音のうち他の語では置換できない字は、前後の成句の構造ごと制限する。
+const SOUND_GROUPS = [
+  '肩 型', '腹 原', '胸 棟', '眉 繭', '髪 紙 神', '腰 越し', '花 鼻', '後ろ髪 後ろ紙 後ろ神',
+  '一目 一木', '首をか 首を貸', '手をこま 手を駒', '目 芽', '涙を呑 涙を蚤', '歯 葉', '肝を冷 肝を干',
+  '疑 唄', '悩 脳', '下ろ 卸', '立 建', '打 撃 討', '売 瓜', '道 未知', '先 千', '判 版',
+  '押 推', '心血 新血', '身 未', '注 接', '太鼓 太古', '白羽の矢 白羽の屋', '一石 一席',
+  '乗 載', '鳴り 成り', '袂を分 袂を和', '拍車 白車 博者', '喫 吉', '塔 等', '越 濾', '削 消',
+  '借り 狩り', '挑 跳', '塗 塁', '鬼 尾', '許 詐', '見切り 身切り', '途方 徒歩',
+  '棒 簿', '釘 鍵', '簾 廉', '蜂 鉢', '泡 粟', '船 鮒', '泥 底', '坊主 坊図', '餅 持ち',
+  '一線 一戦', '油を売 油を瓜', '急 磯', '灯台 東大', '杖 机', '稲穂 稲保',
+  '耳に念仏 耳に年仏', '鶴 蔓', '一角 一画', '霹靂 霹歴', '焼け石 焼け医師', '陣 人', '階 回',
+];
+
+interface Candidate {
+  form: Form;
+  context?: RegExp;
+  literal?: RegExp;
+}
+
+interface Match {
+  end: number;
+  replacement: string;
+  phrase: string;
+}
+
+const MODIFIER = /^(?:ふと|思わず|ぐっと|つい|うっかり|少し|もう一度|そっと|静かに|大きく|すっかり|しっかり|さらに|一層|強く|何度も|深く|大いに|ついに|とうとう|やっと|ようやく)/u;
+
+// 引用がことわざ全体と対応するときに限り、内部の未知の名詞や用言も照合する。
+// 助詞だけの違いや、送り仮名・仮名書きだけの違いは許容する。
+function matchQuotedSaying(text: string, start: number, phrases: readonly string[], known: Set<string>): Match | undefined {
+  if (text[start - 1] !== '「' && text[start - 1] !== '『') return;
+  const actual = /^([一-龠々ぁ-ゖァ-ヺー]{6,24})[」』]/u.exec(text.slice(start, start + 25))?.[1];
+  if (!actual || known.has(actual)) return;
+  let match: Match | undefined;
+  for (const phrase of phrases) {
+    if (Math.abs(phrase.length - actual.length) > 2 || phrase.slice(-2) !== actual.slice(-2)) continue;
+    let left = 2;
+    while (left < phrase.length && actual[left] === phrase[left]) left++;
+    let right = 2;
+    const limit = Math.min(phrase.length, actual.length);
+    while (right + left < limit && actual[actual.length - right - 1] === phrase[phrase.length - right - 1]) right++;
+    if (left + right < 5 || left + right >= limit) continue;
+    const before = actual.slice(left, -right), after = phrase.slice(left, -right);
+    if (!/^[一-龠][一-龠ぁ-ゖ]{0,2}$/u.test(before) || !/^[一-龠][一-龠ぁ-ゖ]{0,2}$/u.test(after)) continue;
+    if (match) return;
+    match = { end: start + actual.length, replacement: phrase, phrase };
+  }
+  return match;
+}
+
+export function createIdiomMeaningMatcher(source: Iterable<Form>) {
+  const forms = new Map(Array.from(source, form => [form.phrase, form]));
+  const correct = new Set(Array.from(forms.values(), form => form.stem));
+  const index = new Map<string, Map<string, Candidate[]>>();
+  function add(key: string, candidate: Candidate): void {
+    if (key.length < 2 || correct.has(key) || forms.has(key)) return;
+    const prefix = key.slice(0, 2);
+    const bucket = index.get(prefix) ?? new Map<string, Candidate[]>();
+    const entries = bucket.get(key) ?? [];
+    entries.push(candidate);
+    bucket.set(key, entries);
+    index.set(prefix, bucket);
+  }
+  for (const { head, field, group, context, literal } of FRAMES) {
+    const form = forms.get(head);
+    if (!form?.stem.includes(field)) continue;
+    for (const word of group.split(' ')) {
+      add(form.stem.replace(field, word), { form, context, literal });
+    }
+  }
+
+  const sayings = new Set(IDIOM_SAYINGS);
+  const quoted = new Map<string, string[]>();
+  for (const phrase of sayings) {
+    if (phrase.length < 6) continue;
+    const prefix = phrase.slice(0, 2);
+    quoted.set(prefix, [...(quoted.get(prefix) ?? []), phrase]);
+  }
+  const selected = new Set(FRAMES.map(frame => frame.head));
+  for (const form of forms.values()) {
+    const { phrase, stem } = form;
+    if (selected.has(phrase) || sayings.has(phrase) || stem.length >= 5 || /^(?:一線|糠に|水の泡|鬼に金棒|猫に小判|渡りに船|高嶺の花|背水の陣)/u.test(phrase)) {
+      for (const words of SOUND_GROUPS) {
+        const [word, ...others] = words.split(' ');
+        if (!stem.includes(word)) continue;
+        const context = word === '肩' ? CONTEST : word === '腹' ? /怒|不満|覚悟|決意|決心|発言|失礼|約束|文句|態度/u : undefined;
+        for (const other of others) add(stem.replace(word, other), { form, context });
+      }
+    }
+    // 動詞の先頭が落ちたとき、格助詞の直後に他の語にならない送り仮名が孤立する。
+    const part = /^(.{1,9}[をにが])([一-龠])([ぁ-ゖ]{1,4})$/u.exec(stem);
+    if (part && !/^(?:し|い|き|み|れ|な|せ|かけ|つけ|あげ|もっ|で|こ|す|と|さ|た|あ|け|く|め|ま)$/u.test(part[3])) {
+      add(part[1] + part[3], { form });
+    }
+    if (/[をにが][一-龠]$/u.test(stem) && selected.has(phrase)) {
+      const contexts = FRAMES.filter(frame => frame.head === phrase && frame.context);
+      for (const { context } of contexts) add(stem.slice(0, -1), { form, context });
+    }
+  }
+
+  return (text: string, start: number): Match | undefined => {
+    const prefix = text.slice(start, start + 2);
+    const phrases = quoted.get(prefix);
+    const saying = phrases && matchQuotedSaying(text, start, phrases, sayings);
+    if (saying) return saying;
+    const bucket = index.get(prefix);
+    if (!bucket) return;
+    let found: Match | undefined;
+    for (const [key, candidates] of bucket) {
+      const first = key.search(/[をにが]/u) + 1;
+      const modifier = first && text.startsWith(key.slice(0, first), start)
+        ? MODIFIER.exec(text.slice(start + first, start + first + 8))?.[0] ?? '' : '';
+      const actual = modifier ? key.slice(0, first) + modifier + key.slice(first) : key;
+      if (!text.startsWith(actual, start)) continue;
+      const end = start + actual.length;
+      const context = contextAround(text, start, end);
+      if (SURROUNDINGS.test(context)) continue;
+      for (const { form, context: required, literal } of candidates) {
+        if (!form.ending.test(text.slice(end, end + 6)) || literal?.test(context) || (required && !required.test(context))) continue;
+        if (found && found.phrase !== form.phrase) return;
+        const split = form.stem.search(/[をにが]/u) + 1;
+        const replacement = modifier ? form.stem.slice(0, split) + modifier + form.stem.slice(split) : form.stem;
+        found = { end, replacement, phrase: form.phrase };
+      }
+    }
+    return found;
+  };
+}

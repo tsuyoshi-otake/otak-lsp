@@ -29,7 +29,11 @@ const terms = [
   'CircleCI', 'Datadog', 'Firebase', 'BigQuery', 'Snowflake', 'WebKit',
   'WireGuard', 'CoreDNS', 'Wireshark', 'Arduino', 'Figma', 'Slack', 'Safari', 'Microsoft',
   'Vercel', 'Netlify', 'Logstash', 'Kibana', 'Hadoop', 'Splunk', 'Fastly',
-  'CentOS', 'Alpine', 'Solidity', 'TensorBoard', 'Confluence', 'Conda'
+  'CentOS', 'Alpine', 'Solidity', 'TensorBoard', 'Confluence', 'Conda',
+  'Java', 'Scala', 'Groovy', 'Perl', 'Elixir', 'ClojureScript', 'Express', 'Flask',
+  'Symfony', 'Bootstrap', 'Babel', 'Vite', 'Yarn', 'npm', 'pnpm', 'Vim', 'Emacs',
+  'Eclipse', 'NetBeans', 'Oracle', 'Salesforce', 'Discord', 'Teams', 'Zoom', 'Dropbox',
+  'Chrome', 'Opera', 'Brave', 'Vivaldi', 'Chromecast', 'Postman', 'Maven'
 ];
 const domainHints = new Map([
   ['Rust', /メモリ|実装|言語|コード|開発|コンパイラ|ビルド|移植|プログラム|パッケージ/],
@@ -53,6 +57,12 @@ const domainHints = new Map([
   ['Slack', /連携|メッセージ|チャンネル|チャット|通知|ワークスペース/],
   ['Alpine', /Linux|イメージ|コンテナ|Docker/],
   ['gRPC', /サービス間|プロトコル|ストリーミング|呼び出し|スタブ|通信|接続|チャネル|Protocol Buffers/],
+  ...['Java', 'Scala', 'Groovy', 'Perl', 'Elixir', 'Flask', 'Express', 'Babel', 'Yarn', 'Vite', 'npm', 'pnpm', 'Bootstrap', 'Vim', 'Emacs', 'Eclipse', 'Maven', 'Postman'].map(
+    term => [term, /言語|ライブラリ|コード|開発|パッケージ|エディタ|アプリ|ビルド|フレームワーク|実装|コマンド|ツール|プロジェクト/] as const),
+  ...['Chrome', 'Opera', 'Brave', 'Vivaldi', 'Chromecast'].map(
+    term => [term, /ブラウザ|ウェブ|拡張機能|ページ|タブ|端末|アプリ|ブックマーク|検索|閲覧/] as const),
+  ...['Oracle', 'Salesforce', 'Discord', 'Teams', 'Zoom', 'Dropbox'].map(
+    term => [term, /会議|チャット|ファイル|共有|チャネル|業務|アプリ|データベース|クラウド|連携|通知/] as const),
 ]);
 
 const knownTerms = new Set(terms);
@@ -133,7 +143,8 @@ const commonWords = new Set(`
   auth window widows reds ring print make just lack lock shell store open share clang spark mark
   late press point rub rest rut panda riff cake decker dicker flatter sift sprang sprung sprig
   grade lender bender blander blinder blonder blunder polar casandra apace pettier code oath est
-  jet jets web elm hem sack slick plunk slunk spunk aline coda condo
+  jet jets web elm hem sack slick plunk slunk spunk aline coda condo team zoo yarn earn
+  java brae brave pearl pear perm pair flag flask gala sale scalar vary vine echo drop
 `.trim().split(/\s+/u));
 // 一般英単語でもある表記を補うには、技術分野を特定する根拠が必要。
 const ambiguousWords = new Map([
@@ -172,9 +183,12 @@ add('CMeak', 'CMake');
 export function activeTechnicalNames(names: Iterable<string>): ReadonlyMap<string, string | null> {
   const index = new Map<string, string | null>();
   for (const name of new Set(names)) {
-    if (knownTerms.has(name) || !isMixedName(name)) continue;
+    // 略語の欠字は別の正式な頭字語になりやすいため、連打と転置に限定する。
+    const acronym = /^[A-Z]{4,8}$/.test(name);
+    if (knownTerms.has(name) || !(isMixedName(name) || acronym)) continue;
     index.set(name, null);
     for (const spelling of mistypedNames(name)) {
+      if (acronym && spelling.length < name.length) continue;
       if (isKnownTechnicalTerm(spelling)) continue;
       if (variants.has(spelling)) index.set(spelling, null);
       else add(spelling, name, index);
@@ -203,7 +217,14 @@ export function technicalSpelling(
   activeNames?: ReadonlyMap<string, string | null>
 ): string | undefined {
   if (word.length > 40 || isKnownTechnicalTerm(word) || /[\w./@-]/.test(text[start - 1] ?? '') || /[\w/@-]/.test(text[start + word.length] ?? '')) return;
-  if (activeNames?.has(word)) return activeNames.get(word) ?? undefined;
+  if (activeNames?.has(word)) {
+    const active = activeNames.get(word);
+    if (!active || !/^[A-Z]+$/.test(active)) return active ?? undefined;
+    const clause = text.slice(Math.max(0, start - 24), start).split(/[。！？\r\n`]|[ \t]{2,}/u).pop() ?? '';
+    const tail = text.slice(start + word.length, start + word.length + 24).split(/[。！？\r\n`]|[ \t]{2,}/u)[0];
+    return /通信|形式|構文|仕様|配信|ファイル|変換|ブラウザ|プロトコル|データ|書式|開発|コード|タグ|ヘッダ|設定|研修|教材|授業|勉強会/u.test(clause + ' ' + tail)
+      ? active : undefined;
+  }
   const term = variants.has(word) ? variants.get(word) :
     technicalName(word, config) ?? removeExtraLetter(word);
   if (!term) return;
@@ -217,7 +238,7 @@ export function technicalSpelling(
     if (!hint.test(before) && !hint.test(after)) {
       // 三文字への短縮は分野が分かるか、製品特有の大文字と小文字の混在が残る場合だけ扱う。
       if (strictHint || (word.length < 4 && !/[a-z][A-Z]/.test(word))) return;
-      const usage = /導入|インストール|開発者|利用環境|リリース|移行|セットアップ|設定|仕様|使い方|(?:を|で)(?:利用|使用|活用|試す|試し|選択|開発|実装|更新|起動|ビルド)/u;
+      const usage = /導入|インストール|開発|利用環境|リリース|移行|セットアップ|設定|仕様|使い方|機能|教材|講習|研修|授業|勉強会|操作|活用|ユーザー?|ツール|(?:を|で)(?:利用|使用|使う|試す|試し|選択|実装|更新|起動|ビルド)/u;
       const description = /^(?:を(?:紹介|比較|採用|取り上げ|解説|検討)|の(?:概要|用語|解説|基礎|基本|入門|仕組み|特長|使い道|操作|機能|利点|用途|技術|特徴))/u;
       if (!usage.test(before) && !usage.test(after) && !description.test(after)) return;
     }

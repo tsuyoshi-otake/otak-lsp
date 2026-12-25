@@ -26,6 +26,8 @@ const vocabulary = [
   'コミュニケーション シミュレーション シミュレーター デモンストレーション リハーサル',
   'スケジュール カリキュラム セミナー パンフレット ポスター チラシ アナウンス メッセージ',
   'ジャーナリスト ニュース インタビュー アナウンサー テレビジョン ドキュメンタリー',
+  'リュックサック バックパック ハンドバッグ トートバッグ ショルダーバッグ ポシェット',
+  'コインロッカー パスポート ストラップ カメラマン グラスファイバー トッピング',
 ].join(' ').split(' ');
 
 // 終端の長音や「サンドウィッチ」等、表記の選択であるものは補わない。
@@ -38,6 +40,9 @@ function* spellings(word: string) {
   for (let i = 1; i < word.length; i++) {
     const index = small.indexOf(word[i]);
     if (index >= 0) yield word.slice(0, i) + large[index] + word.slice(i + 1);
+    if (word[i] === 'ン' || word[i] === 'ソ') {
+      yield word.slice(0, i) + (word[i] === 'ン' ? 'ソ' : 'ン') + word.slice(i + 1);
+    }
   }
 }
 
@@ -50,6 +55,9 @@ function indexWord(index: Map<string, string | null>, word: string) {
 }
 const standard = new Map<string, string | null>();
 for (const word of vocabulary) indexWord(standard, word);
+
+// 色・原料・サイズを示す語に限って複合語の後半を照合する。任意の名称を切り分けない。
+const qualifier = /^(?:ホワイト|ブラック|ミルク|ビター|ダーク|スイート|ナッツ|フルーツ|ミニ|ジャンボ|キッズ|ベビー|スポーツ|アウトドア|オフィス|ポータブル|デジタル|ハンド)/u;
 
 // 辞書に別表記でも載る濁点は普通名詞としての表記に限定する。
 const voiced = new Map([['バトミントン', 'バドミントン']]);
@@ -70,7 +78,12 @@ export function* katakanaSpellings(ctx: ProofreadingRuleContext, starts: Readonl
     } else if (token.baseForm !== '*' && !voiced.has(word)) continue;
     if (/[A-Za-z0-9_・]$/u.test(ctx.text[start - 1] ?? '') ||
         /^(?:[A-Za-z0-9_・]|さん|氏|様|選手|社長|株式会社)/u.test(ctx.text.slice(start + word.length, start + word.length + 5))) continue;
-    const preferred = voiced.get(word) ?? standard.get(word);
+    let preferred = voiced.get(word) ?? standard.get(word);
+    if (!standard.has(word) && !preferred) {
+      const prefix = qualifier.exec(word)?.[0];
+      const base = prefix && standard.get(word.slice(prefix.length));
+      if (base) preferred = prefix + base;
+    }
     if (preferred) yield { start, word, preferred };
   }
 }

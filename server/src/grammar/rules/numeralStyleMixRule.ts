@@ -112,6 +112,10 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
       const after = text.slice(match.index + match[0].length, match.index + match[0].length + 2);
       // 項の先頭の番号と、イ（１）のような細目の参照は本文の数量とは独立している。
       if ((!before || /[\r\n]$/u.test(before)) && after.startsWith('　')) continue;
+      // 表の「１の一、二」などは、項とその中の区分を異なる数字で参照する。
+      const end = match.index + match[0].length;
+      if (/^の[一二三四五六七八九十百]+(?:、|及び|又は|から|に掲げ)/u.test(text.slice(end, end + 16)) &&
+          /(?:^|[　、，\n]|及び|又は|並びに|若しくは)$/u.test(before)) continue;
       if (/[（(]$/u.test(before) && /^[）)]/u.test(after) &&
           (before.length === 1 || /(?:[イロハニホヘトチリヌルヲの]|当該|前記|下記|及び|若しくは|又は|[）)](?:、|から|と))[（(]$/u.test(before))) continue;
       if (/(?:別表|備考|様式|注|条の|項の|号の)$/u.test(before) && /^[のにをはが、。]/u.test(after)) continue;

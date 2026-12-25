@@ -490,6 +490,14 @@ describe('Property-Based Tests: JouyouKanjiRule', () => {
       );
     });
 
+    it('航路の名称に含まれる地名を保護する', () => {
+      const text = '備讃瀬戸南航路を通航する。';
+      const check = (excludePlaceNames: boolean) => rule.check([createToken(text, '名詞', '一般', 0)],
+        createContext(text, [createSentence(text, 0)], { excludePlaceNames, excludeJinmeiKanji: false }));
+      expect(check(true)).toEqual([]);
+      expect(check(false).some(d => d.message.includes('讃'))).toBe(true);
+    });
+
     it('支局の地名を保護し、同じ字への新字体変換を出さない', () => {
       const text = '萩支局及び椋川出張所に届ける。';
       const check = (excludePlaceNames: boolean) => rule.check([createToken(text, '名詞', '一般', 0)],

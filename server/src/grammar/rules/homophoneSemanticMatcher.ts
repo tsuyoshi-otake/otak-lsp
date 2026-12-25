@@ -342,7 +342,12 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
     if (existing && existing.word.length >= token.surface.length) continue;
     if (!/^[\p{Script=Han}]{2,3}$/u.test(token.surface)) continue;
     const group = READINGS.get(reading);
-    if (group !== undefined && group.inflection === undefined) found.set(token.start, { word: token.surface, start: token.start, group });
+    if (group !== undefined && group.inflection === undefined) {
+      // 「法人口座」の「人口」が先に表層一致しても、形態素「口座」は既知の語。
+      // 読みから拾い直した語にも元の語義を残し、同じ表記を修正候補にしない。
+      const observed = group.senses.find(sense => sense.word === token.surface);
+      found.set(token.start, { word: token.surface, start: token.start, group, observed });
+    }
   }
   return [...found.values()];
 }

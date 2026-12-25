@@ -7,6 +7,7 @@
  */
 
 import { Token } from '../../../../shared/src/types';
+import { maskSharedClosingBrackets } from './legislativeQuotes';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -68,7 +69,8 @@ export class BracketQuoteMismatchRule implements AdvancedGrammarRule {
   /**
    * 括弧の対応を検証
    */
-  validateBrackets(text: string): BracketIssue[] {
+  validateBrackets(source: string): BracketIssue[] {
+    const text = maskSharedClosingBrackets(source);
     const issues: BracketIssue[] = [];
     const remainingClosers = new Map<string, number>();
     for (const char of text) {

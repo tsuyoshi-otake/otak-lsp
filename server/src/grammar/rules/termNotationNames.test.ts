@@ -18,7 +18,11 @@ describe('技術名の脱字・重複と英単語の区別', () => {
     ['一時的なコンテナを', 'ocker', 'Docker', 'で起動した。'],
     ['追加した型は', 'Ruts', 'Rust', 'のコード生成器で処理する。'],
     ['パイプラインには', 'CodePipline', 'CodePipeline', 'を使った。'],
-    ['データソースを', 'LlamaIndxe', 'LlamaIndex', 'に接続した。']
+    ['データソースを', 'LlamaIndxe', 'LlamaIndex', 'に接続した。'],
+    ['業務で', 'SSalesforce', 'Salesforce', 'を学ぶ。'],
+    ['開発の授業で', 'JJava', 'Java', 'を使う。'],
+    ['通信形式に', 'JSSON', 'JSON', 'を選ぶ。'],
+    ['資料に', 'GGoogle Drive', 'Google Drive', 'と書いた。']
   ])('「%s%s」の用語だけを補正する', (left, incorrect, correct, right) => {
     const prefix = '📖' + left;
     expect(rule.detectIncorrectNotation(prefix + incorrect + right, defaults)).toEqual([
@@ -47,6 +51,9 @@ describe('技術名の脱字・重複と英単語の区別', () => {
     'An ocker is an Australian stereotype.',
     '技術者はRutsという曲を紹介した。',
     'HTTPサーバーとRPCで通信する。',
+    'JSSONは犬の名前だ。',
+    '通信形式をHTTPからHTTPSに変える。',
+    'アプリ開発に関するTeamの意見を聞く。',
     'データベースのRedsを取得する。',
     '名前はgRPです。',
     'errorCodesに登録する。errorCodesの一覧にはerrorCodeも含まれる。',

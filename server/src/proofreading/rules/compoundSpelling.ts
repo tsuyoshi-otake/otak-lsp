@@ -16,6 +16,7 @@ const confusions: Readonly<Record<string, string>> = {
   緑: '録', 録: '緑', 銀: '根', 果: '菓', 察: '案', 段: '投', 貸: '貨', 貨: '貸',
   貝: '見', 鳥: '烏', 遠: '園', 池: '地', 聞: '間', 午: '牛', 玉: '王', 傘: '笠',
   札: '礼', 教: '救', 会: '合', 挙: '拳', 筆: '笹', 晴: '清', 版: '板', 論: '輪',
+  明: '朋', 蔵: '臓', 電: '雷', 書: '暑', 場: '揚', 園: '遠', 器: '噐', 機: '幾',
 };
 const terms = [
   '起動 作動 移動 活動 変動 格納 納入 収納 端末 週末 月末 行末 文末 検索 検証 点検 検査 変換 交換',
@@ -34,20 +35,37 @@ const terms = [
   '階段 手段 段階 値段 段落 温度 湿度 角度 高度 態度 制度 程度 強度 貸出 貸切 貨幣',
   '貝殻 小鳥 野鳥 遠足 遠方 電池 池畔 新聞 午前 午後 正午 玉子 傘立 改札 教室 教育',
   '会議 会計 開会 閉会 選挙 鉛筆 出版 印刷版 結論 議論 理論',
+  '博物館 資料館 科学館 水族館 映画館 公民館 遊園地 動物園 植物園 保育園 幼稚園',
+  '駐車場 駐輪場 運動場 飛行場 野球場 体育祭 競技場 交差点 地下鉄 新幹線 高速道路',
+  '携帯電話 固定電話 電話番号 電子書籍 電子辞書 電子機器 電話帳 充電器 充電池 乾電池',
+  '冷蔵庫 冷凍庫 冷房機 洗濯機 炊飯器 掃除機 加湿器 換気扇 洗面所 玄関先 食料品',
+  '説明書 証明書 請求書 申請書 報告書 領収書 契約書 診断書 参考書 作業所 事務所',
+  '小学校 中学校 大学院 就職活動 研究室 説明会 展示会 講演会 発表会 図書室',
 ].join(' ').split(' ');
 
 // 変換候補は起動時に一度だけ作る。複数の復元先を持つものは自動で棄却する。
 const variants = new Map<string, string | null>();
+function register(key: string, word: string) {
+  const previous = variants.get(key);
+  variants.set(key, previous === undefined || previous === word ? word : null);
+}
 for (const word of terms) {
   for (let i = 0; i < word.length; i++) {
     for (const wrong of confusions[word[i]] ?? '') {
       const key = word.slice(0, i) + wrong + word.slice(i + 1);
-      variants.set(key, variants.has(key) ? null : word);
+      register(key, word);
+    }
+    // 二字の反転は別の熟語として成立しやすい。長い名詞の内部に限る。
+    if (word.length >= 3 && i + 1 < word.length) {
+      const left = word.slice(0, i);
+      const right = word.slice(i + 1);
+      register(left + right[0] + word[i] + right.slice(1), word);
+      if (i > 0) register(left + word[i] + word[i] + right, word);
     }
   }
 }
 for (const word of terms) variants.set(word, null);
-const lengths = [...new Set(terms.map(word => word.length))].sort((a, b) => b - a);
+const lengths = [...new Set([...variants.keys()].map(word => word.length))].sort((a, b) => b - a);
 
 // 単独で成立する語や、長い複合語の境界にできる別語を誤記と決め付けない。
 const ambiguous = new Set('作働 観視 送進 変信 収脳 人力 発進 時感 期感 管数 自間 設微 王子 干人 干万 合計 合議 自線 白信 士地 白由 正果 清天'.split(' '));
@@ -58,9 +76,17 @@ export function checkCompoundSpelling(ctx: ProofreadingRuleContext, tokens: read
   const { text, bracketDetector, bracketRanges, checkInBrackets, offsetToPosition } = ctx;
   const result: ProofreadingDiagnostic[] = [];
   const protectedOffsets = new Set<number>();
-  for (const token of tokens) {
+  const beforeSuffix = new Set<number>();
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
     if (token.posDetail1 !== '固有名詞' && !(token.isNoun() && token.surface.length >= 2 &&
         token.reading && token.reading !== '*')) continue;
+    // 熟語の中の一字だけが人名になることがある。前後の名詞に挟まれた位置だけを記録する。
+    const left = tokens[i - 1], right = tokens[i + 1];
+    if (token.surface.length === 1 && left?.isNoun() && left.end === token.start &&
+        right?.posDetail1 === '接尾' && right.start === token.end && /^(?:書|館|場|室|機|器|庫)$/u.test(right.surface)) {
+      beforeSuffix.add(token.start);
+    }
     // 既知語を横切る二字を避ける。送り仮名を含む別語も分割しない。
     for (let p = token.start; p < token.end; p++) protectedOffsets.add(p);
   }
@@ -91,9 +117,15 @@ export function checkCompoundSpelling(ctx: ProofreadingRuleContext, tokens: read
         // 「負担等」「試験等」など、既知の名詞に付いた列挙の接尾辞を保持する。
         if (word.endsWith('等') && protectedOffsets.has(start + i)) continue;
         if (i + size < run.length && !suffix.test(run.slice(i + size, i + size + 5))) continue;
-        const changed = start + i + [...word].findIndex((c, k) => c !== preferred[k]);
-        if (protectedOffsets.has(changed)) continue;
-        report(start + i, start + i + size, preferred, '熟語に読みや形の近い別の漢字を入力していないか確認してください。');
+        const offset = [...word].findIndex((c, k) => c !== preferred[k]);
+        const changed = start + i + offset;
+        const repeated = word.length > preferred.length;
+        // 重複した二文字のうち一方だけが既知語に属する場合、余分な方だけを除く。
+        const internal = offset > 0 && offset === word.length - 2 && beforeSuffix.has(changed);
+        if (!internal && protectedOffsets.has(changed) && (!repeated || protectedOffsets.has(changed - 1))) continue;
+        if (!repeated && word[offset + 1] !== preferred[offset + 1] &&
+            protectedOffsets.has(changed + 1)) continue;
+        report(start + i, start + i + size, preferred, '熟語の漢字や文字の順序、重複を確認してください。');
         i += size - 1;
         break;
       }

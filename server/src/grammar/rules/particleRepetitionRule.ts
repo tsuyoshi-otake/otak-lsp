@@ -121,7 +121,9 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
     // 複合助詞が複数の形態素に分かれた場合も格助詞と分ける。旧表記の促音も同じ役割。
     const compound = /^(?:(?:当た?|あた?|よ|依|拠|従|したが|沿|伴|ともな)[つっ]|応じ|対し|関し|際し|基づい|応え)て/u.exec(after);
     if (compound) return 'に' + compound[0].replace('つて', 'って');
-    if (this.isTemporal(tokens, index) || /(?:朝|昼|夜|午前|午後|日|週|月|年)のうち$/u.test(before) ||
+    // 「十日前に」のような相対時点は数量と時間単位を確かめ、「駅前に」と区別する。
+    if (this.isTemporal(tokens, index) || /[0-9０-９〇一二三四五六七八九十百数](?:[秒分時日週月年]間?|[か箇ヶ]月)[前後]$/u.test(before) ||
+        /(?:朝|昼|夜|午前|午後|日|週|月|年)のうち$/u.test(before) ||
         /(?:期限|時間|期間|年度)内$|(?:[秒分時日週月年]間?|施行)以(?:後|前|降|内)$|まで$/u.test(before)) {
       return '時を表すに';
     }
@@ -218,6 +220,12 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
     if (/^(?:を|が|に|と)$/u.test(marker) &&
         /^(?:\p{Script=Han}[わな]?|な|あ)つた(?:者|もの|こと|場合|とき|時|日|月|年|後)/u.test(after)) return '旧表記の連体節の' + marker;
     if (marker === 'を' && /^(?:も[つっ]て|経て|経由して)/u.test(after)) return '手段・経路のを';
+    // 同意を得る動作の目的語と、同意後に実施する動作の目的語は別。
+    if (marker === 'を' && /(?:同意|許可|承認|承諾|了解|認可)$/u.test(before) &&
+        /^得て(?:\p{Script=Han}|行う|する)/u.test(after)) return '前提条件のを';
+    // 人に場所への移動や調査をさせる使役文。後続の使役形も確認する。
+    if (marker === 'に' && /(?:員|官|担当者|代理人|従業者|調査者)$/u.test(before) &&
+        /^[\p{Script=Han}\p{Script=Katakana}のー]{1,20}に(?:立ち入|入|出向|行|赴|派遣)[^。！？\r\n]{0,48}(?:させ|せる)/u.test(after)) return '使役のに';
     if (marker === 'が' && /^(?:ある|ない)と(?:認め|判断|考え)/u.test(after)) return '引用節のが';
     if (marker === 'に' && /^(?:規定する|掲げる|相当する|該当する|応じた|定める|係る|基づ[きく])/u.test(after)) return '参照のに';
     if (this.isRelativeClauseCase(tokens, index)) return '連体節の' + marker;
@@ -232,7 +240,9 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
     if (marker === 'に関する') {
       // 所掌事務の末尾「…に関すること。」と、その中の連体修飾を区別する。
       // 「ことを」「ことが」のように本文が続く場合は同じ役割として数える。
-      if (/^こと(?:（[^（）\r\n]{1,128}）|\([^()\r\n]{1,128}\))?(?:[。\r\n]|$)/u.test(after)) return '所掌事項のに関する';
+      // 「分野に関する調査に関する業務の調整に関すること」では業務の範囲も独立する。
+      const duty = /^((?:事務|業務|事業|施策)の(?:総括|統括|総合調整|調整|管理|運営|企画|立案|実施)に関する)?こと(?:（[^（）\r\n]{1,128}）|\([^()\r\n]{1,128}\))?(?:[。\r\n]|$)/u.exec(after);
+      if (duty) return duty[1] ? '業務範囲のに関する' : '所掌事項のに関する';
       const title = /^(?:法律|政令|省令|府令|規則|条例|条約|協定)/u.exec(after);
       if (title) return title[0] + 'の題名に関する';
     }
@@ -476,8 +486,9 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
       if (token.surface === 'に' && (token.posDetail1 === '副詞化' ||
           (prev?.posDetail1 === '接尾' && prev.end === token.start && /^(ごと|毎)$/u.test(prev.surface)))) continue;
       const before = documentText.slice(Math.max(0, token.start - 10), token.start);
-      // 所掌事項だけは、括弧書きが閉じた後に本文が続くかどうかも確認する。
-      const after = documentText.slice(token.end, token.end + (token.surface === 'に関する' ? 140 : 10));
+      // 所掌事項だけは、業務範囲と最長128字の括弧書きの後に本文が続くかどうかも確認する。
+      const lookahead = token.surface === 'に関する' ? 160 : token.surface === 'に' ? 80 : 10;
+      const after = documentText.slice(token.end, token.end + lookahead);
       // 法令の旧表記では「であつて」の「で」や「又は」の「は」も単独の助詞になり得る。
       if ((token.surface === 'は' && /(?:又|にあ[つっ]て)$/u.test(before)) ||
           (token.surface === 'で' && /^あ[つっ][てた]/u.test(after))) {

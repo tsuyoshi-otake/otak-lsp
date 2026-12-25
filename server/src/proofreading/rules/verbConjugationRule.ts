@@ -189,6 +189,13 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
   }
   const { stem, continuative, irrealis, onbin, potential } = form;
   const writtenPastStem = stem + onbin;
+  // 促音便をイ音便に取り違えると「走／い／た」のように「いる」の連用形で解析される。
+  // 語幹の直後だけを対象にして、実際に動作が継続している「走っていた」と区別する。
+  if (onbin === 'っ' && verb.conjugationForm === '体言接続特殊２' && verb.surface === stem &&
+      /\p{Script=Han}/u.test(stem) && next.surface === 'い' && next.baseForm === 'いる' &&
+      after && (isPast(after) || isTe(after))) {
+    return { from: next, to: next, suggestions: ['っ'], message: 'この動詞の過去形や「て形」には促音「っ」を使います。' };
+  }
   // 「研く（みがく）」と「研ぐ（とぐ）」の両方が辞書にあり、「研いだ」も正しい。
   if (verb.baseForm === '研く' && verb.surface === '研い' && (next.surface === 'だ' || next.surface === 'で')) return undefined;
   if (!potential && verb.surface === stem && next.surface === 'ろうと' && next.isNoun()) {
@@ -343,6 +350,13 @@ function findChange(token: Token, next: Token, after?: Token, last?: Token, prev
         (after.surface === 'と' && last && /^(?:思う|する|考える|決める|提案|呼びかける)$/u.test(last.baseForm)))) {
     return { to: next, suggestions: [token.surface.slice(0, -1) + 'そう'], severity: DiagnosticSeverity.Information,
       message: 'サ行五段動詞で意向を表すなら「そう」と書きます。' };
+  }
+  // 複合動詞の促音が落ち、語幹の末尾が接尾名詞になった場合。名詞だけの列は補わない。
+  if (token.isNoun() && next.isNoun() && previous?.surface === 'を' && after &&
+      /^(?:手伝|見守|受取|見送|引取|引張|手取|持帰)$/u.test(token.surface + next.surface) &&
+      (isPast(after) || isTe(after)) && /^[たて]/u.test(after.surface)) {
+    return { from: after, to: after, suggestions: ['っ' + after.surface],
+      message: '動詞の語幹と「た」「て」の間に促音「っ」が必要です。' };
   }
   if (token.isNoun() && /^(?:持|待|立|打|勝|育|経)$/u.test(token.surface) &&
       next.surface === 'い' && next.baseForm === 'いる' && after && (isTe(after) || isPast(after))) {

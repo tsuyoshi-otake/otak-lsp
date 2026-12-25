@@ -1,4 +1,5 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { legislativeQuotes } from './legislativeQuotes';
 import { AdvancedDiagnostic, AdvancedGrammarErrorType, RuleContext, Sentence } from '../../../../shared/src/advancedTypes';
 
 interface ConjunctionSpelling {
@@ -61,8 +62,7 @@ export function checkOfficialConjunctions(
   const diagnostics: AdvancedDiagnostic[] = [];
   // 読替規定の引用は接続の前後が省略されている。引用の内外を一続きに判定しない。
   const quoted = new Set<number>();
-  const pairs = /「[^「」\r\n]*」とある(?:のは|のを|を)[、 　]*「[^「」\r\n]*」/gu;
-  for (const match of documentText.matchAll(pairs)) {
+  for (const match of legislativeQuotes(documentText)) {
     for (let j = 1; j < match[0].length - 1; j++) quoted.add(match.index + j);
   }
   for (let i = 0; i < sentences.length; i++) {

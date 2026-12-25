@@ -1,10 +1,12 @@
 import type { HomophoneGroup, HomophoneSense } from './homophoneSemanticLexicon';
+import { INDUSTRY_NOUNS } from './homophoneIndustry';
 
 import {
   Frame, NounContext, NounEntry, action, argument, attribute, excludes, near, noun, passive,
   predicate, prefix, suffix, topic, transitive
 } from './homophoneNounClues';
 import { NOUN_COLLOCATIONS } from './homophoneNounCollocations';
+import { DOMAIN_NOUNS } from './homophoneNounDomains';
 const transit = /列車|電車|鉄道|軌道車|地下鉄|新幹線|モノレール|トラム|バス|トラック|タクシー|車両/u;
 const navigation = /旅客機|航空機|飛行機|飛行船|空路|航空便|国際線|国内線|空港|船|フェリー|汽船|航路|船舶/u;
 const weather = /嵐|降雪|大雪|積雪|台風|低気圧|霧|強風|荒天|悪天候|欠便|空港|飛行機|フェリー/u;
@@ -22,7 +24,9 @@ const surveys = /検索|抽出|処理|調査|募集|補助|検査|給付|適用|
 const dining = /木製|竹製|木の|竹の|食器|食事|弁当|配膳/u;
 
 const ENTRIES: readonly NounEntry[] = [
+  ...DOMAIN_NOUNS,
   ...NOUN_COLLOCATIONS,
+  ...INDUSTRY_NOUNS,
   // 身近な物・自然現象。単漢字は助数詞や目的語との結び付きを優先する。
   noun('ハシ', '', '箸', '食べ物をつまむ道具',
     [predicate('をがはも', /[一二三四五六七八九十数０-９0-9]+膳/u), near(dining)],
@@ -360,6 +364,8 @@ export function extendNounGroups(base: readonly HomophoneGroup[]): HomophoneGrou
 
 // 元の表記が成り立つ条件。別の表記をこの語へ置換する根拠には使わない。
 const ACCEPTED_NOUN_USES = new Map<string, Frame>([
+  ['死亡', [suffix(/率|[をがの]|者|数|事故/u)]],
+  ['講座', [near(/受講|講師|授業|ゼミ|講義|受験|履修|学習|講習|セミナー/u)]],
   ['講演', [({ left, right }) => /演題|講師|講演会|講演者|講演録|聴講|演説|講話|登壇|について語|をテーマに/u.test(left + ' ' + right)]],
   ['発射', [near(/ミサイル|ロケット|発射台|砲弾|弾丸|射撃|打ち上げ|レーザー|銃|兵器/u)]],
   ['補償', [near(/損失|損害|被害|損壊|盗難|破損|賠償|保険|修理費|見舞金|補填|事故|弁償/u)]],

@@ -12,16 +12,22 @@ const FUNDING = /(?:(?:支援|補助|交付|奨励|給付|助成|補償|負担|�
 // 「第」は接頭詞になる場合と名詞列に含まれる場合がある。分野名は限定しない。
 const GRADED_QUALIFICATION = /^第?(?:[0-9０-９一二三四五六七八九十]{1,3}|特)(?:級|種)[\p{Script=Han}\p{Script=Katakana}ー]{2,24}(?:士|師|主任者|技術者|技能者|免許|資格)$/u;
 const CREDENTIAL = /(?:認定|登録|免許|受給者|資格者|従事者|専門員|指導員|職員)証$|(?:士|師|主任者|技術者|指導員|資格)(?:試験|講習)$|[士師者員]免状$/u;
-const PROGRAM = /(?:推進|基本|整備|振興|実施|保全|促進|支援|防止)(?:計画|方針|会議|事業|地域)$|制度$|(?:重点|指定|特別|対象|保護)地域$|(?:基礎|実態|統計|動向)調査$|関連情報$|(?:課税|扶養|対象)世帯$/u;
+const PROGRAM = /(?:推進|基本|整備|振興|実施|保全|促進|支援|防止)(?:計画|方針|会議|事業|地域)$|制度$|(?:重点|指定|特別|対象|保護)地域$|(?:基礎|実態|統計|動向)調査$|関連情報$|(?:課税|扶養|対象)世帯$|(?:共済|保険|公益|福祉)事業$/u;
 const TECHNICAL_HEAD = /(?:システム|ネットワーク|データベース|プラットフォーム|センサー|装置|機器|規格|方式|プロトコル|アルゴリズム|モジュール|警戒(?:報|アラート))$/u;
 const MEASURE = /(?:合計|総|基準|負担|支給|控除|課税|限度)(?:額|量|率)$|(?:摂取|排出|消費|使用|供給|生産|処理|貯蔵)量$/u;
 const OFFICE_UNIT = /(?:省|庁|都|府|県|市|区|町|村|局|部|本部|委員会).+(?:局|部|室|課|係|班|支部)$/u;
 const DISTRICT = /(?:禁止|制限|規制|指定|保護|対象|重点|調整|促進)(?:区域|地区)(?:内|外)?$/u;
 const DESIGNATED_SHOP = /^(?:指定|登録|認定|公認|委託).+店$/u;
 // 法令・制度で定義される団体、資格者、業務や文書。末尾に別の作業名が続く場合は含めない。
-const LEGAL_ENTITY = /(?:連合会|組合|協会|広域連合|団体|機関|機構|事業団|組織|署長|安定所|委員|主任者|従業者|保険者|営業者|技術者)$/u;
-const LEGAL_DOCUMENT = /(?:(?:事業|実行|改善|運営|調査|区域|地区|地域)計画|(?:算定|設置|技術|管理|会計)基準|(?:登録|管理|記録)簿|(?:添付|参考|関係)書類|証明書|証書|資格者証|許可証|申請書|届出書|請求書|通知書|手引書)$/u;
+const LEGAL_ENTITY = /(?:連合会|組合|協会|広域連合|団体|機関|機構|事業団|組織|署長|安定所|当局|委員|職員|主任者|従業者|保険者|営業者|技術者)$/u;
+const LEGAL_DOCUMENT = /(?:(?:事業|実行|改善|運営|調査|区域|地区|地域)計画|(?:算定|設置|技術|管理|会計)基準|(?:登録|管理|記録)簿|(?:添付|参考|関係)書類|(?:計算|明細|決算|収支)書|(?:財務諸|貸借対照|損益計算)表|証明書|証書|資格者証|許可証|申請書|届出書|請求書|通知書|手引書)$/u;
+// 規程などの変更を申請する書式は「変更」「申請」を含めて一つの手続名となる。
+const APPLICATION = /(?:規程|規則|規約|約款|定款|計画)(?:変更|更新)(?:認可|認定|許可|承認)申請書$/u;
 const REGULATED_ACTIVITY = /(?:設備|設備工事|専用道路|事務|給付金|一時金|賦課金|電磁的記録|確認情報|適合証明)$/u;
+// 完成形の記録や文書は「記録」「作成」だけで終わる作業列と区別する。
+const RECORD = /(?:登録|必要|届出|記載|識別)情報$|(?:作成|提出|交付|添付)書面$|(?:記載|記録|表示)部分$/u;
+const STRUCTURE = /(?:構造物|置場|貯蔵所|保管庫|(?:対象|指定|有害|危険|基準)物質|性(?:同位)?元素|(?:不明|指定|対象|所有|利用)土地)$/u;
+const ORGANIZATION_KIND = /(?:諮問|連絡|調整|代表者)会議$|(?:持株|株式|有限|合同|合資|合名)会社$/u;
 
 // 法令の指標や期間は前に置く事業名・算定対象にかかわらず末尾で区別する。
 const LEGAL_METRIC = /(?:(?:調整|換算|減額|増額|控除|負担|適用)率|(?:累計|積算|相当|換算)額|(?:済|免除|加入|適用|対象|算定|在職|猶予|納付)期間|(?:開始|終了|満了|適用|施行|発生)日)$/u;
@@ -34,16 +40,27 @@ const PROCESS = /(?:作業|手順|変更|確認|申請|承認|決裁|依頼|検�
 function isRegulatedName(name: string, after: string): boolean {
   // 法令の題名に含まれる「…の…に関する法律」は「の」で名詞列が途切れる。
   if (/^(?:の[\p{Script=Han}\p{Script=Katakana}ー]{1,16})?に関する(?:法律|政令|省令|条例|規則|(?:臨時|特別|緊急)?措置法)/u.test(after)) return true;
-  // 組織を定める法令名と、複数の組織の関係を示す「…間」。
+  // 組織を定める法令名、組織の構成員、複数の組織の関係を示す「…間」。
   if (/(?:法|間)$/u.test(name) && ORGANIZATION.test(name.slice(0, -1))) return true;
-  if (/間$/u.test(name) && LEGAL_ENTITY.test(name.slice(0, -1))) return true;
+  const entity = name.replace(/(?:員(?:期間)?|間|相互)$/u, '');
+  if (name !== entity && LEGAL_ENTITY.test(entity)) return true;
+  // 中黒の前に法人種別、後ろに組織名の末尾がある場合は同一の組織。
+  if (/法人.+$/u.test(name) && /^[・･][\p{Script=Han}\p{Script=Katakana}ー]{1,24}(?:機構|法人|協会|大学|研究所|センター)/u.test(after)) return true;
+  if (/(?:記録|書面|書類)$/u.test(name) && /^の(?:保存|保管|閲覧|開示|内容|写し|有効期間)/u.test(after)) return true;
+  if (/(?:株式|債券|証券|出資)等?(?:配当|利息|分配金)$/u.test(name)) return true;
+  if (/(?:系|指定|特定).+技術$/u.test(name)) return true;
+  if (/[東西南北](?:航路|経路|水路|路線)$/u.test(name)) return true;
+  // 年次を冠した基準名の途中で「軽」「高」などが接頭詞になり、名詞列が途切れることがある。
+  if (/^\p{Script=Han}{0,2}[0-9０-９元〇一二三四五六七八九十]{1,4}年/u.test(name) &&
+      /^[\p{Script=Han}\p{Script=Katakana}ー0-9０-９]{1,36}(?:基準|規格|指針)(?:に(?:適合|準拠|定め|基づ)|を満た)/u.test(name + after)) return true;
   // 「Aその他省令で定めるB」のAは、定められた分類の一例。
   if (/^その他(?:の)?\p{Script=Han}{0,10}(?:法律|政令|省令|府令|規則|条例)で(?:定め|指定)/u.test(after)) return true;
-  const classified = /^(?:当該|認定|登録|対象|指定|特定|管轄|所轄|第?[0-9０-９一二三四五六七八九十]{1,3}種)|型/u.test(name);
-  if (classified && /(?:計画|(?:区域|地区)[内外]?|事業|業務|事業者|事業所|契約|施設|介護|支援|サービス|学校|病院|園|ホーム|工場|対象物|建築物|工作物)$/u.test(name)) return true;
+  const classified = /^(?:当該|認定|登録|対象|指定|特定|管轄|所轄|一般|特別|第?[0-9０-９一二三四五六七八九十]{1,3}種)|型/u.test(name);
+  if (classified && /(?:計画|(?:区域|地区)[内外]?|事業|業務|営業|事業者|事業所|取引|契約|施設|介護|支援|サービス|学校|病院|園|ホーム|マンション|住宅|工場|対象物|建築物|工作物)$/u.test(name)) return true;
+  if (classified && /(?:貸与|貸付|譲渡|給付)$/u.test(name) && /^に(?:係る|関する|要する)/u.test(after)) return true;
   // 契約は後続の締結・解除等を、技術用語は用途を示す「用」を手掛かりにする。
   if (/契約$/u.test(name)) return /^(?:[をの](?:締結|更新|解約|解除|履行)|に(?:係る|基づ|従))/u.test(after);
-  if (/用[\p{Script=Han}\p{Script=Katakana}ー]{1,12}(?:炉|機器|工作物|建築物|車両)$/u.test(name)) return true;
+  if (/用[\p{Script=Han}\p{Script=Katakana}ー]{0,12}(?:炉|機器|器具|工作物|建築物|車両|物品|資材|部品|封筒|用紙|容器)$/u.test(name)) return true;
   if (/計画$/u.test(name)) return /^(?:[をの](?:作成|変更|実施|策定)|を定め|に(?:従|係る|記載))/u.test(after);
   if (/事業$/u.test(name)) return /^(?:を(?:実施|行|経営)|の実施|に(?:係る|要する|伴う))/u.test(after);
   return /区域[内外]?$/u.test(name) && /^(?:[をの](?:指定|管理)|にお(?:ける|いて)|を管轄)/u.test(after);
@@ -51,12 +68,21 @@ function isRegulatedName(name: string, after: string): boolean {
 
 // 業務や行為に接尾辞が付く役職・部署・業種名を扱う。
 // 「作業」の末尾を「業」として切り出さない。「検査官」のように一語になる官職もある。
-function hasActivityHead(tokens: Token[]): boolean {
+function hasActivityHead(tokens: Token[], name: string, after: string): boolean {
   let end = tokens.length - 1;
-  if (tokens[end]?.surface === '等') end--;
+  // 「等」「以外」を取り除いた名称の末尾に対応する形態素を調べる。
+  const limit = (tokens[0]?.start ?? 0) + name.length;
+  while (end >= 0 && tokens[end].end > limit) end--;
   const head = tokens[end]?.surface ?? '';
+  // 「…上必要である」の末尾は述語の語幹。「…型温度計」の「計」は測定機器の接尾辞。
+  if (tokens[end]?.posDetail1 === '形容動詞語幹' && tokens[end - 1]?.surface === '上' && /^(?:で|だ|な)/u.test(after)) return true;
+  if (head === '計' && tokens[end]?.posDetail1 === '接尾' && /(?:型|式|用)/u.test(name)) return true;
+  if (/^(?:税額|料額)$/u.test(head) || /(?:見込|見積|予定|予算|決算)額$/u.test(name)) return true;
+  // 「税」「所」「器」は独立した語か接尾辞のときだけ扱い、「納税」「場所」まで含めない。
+  if (head === '税' || (tokens[end]?.posDetail1 === '一般' && /^\p{Script=Han}{2,}税$/u.test(head))) return true;
+  if (head === '先' && /^(?:勤務|就業|就職|出向|派遣|赴任|委託|配属)$/u.test(tokens[end - 1]?.surface ?? '')) return true;
   return /^\p{Script=Han}{2,4}官$/u.test(head) ||
-    (/^(?:業|業者|事業|業務|者|許可|免許|認可|官|室|課|局|班)$/u.test(head) &&
+    (/^(?:業|業者|事業|業務|者|許可|免許|認可|契約|官|室|課|局|班|所|器)$/u.test(head) &&
      tokens[end - 1]?.posDetail1 === 'サ変接続');
 }
 
@@ -64,13 +90,18 @@ export function isNamedCompound(tokens: Token[], chain: string, after = ''): boo
   // 判定範囲を限定し、極端に長い説明や単語間に空白のある列はそのまま検出する。
   if (chain.length > 48 || /\s/u.test(chain)) return false;
   const name = chain.replace(/(?:等|ら|ごと|毎|たる者|以外){1,2}$/u, '');
-  const regulated = isRegulatedName(name, after);
+  const application = APPLICATION.exec(name);
+  const regulated = application !== null || isRegulatedName(name, after);
   const head = regulated || ORGANIZATION.test(name) || OFFICE.test(name) || OFFICE_UNIT.test(name)
     || PROGRAM.test(name) || FUNDING.test(name) || TECHNICAL_HEAD.test(name) || MEASURE.test(name)
-    || DISTRICT.test(name) || DESIGNATED_SHOP.test(name) || hasActivityHead(tokens)
+    || DISTRICT.test(name) || DESIGNATED_SHOP.test(name) || hasActivityHead(tokens, name, after)
+    || ORGANIZATION_KIND.test(name) || RECORD.test(name) || STRUCTURE.test(name)
     || LEGAL_ENTITY.test(name) || LEGAL_DOCUMENT.test(name) || REGULATED_ACTIVITY.test(name)
     || LEGAL_METRIC.test(name) || LEGAL_HEAD.test(name) || GRADED_QUALIFICATION.test(name) || CREDENTIAL.test(name);
-  if (!head || (name.match(PROCESS)?.length ?? 0) >= 2) return false;
+  if (!head) return false;
+  const prefix = application ? name.slice(0, application.index) : name;
+  const steps = (prefix.match(PROCESS)?.length ?? 0) + (application ? 1 : 0);
+  if (steps >= 2) return false;
 
   // 数字の各桁と接尾辞は独立した内容語に数えない。未知の地名や人名だけでは除外しない。
   let words = 0;
@@ -88,8 +119,8 @@ const ADDRESS = new RegExp(
 );
 const COUNTER = '(?:人|名|件|個|枚|回|点|店(?:舗)?|円|台|本|戸|世帯|日|年|[箇ヶか]?月|週(?:間)?|時間|分|秒|度|単位(?:時間)?|歳|冊|箇所|ヶ所|(?:平方|立方)?[ァ-ヶー]{1,10}秒?|[a-zA-Z]{1,5})';
 const QUANTITY = new RegExp(
-  `^(?:\\p{Script=Han}{0,4}|[\\p{Script=Han}とき]{1,10}(?:前|後|当たり|当り)|(?:うち)?それぞれ|うち|さ)${AMOUNT}${COUNTER}` +
-  `(?:(?:当たり|当り|あたり|につき|以上|以下|未満)?${AMOUNT}${COUNTER})?(?:以上|以下|以内|未満|超|程度|余り|ずつ|分|ごと)?$`, 'u'
+  `^(?:\\p{Script=Han}{0,4}|総?[ァ-ヶー]{1,8}数|[\\p{Script=Han}とき]{1,10}(?:前|後|当たり|当り)|(?:うち)?それぞれ|うち|さ)${AMOUNT}${COUNTER}` +
+  `(?:(?:当たり|当り|あたり|につき|以上|以下|未満)?${AMOUNT}${COUNTER})?(?:当たり|当り|あたり|以上|以下|以内|未満|超|程度|余り|ずつ|分|ごと)?$`, 'u'
 );
 const FRACTION = new RegExp(`^(?:縮尺)?${AMOUNT}分の${AMOUNT}(?:以上|以下|未満)?$`, 'u');
 const RATIO = new RegExp(`^${AMOUNT}(?:対${AMOUNT}){1,3}$`, 'u');

@@ -65,6 +65,7 @@ const noun = /^(?:$|[、。！？「」『』\sがはをのもにへとでなだ
 const adjective = /^(?:い|く|かっ|けれ|さ[がはをに]|そう|げ[になも]|が[っるり]|すぎ|み[たま]|む)/u;
 const ichidan = /^(?:[るてた]|ない|ま[しすせ]|よう|られ|れば|ながら|たい|直|始|続|終)/u;
 const adverb = /^(?:$|[^ぁ-ゖ]|[とにがはもをでなしすだの]|する|いる|ある|から|まで)/u;
+add('はっきり まっすぐ きっぱり すんなり すばやく きっちり ぎっしり ざっくり', adverb, undefined, true);
 const sentence = /^(?:$|[^ぁ-ゖ]|[がかとけねよらり]|ので|のに|から|ため|なら|ところ|もの|こと)/u;
 
 // 短い副詞や接続表現の一字抜けは別の語として成立しやすい。二度打ちだけを
@@ -204,7 +205,10 @@ export function kanaSpellingAt(
     const tail = text.slice(start + length, start + length + 12);
     let word: string | undefined;
     for (const entry of entries) {
-      if (!entry.after.test(tail) || (entry.before && !entry.before.test(before))) continue;
+      const next = starts.get(start + length);
+      const nounAfterAdverb = entry.after === adverb && next?.isNoun() && next.posDetail1 === '一般' &&
+        next.surface.length >= 3 && starts.get(next.end)?.surface === 'を';
+      if ((!entry.after.test(tail) && !nounAfterAdverb) || (entry.before && !entry.before.test(before))) continue;
       if (length < entry.word.length && text.startsWith(entry.word, start)) continue;
       if (crossesBoundary(input, entry, token, starts)) continue;
       if (before.endsWith(input[0]) && input.startsWith(input[0].repeat(2)) &&

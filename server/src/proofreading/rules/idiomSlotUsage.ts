@@ -44,7 +44,7 @@ const NOMINAL_END = new RegExp(
     .map(pattern => pattern.source).join('|') + ')', 'u',
 );
 // 単独でも使われる名詞を片方しか確定できないときは「水の量を」など普通の連体修飾を除く。
-const SAYING_END = new RegExp('(?:' + END.source + '|にな|と[呼表例教笑励戒諭]|に終わ|に帰|同然|そのもの|にしか|ほどの(?:差|違い)|とばかり|と受け流|で、)', 'u');
+const SAYING_END = new RegExp('(?:' + END.source + '|にな|と[呼表例教笑励戒諭]|に終わ|に帰|に(?:ほか|他)なら|に(?:す|過)ぎ|同然|そのもの|にしか|ほどの(?:差|違い)|とばかり|と受け流|で、)', 'u');
 const AMBIGUOUS_SHORT_FRAGMENT = /^[ぁ-ゖ][のをがはへもやにでと][ぁ-ゖァ-ヺー]/u;
 const CLAUSE_IN_NOUN = /を|[\p{Script=Han}ァ-ヺー][はがもにとでての][\p{Script=Han}ァ-ヺー]/u;
 const LEADING_PARTICLE = /[はがもにをとでて][\p{Script=Han}ァ-ヺー]|^(?:まさに|まるで|まさしく|いわゆる|これぞ|ても|でも)/u;
@@ -763,8 +763,28 @@ export function checkIdiomSlots(ctx: ProofreadingRuleContext, tokens: readonly T
       });
     }
   }
+  // 「水のの泡」のように左右どちらの語からも同じ重複を除ける場合、編集結果ごとに一件にまとめる。
+  const edits = new Set<string>();
   return candidates
     .filter(({ start }) => ctx.checkInBrackets || !ctx.bracketDetector.isInsideBracket(start, ctx.bracketRanges))
+    .filter(({ start, end, replacement }) => {
+      while (start < end && replacement && ctx.text[start] === replacement[0]) {
+        start++;
+        replacement = replacement.slice(1);
+      }
+      while (start < end && replacement && ctx.text[end - 1] === replacement.slice(-1)) {
+        end--;
+        replacement = replacement.slice(0, -1);
+      }
+      if (!replacement && start > 0 && ctx.text[start - 1] === ctx.text[end - 1]) {
+        start--;
+        end--;
+      }
+      const key = start + ':' + end + ':' + replacement;
+      if (edits.has(key)) return false;
+      edits.add(key);
+      return true;
+    })
     .map(({ start, end, replacement, alternativeSuggestions, preferred, meaning }) => ({
       range: { start: ctx.offsetToPosition(start), end: ctx.offsetToPosition(end) },
       code: 'idiom-usage',

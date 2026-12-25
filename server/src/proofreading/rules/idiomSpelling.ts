@@ -1,6 +1,7 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { IDIOM_HEADWORDS } from './idiomHeadwords';
 import { indexIdiomReadings, matchIdiomReading } from './idiomReading';
+import { createIdiomMeaningMatcher } from './idiomMeaning';
 import { IDIOM_SLOT_HEADWORDS } from './idiomSlotUsage';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
@@ -19,6 +20,8 @@ const GODAN_END: Readonly<Record<string, RegExp>> = {
   る: /^(?:る|ら[なずぬれせ]|り[まなたそ続、]|れ[ばるたて]|ろう|っ[たて])/u,
 };
 const ADJECTIVE_END = /^(?:い|かっ|く|ければ|さ[はもがをに])/u;
+const SURU_END = /^(?:する|すれ|し[てたなまよそず、]|せず|させ|され)/u;
+const NEGATIVE_END = /^な(?:い|く|かった|かっ|ければ)/u;
 const WORD_CHAR = /[\p{Script=Han}々ァ-ヺー０-９0-9]/u;
 const HAN = /\p{Script=Han}/u;
 const PARTICLE = /[をがもにのはでとへや]/u;
@@ -36,6 +39,10 @@ const SIMILAR = [
   '先千線', '点天転', '門問', '当等', '皮川河', '目芽', '画我', '薬役',
   '意異以', '利理里', '訳役', '時持', '夢無', '水粋', '方放法', '骨滑',
   '名命明', '段団談', '深新真', '合会', '文分', '開解', '料量', '衣意', '源原',
+  '躍踊', '疑擬', '悩脳', '眉繭', '胸棟', '返反', '打討撃',
+  '髪紙神', '花鼻', '鼓古', '戦線', '塔等', '濾越',
+  '判版', '念年', '蜂鉢', '簾廉', '角画', '泡粟', '鶴蔓', '階回', '誤謝', '易安', '郷業',
+  '木気', '門角', '知地', '急磯', '兎途', '件見', '能脳', '元許', '備供', '手図', '灯東',
   'かが', 'きぎ', 'くぐ', 'けげ', 'こご', 'さざ', 'しじ', 'すず', 'せぜ', 'そぞ', 'ただ',
   'ちぢ', 'つづ', 'てで', 'とど', 'はばぱ', 'ひびぴ', 'ふぶぷ', 'へべぺ', 'ほぼぽ',
   'つっ', 'やゃ', 'ゆゅ', 'よょ', 'ずづ', 'じぢ',
@@ -58,8 +65,11 @@ interface Form {
 
 function canonical(phrase: string): Form {
   const final = phrase.slice(-1);
+  if (phrase.endsWith('する')) return { phrase, stem: phrase.slice(0, -2), ending: SURU_END };
+  if (phrase.endsWith('ない')) return { phrase, stem: phrase.slice(0, -2), ending: NEGATIVE_END };
   let ending = NOMINAL_END;
-  if (final === 'る' && /(?:[いきぎしじちにひびみりえけげせぜてでねへべめれ]|見|出|着|射|得|寝|経|借り)る$/u.test(phrase)) {
+  if (final === 'る' && /(?:[いきぎしじちにひびみりえけげせぜてでねへべめれ]|見|出|着|射|得|寝|経|借り)る$/u.test(phrase)
+      && !/(?:切る|知る|走る|握る|限る|かぎる|まじる|よぎる|ねじる|ひねる|しばる|張る|帰る|かえる|減る|参る|入る)$/u.test(phrase)) {
     ending = ICHIDAN_END;
   } else if (GODAN_END[final] && !/(?:そう|という|ごとく|よう|曰く)$/u.test(phrase)) {
     ending = GODAN_END[final];
@@ -79,7 +89,7 @@ interface Bucket {
 function indexSpellings(headwords: readonly string[]) {
   const forms = new Map<string, Form>();
   for (const phrase of headwords) {
-    if (phrase.length < 4 || phrase.length > MAX_LENGTH || !/^[一-龠々ぁ-ゖァ-ヺー]+$/u.test(phrase)) continue;
+    if (phrase.length < 3 || phrase.length > MAX_LENGTH || !/^[一-龠々ぁ-ゖァ-ヺー]+$/u.test(phrase)) continue;
     forms.set(phrase, canonical(phrase));
   }
   const valid = new Set(Array.from(forms.values(), form => form.stem));
@@ -131,7 +141,7 @@ function indexSpellings(headwords: readonly string[]) {
   for (const form of forms.values()) {
     index.get(form.stem.slice(0, 2))?.valid.push(form);
   }
-  return { index, readings: indexIdiomReadings(forms.values()) };
+  return { index, readings: indexIdiomReadings(forms.values()), matchMeaning: createIdiomMeaningMatcher(forms.values()) };
 }
 
 // 名詞と動詞が接した話し言葉や複合名詞を除き、書き言葉で述語と確認できた場合に限る。
@@ -162,7 +172,7 @@ function doubledVerb(tokens: readonly Token[], index: number, text: string, star
 
 // 既存の個別ルールを優先する。語の部分訂正と句全体の訂正を同時に出さない。
 export function createIdiomSpellingChecker(expressions: readonly string[]) {
-  const { index, readings } = indexSpellings([...IDIOM_HEADWORDS, ...expressions, ...IDIOM_SLOT_HEADWORDS]);
+  const { index, readings, matchMeaning } = indexSpellings([...IDIOM_HEADWORDS, ...expressions, ...IDIOM_SLOT_HEADWORDS]);
   return (ctx: ProofreadingRuleContext, previous: readonly ProofreadingDiagnostic[], tokens: readonly Token[] = []): ProofreadingDiagnostic[] => {
     const { text } = ctx;
     const occupied = new Map<number, Set<number>>();
@@ -180,7 +190,8 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
       const reading = tokens[tokenIndex]?.start === i && HAN.test(text[i])
         ? matchIdiomReading(readings, text, tokens, tokenIndex) : undefined;
       const doubled = text[i] === text[i + 1] ? doubledVerb(tokens, tokenIndex, text, i) : undefined;
-      if (!bucket && !reading && !doubled) continue;
+      const meaning = matchMeaning(text, i);
+      if (!bucket && !reading && !doubled && !meaning) continue;
       // 正用や正しい活用が出現したら、その内側にある短い誤字候補も採用しない。
       const valid = bucket?.valid.find(({ stem, ending }) => text.startsWith(stem, i)
         && ending.test(text.slice(i + stem.length, i + stem.length + 5)));
@@ -207,8 +218,8 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
         if (target && target.stem !== reading.replacement + text.slice(reading.end, end)) continue;
         end = reading.end;
       }
-      if (!target && !reading && doubled) end = doubled.end;
-      const suggestion = reading?.replacement ?? target?.stem ?? doubled?.surface;
+      if (!target && !reading) end = meaning?.end ?? doubled?.end ?? i;
+      const suggestion = reading?.replacement ?? target?.stem ?? meaning?.replacement ?? doubled?.surface;
       if (!suggestion || ambiguous || (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(i, ctx.bracketRanges))) continue;
       const start = ctx.offsetToPosition(i);
       const taken = occupied.get(start.line);
@@ -223,6 +234,7 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
         message: reading
           ? '同じ読みの語を使う慣用表現の可能性があります。「' + reading.replacement + '」を検討してください。'
           : target ? '慣用表現「' + target.phrase + '」の表記を確認してください。'
+            : meaning ? '語の組み合わせを確認してください。慣用表現なら「' + meaning.phrase + '」が使われます。'
             : '動詞の先頭の漢字が重複していないか確認してください。',
       });
       i = end - 1;

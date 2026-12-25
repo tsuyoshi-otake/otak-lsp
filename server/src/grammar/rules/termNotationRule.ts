@@ -319,7 +319,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
         const start = tokens[i].start;
         const end = tokens[best.endIndex].end;
         // 正式名の末尾が別名としても登録されている場合、すでにある接頭語を重ねない。
-        if (text.slice(Math.max(0, end - best.correct.length), end) === best.correct) {
+        if (best.correct.length > end - start && text.slice(Math.max(0, end - best.correct.length), end) === best.correct) {
           i = best.endIndex + 1;
           continue;
         }

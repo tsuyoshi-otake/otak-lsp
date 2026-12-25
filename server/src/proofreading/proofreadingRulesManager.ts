@@ -21,6 +21,8 @@ import { checkCompoundSpelling } from './rules/compoundSpelling';
 import { checkKanaVerbSpelling } from './rules/kanaVerbSpelling';
 import { checkIdiomUsage } from './rules/idiomUsage';
 import { checkIdiomDocumentEvidence } from './rules/idiomDocumentEvidence';
+import { checkNounReadingEvidence } from './rules/nounReadingEvidence';
+import { documentNounFrames } from './rules/nounReadingEvidenceFrames';
 import { checkVerbConjugation } from './rules/verbConjugationRule';
 import { checkTariMissing } from './rules/tariMissingRule';
 import { checkCharTypeRunLength } from './rules/charTypeRunLengthRule';
@@ -87,8 +89,15 @@ export class ProofreadingRulesManager {
       for (const diagnostic of checkKanaVerbSpelling(ctx, tokens)) diagnostics.push(diagnostic);
       for (const diagnostic of checkIdiomUsage(ctx, tokens)) diagnostics.push(diagnostic);
       for (const diagnostic of checkVerbConjugation(ctx, tokens)) diagnostics.push(diagnostic);
+    }
+    if (categories.typo.enable && (categories.typo.wordUsage || categories.typo.homophone)) {
+      // 原稿内の格と述語を一度だけ抽出し、用字と同音の有効な検査で共有する。
+      const frames = documentNounFrames(ctx, tokens);
+      const local = categories.typo.wordUsage ? checkIdiomDocumentEvidence(ctx, tokens, frames) : [];
+      if (categories.typo.homophone) {
+        for (const diagnostic of checkNounReadingEvidence(ctx, tokens, frames)) local.push(diagnostic);
+      }
       // 単語の反復でも見つかる表記は一度だけ示す。辞書や活用の指摘を優先する。
-      const local = checkIdiomDocumentEvidence(ctx, tokens);
       if (local.length) {
         const position = ({ range }: ProofreadingDiagnostic) =>
           [range.start.line, range.start.character, range.end.line, range.end.character].join(':');

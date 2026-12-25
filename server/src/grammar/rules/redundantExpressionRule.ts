@@ -148,14 +148,41 @@ const GODAN_POTENTIAL_ENDINGS = new Map([
 ]);
 
 // 権限の付与や手続上の許可を、能力を表す可能形に置き換えない。
-const AUTHORITY = /(?:国|都|道|府|県|市|区|町|村|地方公共団体|自治体|行政庁|所管庁|大臣|知事|長官|長|委員|委員会|審議会|議会|機関|法人|申請者|本人|代理人|請求者|利害関係人|事業者|構成員|職員|会員|当事者|監査役|理事|株主)(?:は|が|も)/u;
-const PROCEDURE = /(?:許可|承認|認定|指定|選任|委嘱|委任|委託|解任|任命|取消し|撤回|変更|延期|停止|制限|免除|減免|支給|交付|公布|公表|公告|告示|通知|確認|審査|検査|調査|閲覧|縦覧|複写|謄写|策定|決定|制定|改正|設置|提出|請求|申請|報告|届出|申出|出席|議決|行使|実施|処分|徴収|徴求|勧告|命令|指示|要求|開示|異議申立て)する$|(?:定める|命ずる|命じる|認める|取り消す|求める|申し立てる|申し出る|拒む|講ずる|課す|行う|受ける)$/u;
+const AUTHORITY = /(?:国|都|道|府|県|市|区|町|村|地方公共団体|自治体|行政庁|所管庁|大臣|知事|長官|長|委員|委員会|審議会|議会|機関|法人|申請者|本人|代理人|補佐人|弁護人|被告人|請求者|利害関係人|事業者|構成員|職員|会員|当事者|監査役|理事|株主) ?(?:は|が|も)/u;
+const PROCEDURE = /(?:許可|承認|認定|指定|選任|委嘱|委任|委託|解任|任命|取消し|撤回|変更|延期|停止|中止|制限|免除|減免|支給|交付|公布|公表|公告|告示|通知|確認|審査|検査|調査|閲覧|縦覧|複写|謄写|策定|決定|制定|改正|設置|提出|請求|申請|報告|届出|申出|出席|議決|行使|実施|処分|徴収|徴求|勧告|命令|指示|要求|開示|異議申立て|訴訟行為を)する$|(?:定める|命ずる|命じる|認める|取り消す|求める|申し込む|申し立てる|申し出る|拒む|講ずる|課す|行う|受ける)$/u;
+const PERMISSION_BOUNDARY = /[。！？!?「」『』]/u;
+const MAX_PERMISSION_CONTEXT = 2048;
+
+/** 括弧内の文末で区切らず、権限を付与する本文だけを取り出す。 */
+function permissionClause(text: string, end: number): string {
+  const limit = Math.max(0, end - MAX_PERMISSION_CONTEXT);
+  const pieces: string[] = [];
+  const openings: string[] = [];
+  let right = end;
+  let i = end - 1;
+  for (; i >= limit; i--) {
+    const c = text[i];
+    if (/\s/u.test(c)) break;
+    if (c === '）' || c === ')') {
+      if (openings.length === 0) pieces.push(text.slice(i + 1, right));
+      openings.push(c === '）' ? '（' : '(');
+    } else if (c === '（' || c === '(') {
+      if (openings[openings.length - 1] !== c) break;
+      openings.pop();
+      if (openings.length === 0) right = i;
+    } else if (openings.length === 0 && PERMISSION_BOUNDARY.test(c)) {
+      break;
+    }
+  }
+  if (openings.length === 0 && i + 1 < right) pieces.push(text.slice(i + 1, right));
+  return pieces.reverse().join(' ');
+}
 
 function expressesPermission(text: string, verb: Token): boolean {
-  const clause = text.slice(Math.max(0, verb.start - 120), verb.end).split(/[。！？!?「」『』\r\n\t　 ]/u).pop() ?? '';
+  const clause = permissionClause(text, verb.end);
   if (/(?:権|権限|権利)を行使する$/u.test(clause)) return true;
   // 主体を省いた法令の条項もある。条文の参照や裁量の条件が同じ節にあれば可能形に直さない。
-  if (/(?:第[〇一二三四五六七八九十百千0-9０-９]+[条項号]|前[条項号]|この法律|当該|の規定により|の定めるところにより|必要があると認めるとき|に限り、)/u.test(clause)) return true;
+  if (/(?:(?:第|前)[〇一二三四五六七八九十百千0-9０-９]*[編章節款目条項号]|この法律|当該|の規定に(?:より|よらず|かかわらず)|の定めるところにより|必要があると認めるとき|に限り、)/u.test(clause)) return true;
   if (AUTHORITY.test(clause) && /(?:を置く|をおく|を許す|を拒否する|を提起する|を制限する|を取り消す|を命ずる|を設ける|を委ねる)$/u.test(clause)) return true;
   return PROCEDURE.test(clause) && (AUTHORITY.test(clause) ||
     /(?:規定により|に基づき|の定めるところにより|必要があると認めるときは|許可を受けて|承認を得て)/u.test(clause));
