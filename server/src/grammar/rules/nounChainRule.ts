@@ -20,6 +20,9 @@ import { isNamedCompound, isQuantity } from './nounChainCompounds';
 const ERA = '(?:明治|大正|昭和|平成|令和)';
 const NUMBER = '[0-9０-９〇零一二三四五六七八九十百千万]';
 const YEAR = `(?:${ERA}?(?:元|${NUMBER}{1,4})|同|翌|前)年`;
+const DURATION_LIMIT = new RegExp(
+  `^${NUMBER}{1,8}(?:年|[か箇ヶ]?月|日|週|時|分|秒)間?(?:以上|以内|以下|未満)$`, 'u'
+);
 const MONTH = `${YEAR}(?:${NUMBER}{1,3}|同)月`;
 const DATE = `${MONTH}${NUMBER}{1,3}日`;
 const TIME = `(?:午前|午後)?${NUMBER}{1,3}時(?:半|${NUMBER}{1,3}分(?:${NUMBER}{1,3}秒)?)?(?:頃|ごろ|現在)?`;
@@ -66,7 +69,7 @@ function isFormalReference(document: string, start: number, end: number): boolea
   if (/ニ(?:関スル|依ル|於ケル).{0,32}(?:法律|命令|規則|条例)$/u.test(text)) return true;
   // 定義文では定義語と「という」「をいう」の両端を確認する。
   if (/^とは[、，]?[^。！？\r\n]*を(?:いう|言う)/u.test(after) ||
-      /^[（(]以下(?:単に)?「[^「」。\r\n]+」という/u.test(after)) return true;
+      /^[（(]以下(?:この(?:法律|政令|省令|条例|規則|[編章節款目条項号])において)?(?:単に)?「[^「」。\r\n]+」という/u.test(after)) return true;
   // 「〜に関する…について」と引用した通知名を保持する。
   const opening = /([「『])([^「」『』。\r\n]*)$/u.exec(document.slice(Math.max(0, start - 160), start));
   const closing = /^([^「」『』。\r\n]*)([」』])/u.exec(document.slice(end, end + 160));
@@ -108,7 +111,7 @@ export class NounChainRule implements AdvancedGrammarRule {
 
   private hasWordChars(text: string): boolean {
     // 全角数字も名詞列に含め、日付や文書番号の途中で分割しない。
-    return /[0-9０-９A-Za-z\u3040-\u30FF\u3400-\u9FFF]/.test(text);
+    return /[0-9０-９A-Za-z〇\u3040-\u30FF\u3400-\u9FFF]/.test(text);
   }
 
   private isSymbolLikeNounToken(token: Token): boolean {
@@ -285,6 +288,11 @@ export class NounChainRule implements AdvancedGrammarRule {
       if (consecutiveNouns.length && consecutiveNouns[consecutiveNouns.length - 1].end !== token.start) flush();
       if (!/[・･、，]/u.test(token.surface)) {
         consecutiveNouns.push(token);
+        // 「三日以上機械を動かす」では期間と目的語は別の句。
+        // 期間の後ろの長い名詞列は改めて閾値を判定する。
+        if (/^(?:以上|以内|以下|未満)$/u.test(token.surface) &&
+            token.end - consecutiveNouns[0].start <= 16 &&
+            DURATION_LIMIT.test(text.slice(consecutiveNouns[0].start, token.end))) flush();
         continue;
       }
 
@@ -323,7 +331,7 @@ export class NounChainRule implements AdvancedGrammarRule {
       const last = error.nouns[error.nouns.length - 1];
       const dateWithVerb = last.posDetail1 === 'サ変接続' && /^(?:する|すべき|し[たてまな]|され)/u.test(after) &&
         DATED_EXPRESSION.test(date.slice(0, -last.surface.length));
-      if (DATED_EXPRESSION.test(date) || dateWithVerb || isQuantity(chain) ||
+      if (DATED_EXPRESSION.test(date) || dateWithVerb || isQuantity(chain, after) ||
           isNamedCompound(error.nouns, chain, after) ||
           isFormalReference(context.documentText, startOffset, endOffset)) {
         continue;

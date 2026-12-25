@@ -6,9 +6,9 @@ import { Token } from '../../../../shared/src/types';
 
 // 組織・役職などの中心語は末尾にある場合だけ保護する。
 // 例: 「…事業者」自体と「…事業者情報変更承認依頼」は区別する。
-const ORGANIZATION = /(?:委員会|協議会|審議会|連絡会|対策本部|事務局|研究所|出張所|センター|支所|事業[場所者]|事務所|訪問団|調査団|法人|施設|銀行|基金|都道府県|市町村)$/u;
-const OFFICE = /(?:局長|部長|課長|室長|係長|次長|所長|館長|事務官|審議官|専門官|技術官|専門員|指導員|相談員|調査員|担当者|責任者|管理者|従事者|受給者|対象者)$/u;
-const FUNDING = /(?:(?:支援|補助|交付|奨励|給付|助成|補償|負担|納付|還付|拠出|積立)(?:金|費|事業)|手当(?:金)?|(?:借入|貸付|預託|保証|出資)金)$/u;
+const ORGANIZATION = /(?:委員会|協議会|審議会|連絡会|対策本部|事務局|研究所|出張所|センター|支所|事業[場所者]|事務所|訪問団|調査団|法人|施設|銀行|公庫|政党|基金|都道府県|市町村)$/u;
+const OFFICE = /(?:局長|部長|課長|室長|係長|次長|所長|館長|事務官|審議官|専門官|技術官|専門員|指導員|相談員|調査員|担当者|責任者|管理者|従事者|受給者|対象者|(?:担当|特命|主務)大臣|(?:管理|代理|後見|保証|補佐)人)$/u;
+const FUNDING = /(?:(?:支援|補助|交付|奨励|給付|助成|補償|負担|納付|還付|拠出|積立)(?:金|費|事業)|手当(?:金)?|(?:借入|貸付|預託|保証|出資|準備|引当)金)$/u;
 // 「第」は接頭詞になる場合と名詞列に含まれる場合がある。分野名は限定しない。
 const GRADED_QUALIFICATION = /^第?(?:[0-9０-９一二三四五六七八九十]{1,3}|特)(?:級|種)[\p{Script=Han}\p{Script=Katakana}ー]{2,24}(?:士|師|主任者|技術者|技能者|免許|資格)$/u;
 const CREDENTIAL = /(?:認定|登録|免許|受給者|資格者|従事者|専門員|指導員|職員)証$|(?:士|師|主任者|技術者|指導員|資格)(?:試験|講習)$|[士師者員]免状$/u;
@@ -20,7 +20,7 @@ const DISTRICT = /(?:禁止|制限|規制|指定|保護|対象|重点|調整|促
 const DESIGNATED_SHOP = /^(?:指定|登録|認定|公認|委託).+店$/u;
 // 法令・制度で定義される団体、資格者、業務や文書。末尾に別の作業名が続く場合は含めない。
 const LEGAL_ENTITY = /(?:連合会|組合|協会|広域連合|団体|機関|機構|事業団|組織|署長|安定所|当局|委員|職員|主任者|従業者|保険者|営業者|技術者)$/u;
-const LEGAL_DOCUMENT = /(?:(?:事業|実行|改善|運営|調査|区域|地区|地域)計画|(?:算定|設置|技術|管理|会計)基準|(?:登録|管理|記録)簿|(?:添付|参考|関係)書類|(?:計算|明細|決算|収支)書|(?:財務諸|貸借対照|損益計算)表|証明書|証書|資格者証|許可証|申請書|届出書|請求書|通知書|手引書)$/u;
+const LEGAL_DOCUMENT = /(?:(?:事業|業務|実行|改善|運営|調査|区域|地区|地域)計画|(?:算定|設置|技術|管理|会計)基準|(?:登録|管理|記録|原)簿|台帳|(?:添付|参考|関係)書類|(?:計算|明細|決算|収支)書|(?:財務諸|貸借対照|損益計算)表|証明書|証書|資格者証|許可証|申請書|申込書|届出書|請求書|通知書|手引書)$/u;
 // 規程などの変更を申請する書式は「変更」「申請」を含めて一つの手続名となる。
 const APPLICATION = /(?:規程|規則|規約|約款|定款|計画)(?:変更|更新)(?:認可|認定|許可|承認)申請書$/u;
 const REGULATED_ACTIVITY = /(?:設備|設備工事|専用道路|事務|給付金|一時金|賦課金|電磁的記録|確認情報|適合証明)$/u;
@@ -48,6 +48,11 @@ function isRegulatedName(name: string, after: string): boolean {
   if (/法人.+$/u.test(name) && /^[・･][\p{Script=Han}\p{Script=Katakana}ー]{1,24}(?:機構|法人|協会|大学|研究所|センター)/u.test(after)) return true;
   if (/(?:記録|書面|書類)$/u.test(name) && /^の(?:保存|保管|閲覧|開示|内容|写し|有効期間)/u.test(after)) return true;
   if (/(?:株式|債券|証券|出資)等?(?:配当|利息|分配金)$/u.test(name)) return true;
+  if (/(?:発行|取得|保有|交付|譲渡|対象)(?:株式|社債|債券|証券)$/u.test(name)) return true;
+  // 媒体を明記した広告や、委託関係を示す当事者名は取引の種類が長くなり得る。
+  if (/(?:放送|郵便|新聞|雑誌|メール|通信|書面|動画|音声|印刷物)広告$/u.test(name)) return true;
+  if (/(?:委託|受託|代理|取扱)(?:者|業者)$/u.test(name) && /^(?:に係る|に対し|に関する|の義務|が行う)/u.test(after)) return true;
+  if (/(?:容器|設備|装置|施設|区域|敷地|保管庫|建屋)[内外]$/u.test(name)) return true;
   if (/(?:系|指定|特定).+技術$/u.test(name)) return true;
   if (/[東西南北](?:航路|経路|水路|路線)$/u.test(name)) return true;
   // 年次を冠した基準名の途中で「軽」「高」などが接頭詞になり、名詞列が途切れることがある。
@@ -81,9 +86,11 @@ function hasActivityHead(tokens: Token[], name: string, after: string): boolean 
   // 「税」「所」「器」は独立した語か接尾辞のときだけ扱い、「納税」「場所」まで含めない。
   if (head === '税' || (tokens[end]?.posDetail1 === '一般' && /^\p{Script=Han}{2,}税$/u.test(head))) return true;
   if (head === '先' && /^(?:勤務|就業|就職|出向|派遣|赴任|委託|配属)$/u.test(tokens[end - 1]?.surface ?? '')) return true;
+  // 「…提供等業務」のように、対象の行為と中心語の間に「等」が入ることがある。
+  const activity = tokens[tokens[end - 1]?.surface === '等' ? end - 2 : end - 1];
   return /^\p{Script=Han}{2,4}官$/u.test(head) ||
-    (/^(?:業|業者|事業|業務|者|許可|免許|認可|契約|官|室|課|局|班|所|器)$/u.test(head) &&
-     tokens[end - 1]?.posDetail1 === 'サ変接続');
+    (/^(?:業|業者|事業|業務|者|許可|免許|認可|契約|官|室|課|局|班|所|場|器)$/u.test(head) &&
+     activity?.posDetail1 === 'サ変接続');
 }
 
 export function isNamedCompound(tokens: Token[], chain: string, after = ''): boolean {
@@ -125,6 +132,17 @@ const QUANTITY = new RegExp(
 const FRACTION = new RegExp(`^(?:縮尺)?${AMOUNT}分の${AMOUNT}(?:以上|以下|未満)?$`, 'u');
 const RATIO = new RegExp(`^${AMOUNT}(?:対${AMOUNT}){1,3}$`, 'u');
 const DECIMAL_PLACE = new RegExp(`^小数(?:点以下|第)${AMOUNT}(?:位|桁)(?:未満|以下|以上|まで)?$`, 'u');
+// 和文の小数点「・」は列挙の境界にもなるため、数字だけの部分は切り分けた後で扱う。
+const DIGITS = /^[0-9０-９〇零一二三四五六七八九]+$/u;
+// 「翌」などが接頭詞に分割されても、起点と長さの両方が同じ年度単位であることを確かめる。
+const FISCAL_SPAN = new RegExp(
+  `^(?:当該)?(?:当|同|本|次|翌々?|前々?)?((?:事業|会計|営業|財政)?年度)(?:以降|以後)${AMOUNT}\\1(?:間)?$`, 'u'
+);
+// 物品名に続く個数と、材料名に続く計量値。英字や小数点は名詞列の外に分かれることがある。
+const ITEM_COUNT = new RegExp(
+  `^[\\p{Script=Han}\\p{Script=Katakana}ー]{1,16}${AMOUNT}(?:個|枚|本|冊|組|点|台|袋|箱|部|着|脚|対|基)$`, 'u'
+);
+const METRIC_AMOUNT = /^[\p{Script=Han}\p{Script=Katakana}ー]{1,18}[0-9０-９]{1,10}(?:[.．][0-9０-９]{1,10})?(?:[mｍkｋcｃμµnｎ]?[gｇlｌLＬmｍ]|[㎎㎏㎜㎝㎖ℓ])(?=$|[^a-zA-Zａ-ｚＡ-Ｚ0-9０-９])/u;
 // 方角と度を必須にする。分・秒は単位が続くときだけ座標に含める。
 const ANGLE_COMPONENT = '[0-9０-９〇零一二三四五六七八九十百]{1,5}';
 const ANGLE = `${ANGLE_COMPONENT}度(?:${ANGLE_COMPONENT}分(?:${ANGLE_COMPONENT}秒)?)?`;
@@ -135,8 +153,13 @@ const COORDINATE = new RegExp(
 );
 
 /** 辞書が一桁ずつ分割する数量・分数・住居表示を一続きに扱う。 */
-export function isQuantity(chain: string): boolean {
-  return chain.length <= 64 && (QUANTITY.test(chain) || FRACTION.test(chain) || COORDINATE.test(chain)
-    || RATIO.test(chain) || DECIMAL_PLACE.test(chain)
-    || (ADDRESS.test(chain) && !chain.match(PROCESS)));
+export function isQuantity(chain: string, after = ''): boolean {
+  if (chain.length > 64) return false;
+  if (QUANTITY.test(chain) || FRACTION.test(chain) || COORDINATE.test(chain) || DIGITS.test(chain)
+      || RATIO.test(chain) || DECIMAL_PLACE.test(chain) || FISCAL_SPAN.test(chain)) return true;
+  if (chain.match(PROCESS)) return false;
+  if (ADDRESS.test(chain) || ITEM_COUNT.test(chain)) return true;
+  if (!/[0-9０-９]/u.test(chain)) return false;
+  const measured = METRIC_AMOUNT.exec(chain + after);
+  return !!measured && measured[0].length >= chain.length;
 }

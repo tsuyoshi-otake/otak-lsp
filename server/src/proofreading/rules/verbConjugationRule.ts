@@ -189,6 +189,30 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
   }
   const { stem, continuative, irrealis, onbin, potential } = form;
   const writtenPastStem = stem + onbin;
+  // 「待た」「育た」は未然形そのものと同じ表層になる。「ない」「ず」「せる」などが
+  // 続く未然形は保ち、過去形の終止・引用・連体と判別できる場合だけ促音を補う。
+  if (verb.baseForm.endsWith('つ') && onbin === 'っ' && verb.conjugationForm === '未然形' &&
+      verb.surface === stem + 'た' && /\p{Script=Han}/u.test(stem) &&
+      (MODERN_END.test(next.surface) || /^(?:らしい|そう|と|こと|の|から|けれど|ので|のに|時|とき)$/u.test(next.surface))) {
+    return { to: verb, suggestions: [writtenPastStem + 'た'], message: 'タ行五段動詞の過去形では「た」の前に促音「っ」が入ります。' };
+  }
+  // 一段動詞の連用形に余計な促音が付くと、一字だけの非自立動詞に分割される。
+  if (verb.conjugation.startsWith('一段') && verb.conjugationForm === '連用形' && verb.surface === stem &&
+      /\p{Script=Han}/u.test(stem)) {
+    if (next.surface === 'っ' && next.posDetail1 === '非自立' &&
+        after && (isPast(after) || isTe(after)) && /^[たて]/u.test(after.surface)) {
+      return { from: next, to: after, suggestions: [after.surface], message: '一段動詞の連用形には「た」「て」を直接つなげます。' };
+    }
+    if (next.baseForm === 'ったらしい' && next.posDetail1 === '接尾') {
+      return { from: next, to: next, suggestions: [next.surface.slice(1)], message: '過去の推定を表す場合は、一段動詞の後に「たらしい」を続けます。' };
+    }
+  }
+  // 「起／きっ／た」など。「読みきった」「食べきった」は前の動詞が連用形なので対象外。
+  if (verb.conjugationForm === '体言接続特殊２' && /^(?:起|生|飽|尽)$/u.test(verb.surface) &&
+      next.surface === 'きっ' && next.baseForm === 'きる' && next.posDetail1 === '非自立' &&
+      after && (isPast(after) || isTe(after)) && /^[たて]/u.test(after.surface)) {
+    return { from: next, to: next, suggestions: ['き'], message: '「きる」で終わる一段動詞の過去形や「て形」に促音は付きません。' };
+  }
   // 促音便をイ音便に取り違えると「走／い／た」のように「いる」の連用形で解析される。
   // 語幹の直後だけを対象にして、実際に動作が継続している「走っていた」と区別する。
   if (onbin === 'っ' && verb.conjugationForm === '体言接続特殊２' && verb.surface === stem &&
@@ -350,6 +374,15 @@ function findChange(token: Token, next: Token, after?: Token, last?: Token, prev
         (after.surface === 'と' && last && /^(?:思う|する|考える|決める|提案|呼びかける)$/u.test(last.baseForm)))) {
     return { to: next, suggestions: [token.surface.slice(0, -1) + 'そう'], severity: DiagnosticSeverity.Information,
       message: 'サ行五段動詞で意向を表すなら「そう」と書きます。' };
+  }
+  // 「を作た」「が勝た」のように語幹に名詞の解析しかない五段動詞。
+  // 助詞と語幹の対応を限定し、人名や数量に続く「勝」などには適用しない。
+  if (token.pos === '名詞' && token.posDetail1 === '一般' && previous?.posDetail1 === '格助詞' &&
+      ((previous.surface === 'を' && /^(?:作|買|売|取|切|送|持|打|待|引張|使|習|払|拾|洗|思|言|知|守|狙|振|通|握|配|塗|縫|折|貼|割)$/u.test(token.surface)) ||
+       (previous.surface === 'が' && /^(?:勝|立|育|降|走|戻|通|残|減|光|笑|散|鳴|踊)$/u.test(token.surface))) &&
+      (isPast(next) || isTe(next) || (next.surface === 'て' && next.isParticle())) && /^[たて]/u.test(next.surface)) {
+    return { to: next, suggestions: [token.surface + 'っ' + next.surface],
+      message: 'この動詞の過去形や「て形」では、語幹の後に促音「っ」が入ります。' };
   }
   // 複合動詞の促音が落ち、語幹の末尾が接尾名詞になった場合。名詞だけの列は補わない。
   if (token.isNoun() && next.isNoun() && previous?.surface === 'を' && after &&

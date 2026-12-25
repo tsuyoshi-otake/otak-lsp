@@ -55,6 +55,51 @@ function getConjunctions(
   });
 }
 
+// 注記内に複数の句点があっても、閉じ括弧の後で本文が再開すれば元の列挙に戻る。
+// 中の別文の接続詞は本文の階層を決める根拠にはしない。
+function scopedConjunctions(
+  sentences: readonly Sentence[], primary: ConjunctionSpelling, secondary: ConjunctionSpelling,
+  quoted: ReadonlySet<number>
+) {
+  type Scope = { hasPrimary: boolean };
+  const result: Array<{ item: ConjunctionOccurrence; scope: Scope }> = [];
+  const stack: Array<{ close: string; sentence: number; outer: Scope }> = [];
+  for (const [index, sentence] of sentences.entries()) {
+    if (sentences[index - 1]?.end !== sentence.start) stack.length = 0;
+    let scope: Scope = { hasPrimary: false };
+    const items = getConjunctions(sentence, primary, secondary);
+    let cursor = 0;
+    const appendUntil = (end: number) => {
+      while (cursor < items.length && items[cursor].start < end) {
+        const item = items[cursor++];
+        if (quoted.has(item.start)) continue;
+        if (item.surface === primary.kanji || item.surface === primary.hiragana) scope.hasPrimary = true;
+        // 注記の前後で同じ判定結果を参照し、診断は元の出現順に返す。
+        result.push({ item, scope });
+      }
+    };
+    for (const match of sentence.text.matchAll(/[（()）]/gu)) {
+      appendUntil(sentence.start + match.index);
+      const bracket = match[0];
+      if (bracket === '（' || bracket === '(') {
+        stack.push({ close: bracket === '（' ? '）' : ')', sentence: index, outer: scope });
+        scope = { hasPrimary: false };
+      } else {
+        const parent = stack.pop();
+        if (!parent || parent.close !== bracket) {
+          stack.length = 0;
+          continue;
+        }
+        const after = sentence.text.slice(match.index + 1, match.index + 6);
+        const resumes = /^(?:の|に|を|が|は|と|で|から|まで|及び|又は|並びに|若しくは|および|または|ならびに|もしくは|、|[）)])/u.test(after);
+        scope = parent.sentence === index || resumes ? parent.outer : { hasPrimary: false };
+      }
+    }
+    appendUntil(sentence.end);
+  }
+  return result;
+}
+
 export function checkOfficialConjunctions(
   { config, sentences, documentText }: RuleContext,
   { code, primary, secondary }: OfficialConjunctions
@@ -65,45 +110,29 @@ export function checkOfficialConjunctions(
   for (const match of legislativeQuotes(documentText)) {
     for (let j = 1; j < match[0].length - 1; j++) quoted.add(match.index + j);
   }
-  for (let i = 0; i < sentences.length; i++) {
-    let sentence = sentences[i];
-    const conjunctions = getConjunctions(sentence, primary, secondary);
-    // 法令の「…（…に限る。）の規定により…」では括弧内の句点で文が分割される。
-    // 補足に続いて本文が再開する場合に限り、前後の接続詞を一緒に調べる。
-    while (sentences[i + 1]?.start === sentence.end &&
-        /[（(][^()（）]*。$/u.test(sentence.text) &&
-        /^[）)](?:の|に|を|が|は|と|で|から|まで|及び|又は|並びに|若しくは|、)/u.test(sentences[i + 1].text)) {
-      sentence = sentences[++i];
-      for (const item of getConjunctions(sentence, primary, secondary)) conjunctions.push(item);
+  for (const { item: { surface, start, end }, scope } of scopedConjunctions(sentences, primary, secondary, quoted)) {
+    const isPrimaryHiragana = surface === primary.hiragana;
+    const isSecondaryHiragana = surface === secondary.hiragana;
+    const isHiragana = isPrimaryHiragana || isSecondaryHiragana;
+    const needsPrimary = !scope.hasPrimary && (surface === secondary.kanji || isSecondaryHiragana);
+
+    if (isHiragana ? !config.preferKanjiConjunctions : !needsPrimary) {
+      continue;
     }
-    const hasPrimary = conjunctions.some(({ surface, start }) => !quoted.has(start) &&
-      (surface === primary.kanji || surface === primary.hiragana));
 
-    for (const { surface, start, end } of conjunctions) {
-      if (quoted.has(start)) continue;
-      const isPrimaryHiragana = surface === primary.hiragana;
-      const isSecondaryHiragana = surface === secondary.hiragana;
-      const isHiragana = isPrimaryHiragana || isSecondaryHiragana;
-      const needsPrimary = !hasPrimary && (surface === secondary.kanji || isSecondaryHiragana);
+    const suggested = needsPrimary || isPrimaryHiragana ? primary.kanji : secondary.kanji;
+    const message = needsPrimary
+      ? `「${secondary.kanji}」は「${primary.kanji}」と組み合わせて使用します。単独で使用する場合は「${primary.kanji}」を使用してください。`
+      : `告示・通知向けの文書では「${surface}」を「${suggested}」と表記します。`;
 
-      if (isHiragana ? !config.preferKanjiConjunctions : !needsPrimary) {
-        continue;
-      }
-
-      const suggested = needsPrimary || isPrimaryHiragana ? primary.kanji : secondary.kanji;
-      const message = needsPrimary
-        ? `「${secondary.kanji}」は「${primary.kanji}」と組み合わせて使用します。単独で使用する場合は「${primary.kanji}」を使用してください。`
-        : `告示・通知向けの文書では「${surface}」を「${suggested}」と表記します。`;
-
-      diagnostics.push(new AdvancedDiagnostic({
-        range: { start: { line: 0, character: start }, end: { line: 0, character: end } },
-        message: `${message}（根拠: 公用文作成の考え方）`,
-        code,
-        ruleName: code,
-        suggestions: [`「${suggested}」に変更する`],
-        severity: DiagnosticSeverity.Information
-      }));
-    }
+    diagnostics.push(new AdvancedDiagnostic({
+      range: { start: { line: 0, character: start }, end: { line: 0, character: end } },
+      message: `${message}（根拠: 公用文作成の考え方）`,
+      code,
+      ruleName: code,
+      suggestions: [`「${suggested}」に変更する`],
+      severity: DiagnosticSeverity.Information
+    }));
   }
   return diagnostics;
 }

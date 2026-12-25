@@ -420,6 +420,10 @@ describe('NounChainRule', () => {
   it('末尾の分類や数値を含む長い手続の連鎖は診断する', () => {
     for (const parts of [
       ['技術', '文書', '変更', '申請', '通知', '書'],
+      ['倉庫', '修理', '変更', '承認', '申込', '書'],
+      ['事業', '変更', '申請', '承認', '管理', '人'],
+      ['外装', '交換', '手順', '変更', '確認', '票', '十', '枚'],
+      ['原価', '改定', '確認', '申請', '作成', '業務', '計画'],
       ['登録', '申請', '承認', '業務', '委託', '契約'],
       ['契約', '変更', '依頼', '受付', '登録', '簿'],
       ['発注', '変更', '確認', '担当', '指導', '官'],
@@ -448,5 +452,55 @@ describe('NounChainRule', () => {
         end: { line: 0, character: before.length + nouns.join('').length }
       }
     });
+  });
+
+  it.each([
+    '海上安全特命担当大臣が出席した。',
+    '当該住宅賃貸管理人に伝える。',
+    '登録候補者届出政党を示す。',
+    '地域沿岸漁業投資公庫から借り入れる。',
+    '風力設備撤去準備金を積み立てる。',
+    '地域文化交流会参加申込書を提出する。',
+    '環境対策協定加入者原簿に記録する。',
+    '災害救助隊運営業務計画を策定する。',
+    '作業過程監視装置内の温度を測る。',
+    '保管型産業廃棄物処理場に搬入する。',
+    '取引先情報収集等業務を取り扱う。',
+    '会社合併時交付株式を引き受ける。',
+    '通信販売取引放送広告を掲載する。',
+    '海上輸送契約電子取引通信広告委託者に対し通知する。',
+    '沿岸漁業投資特例令（以下この節において「旧令」という。）を廃止する。',
+    '翌会計年度以後二会計年度間を対象とする。',
+    '翌々年度以降三年度について決める。',
+    '金属製記念徽章二個を渡した。',
+    '標準食塩水溶液１２．５ｍＬを量る。',
+    '青色着色料粉末１０mgを量る。',
+    '吸水性試験液20.4mLを量る。',
+    '合計を〇・〇三二一一七とする。',
+  ])('職名・文書名・計量値や期間を実辞書の分割後も維持する %s', async text => {
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    expect(rule.detectNounChains(text, tokens, context.config.nounChainThreshold)).toHaveLength(1);
+    expect(rule.check(tokens, { ...context, documentText: text })).toEqual([]);
+  });
+
+  it('期間と目的語を分け、後続の手続が長い場合だけ診断する', async () => {
+    const text = '三週間以上食品容器を使う。📋三日以上予算変更確認承認依頼を受け付ける。';
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    const found = rule.check(tokens, { ...context, documentText: text });
+    expect(found.map(({ range }) => text.slice(range.start.character, range.end.character)))
+      .toEqual(['予算変更確認承認依頼']);
+  });
+
+  it('用量に見える末尾だけでは手続や単位なしの名詞列を除外しない', () => {
+    const material = ['着色', '試験', '粉末', '試料', '２'];
+    expect(checkChain('', material, '．５ｍＬを量る。')).toEqual([]);
+    expect(checkChain('', material, 'を調べる。')).toHaveLength(1);
+    expect(checkChain('', ['変更', '申請', '受付', ...material], '．５ｍＬを量る。')).toHaveLength(1);
+    for (const unit of ['ｍＬ', 'mL']) {
+      const parts = [...material, unit, '使用', '状況', '確認', '報告', '依頼'];
+      const found = checkChain('', parts, 'を出す。');
+      expect(found).toHaveLength(1);
+      expect(found[0].range.end.character).toBe(parts.join('').length);
+    }
   });
 });

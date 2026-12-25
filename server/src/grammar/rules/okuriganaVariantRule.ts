@@ -235,6 +235,20 @@ function hasNominalParticle(tokens: readonly Token[], position: number, end: num
     !(head.pos === '動詞' && (head.baseForm === 'する' || head.baseForm === 'できる'));
 }
 
+// 「費用を引き上げ又は据え置く」の前半は名詞と解析される場合がある。
+// 並列先が述語のときだけ連用形とし、「引き上げ又は引き下げを」などの名詞列を残す。
+function precedesCoordinatedVerb(tokens: readonly Token[], position: number): boolean {
+  let index = position + 1;
+  const adjacent = () => tokens[index]?.start === tokens[index - 1].end;
+  if (adjacent() && /^[、，]$/u.test(tokens[index].surface)) index++;
+  if (!adjacent() || !/^(?:又は|若しくは|及び|並びに|または|もしくは|および|ならびに)$/u.test(tokens[index].surface)) return false;
+  index++;
+  if (!adjacent()) return false;
+  if (tokens[index].posDetail1 === 'サ変接続' && tokens[index + 1]?.baseForm === 'する') index++;
+  const head = tokens[index];
+  return adjacent() && head.pos === '動詞' && !hasNominalParticle(tokens, index, head.end);
+}
+
 function detectHonkokuNouns(text: string, tokens: readonly Token[]): OkuriganaVariant[] {
   const results: OkuriganaVariant[] = [];
   for (let start = 0; start < tokens.length; start++) {
@@ -253,7 +267,8 @@ function detectHonkokuNouns(text: string, tokens: readonly Token[]): OkuriganaVa
       const standard = HONKOKU_NOUN_FORMS.get(spelling);
       if (standard) {
         // 表の語を辞書が動詞と解析しても、直後の助詞から名詞用法を判定する。
-        if (token.pos === '名詞' || hasNominalParticle(tokens, position, end)) {
+        if ((token.pos === '名詞' && !precedesCoordinatedVerb(tokens, position)) ||
+            hasNominalParticle(tokens, position, end)) {
           match = { variant: spelling, standard, index };
           matchEnd = position;
         }

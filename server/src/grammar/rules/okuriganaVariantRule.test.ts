@@ -8,6 +8,7 @@
 import { OkuriganaVariantRule } from './okuriganaVariantRule';
 import { RuleContext, Sentence, DEFAULT_ADVANCED_RULES_CONFIG } from '../../../../shared/src/advancedTypes';
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
+import { MeCabAnalyzer } from '../../mecab/analyzer';
 
 describe('OkuriganaVariantRule', () => {
   let rule: OkuriganaVariantRule;
@@ -368,6 +369,21 @@ describe('OkuriganaVariantRule', () => {
         createToken('まし', '助動詞', text.indexOf('まし'), 'ます')
       ];
       expect(rule.check(tokens, createContext(text, 'public-text-honkoku'))).toEqual([]);
+    });
+
+    it.each([
+      '使用料を引き上げ又は据え置く。',
+      '新しい価格を引き下げ若しくは変更する。',
+    ])('並列先に動詞が続く場合に用言の表記を保つ %s', async text => {
+      const tokens = await new MeCabAnalyzer().analyze(text);
+      expect(rule.check(tokens, createContext(text, 'public-text-honkoku'))).toEqual([]);
+    });
+
+    it('並列された名詞には本則の省略形を提案する', async () => {
+      const text = '予算の引き上げ又は引き下げを決める。';
+      const tokens = await new MeCabAnalyzer().analyze(text);
+      expect(rule.check(tokens, createContext(text, 'public-text-honkoku')).map(d => d.suggestions))
+        .toEqual([['「引上げ」に変更する'], ['「引下げ」に変更する']]);
     });
   });
 

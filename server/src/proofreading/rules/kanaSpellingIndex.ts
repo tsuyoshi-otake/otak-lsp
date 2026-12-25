@@ -34,7 +34,7 @@ function register(input: string, entry: Entry) {
 }
 
 // 連濁、四つ仮名、長音など。表記全体の一括置換はせず一か所のみを対象にする。
-const sounds = ['ずづす', 'じぢし', 'だた', 'ぜせ', 'ぶふ', 'がか', 'おう', 'えい', 'ろる', 'っつ', 'ゅゆ', 'ょよ', 'ゃや', 'ばぱ', 'ぎき', 'ぐく', 'てで'];
+const sounds = ['ずづす', 'じぢし', 'だた', 'ざさ', 'ぜせ', 'ぶふ', 'がか', 'おう', 'えい', 'ろる', 'っつ', 'ゅゆ', 'ょよ', 'ゃや', 'ばぱ', 'ぎき', 'ぐく', 'てで'];
 function add(words: string, after: RegExp, before?: RegExp, confusable = false) {
   for (const word of words.split(' ')) {
     correct.add(word);
@@ -66,6 +66,9 @@ const adjective = /^(?:い|く|かっ|けれ|さ[がはをに]|そう|げ[にな
 const ichidan = /^(?:[るてた]|ない|ま[しすせ]|よう|られ|れば|ながら|たい|直|始|続|終)/u;
 const adverb = /^(?:$|[^ぁ-ゖ]|[とにがはもをでなしすだの]|する|いる|ある|から|まで)/u;
 add('はっきり まっすぐ きっぱり すんなり すばやく きっちり ぎっしり ざっくり', adverb, undefined, true);
+add('なるべく なるたけ できるだけ できるかぎり', adverb);
+// 「なるべき」の語尾を補正しない。脱落した「く」は、直後に程度や量を表す語が必要。
+register('なるべ', { word: 'なるべく', after: /^(?:[一-龯]{1,2}(?:く|めに)|はやく|おそく|丁寧に|静かに|速やかに|すぐに|控えめに)/u });
 const sentence = /^(?:$|[^ぁ-ゖ]|[がかとけねよらり]|ので|のに|から|ため|なら|ところ|もの|こと)/u;
 
 // 短い副詞や接続表現の一字抜けは別の語として成立しやすい。二度打ちだけを
@@ -195,6 +198,16 @@ export function kanaSpellingAt(
 ): { input: string; word: string } | undefined {
   if (!initials.has(text[start])) return;
   const token = starts.get(start);
+  // 「するかしないか」のように同じ動詞の肯定形と否定形を並べたときは、
+  // 最初の「か」から否定の助動詞までを一語の誤記とみなさない。
+  if (token?.pos === '助詞' && token.surface === 'か') {
+    const verb = starts.get(token.end);
+    if (verb?.pos === '動詞' && verb.baseForm !== '*' && text.startsWith(verb.baseForm, start - verb.baseForm.length)) {
+      const negation = starts.get(verb.end);
+      if (negation?.pos === '助動詞' && negation.baseForm === 'ない' &&
+          starts.get(negation.end)?.surface === 'か') return;
+    }
+  }
   const before = text.slice(Math.max(0, start - 6), start);
   if (/[A-Za-z0-9_]$/u.test(before)) return;
   for (let length = Math.min(maxLength, text.length - start); length >= 2; length--) {
@@ -206,8 +219,10 @@ export function kanaSpellingAt(
     let word: string | undefined;
     for (const entry of entries) {
       const next = starts.get(start + length);
-      const nounAfterAdverb = entry.after === adverb && next?.isNoun() && next.posDetail1 === '一般' &&
-        next.surface.length >= 3 && starts.get(next.end)?.surface === 'を';
+      const nounAfterAdverb = entry.after === adverb && next?.isNoun() &&
+        ((next.posDetail1 === '一般' && next.surface.length >= 3 && starts.get(next.end)?.surface === 'を') ||
+         (next.posDetail1 === '代名詞' && /^(?:ここ|そこ|あそこ|これ|それ|あれ|こちら|そちら)$/u.test(next.surface) &&
+           starts.get(next.end)?.isParticle()));
       if ((!entry.after.test(tail) && !nounAfterAdverb) || (entry.before && !entry.before.test(before))) continue;
       if (length < entry.word.length && text.startsWith(entry.word, start)) continue;
       if (crossesBoundary(input, entry, token, starts)) continue;

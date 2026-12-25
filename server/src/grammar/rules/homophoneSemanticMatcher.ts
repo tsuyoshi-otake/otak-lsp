@@ -1,6 +1,9 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { HOMOPHONE_CONTEXT_LIMIT } from './homophoneContextPatterns';
 import { modifierWidth } from './homophoneCaseModifiers';
+import { compoundStem } from './homophoneNounCompounds';
+import { matchesAttribute } from './homophoneNounAttributes';
+import { stemBeforeUnit } from './homophoneNounScene';
 import { acceptsNounUse, extendNounGroups, nounSenseEvidence } from './homophoneNounFrames';
 import {
   HOMOPHONE_CATEGORIES,
@@ -19,6 +22,8 @@ interface CandidateOccurrence {
   group: HomophoneGroup;
   observed?: HomophoneSense;
   ending?: string;
+  joinedStem?: boolean;
+  region?: boolean;
 }
 
 interface ContextWindow {
@@ -270,6 +275,40 @@ function normalizeReading(reading: string): string {
   return reading.replace(/[ぁ-ゖ]/gu, character => String.fromCharCode(character.charCodeAt(0) + 0x60));
 }
 
+// 一字だけ未知語として切り出されると読みに「*」が入る。複合名詞の一部でだけ
+// 音読みを補い、単独の漢字、指定済みの別読み、固有名詞はそのままにする。
+const COMPOUND_SOUNDS = new Map<string, string>();
+for (const [sound, letters] of [
+  ['コウ', '構講校鉱航功効工光考高稿郊交厚香向候攻'],
+  ['ショウ', '証照章賞商唱招傷承症勝省消昇象障奨昭'],
+  ['セイ', '制性製成政精勢整清生姓聖声正星静'],
+  ['ケン', '研建検権健験件券県見険堅憲賢'],
+  ['シン', '針診進信新心真震審深神身親伸'],
+  ['カン', '感観館関管官漢環監完換刊勘幹'],
+  ['セン', '選線船戦専宣先千泉鮮洗'],
+  ['シ', '市師誌紙史資私指支視詞試子士'],
+  ['キ', '機器期記規基気季帰企奇紀'],
+  ['カ', '科化課貨価加果可家火花歌過'],
+  ['キョウ', '教協京強鏡共競境響'],
+  ['チョウ', '調庁長町帳頂朝超鳥腸'],
+  ['サイ', '再最祭災採裁才歳菜細'],
+  ['ホウ', '法報方放包宝訪砲'],
+  ['タイ', '体対帯隊態待退'],
+  ['テイ', '定低停廷程庭底提訂'],
+]) {
+  for (const letter of letters) COMPOUND_SOUNDS.set(letter, sound);
+}
+
+// 末尾の名詞が直前の文字と一緒に切り出される場合は、複合語全体の読みと
+// 共通する表記を確認して語幹だけを復元する。既知の語や活用語は上書きしない。
+function joinedNoun(surface: string, reading: string, start: number): CandidateOccurrence | undefined {
+  const stem = compoundStem(surface, reading) ?? stemBeforeUnit(surface, reading);
+  if (!stem || WORDS.has(stem.word)) return;
+  const group = READINGS.get(stem.reading);
+  if (!group || group.inflection) return;
+  return { start, word: stem.word, group, joinedStem: true };
+}
+
 // 辞書にない複合語は「名詞／名詞」「名詞／接尾」のように分割される。
 // 隣り合う漢字だけを最大4字まで調べ、短い部分列や固有名詞だけの読みに反応しない。
 function splitNounOccurrence(
@@ -277,23 +316,27 @@ function splitNounOccurrence(
 ): CandidateOccurrence | undefined {
   const first = tokens[i];
   if (first.surface.length > 3 || !/^\p{Script=Han}+$/u.test(first.surface) ||
-      !/^[ァ-ヺー]{1,8}$/u.test(firstReading)) return;
-  if (tokens[i - 1]?.pos === '名詞' && tokens[i - 1].end === first.start) return;
-  let reading = firstReading;
+      first.posDetail1 === '固有名詞') return;
+  const prefixed = tokens[i - 1]?.pos === '名詞' && tokens[i - 1].end === first.start;
+  let reading = !firstReading || firstReading === '*' ? COMPOUND_SOUNDS.get(first.surface) ?? '' : firstReading;
+  if (!/^[ァ-ヺー]{1,8}$/u.test(reading)) return;
   let end = first.end;
   for (let j = i + 1; j < tokens.length && j <= i + 3; j++) {
     const part = tokens[j];
     if (part.pos !== '名詞' || part.start !== end || part.end - first.start > 4 ||
         part.posDetail1 === '固有名詞' || !/^\p{Script=Han}+$/u.test(part.surface) ||
         text.slice(part.start, part.end) !== part.surface) break;
-    const sound = normalizeReading(part.reading ?? '');
+    const sound = !part.reading || part.reading === '*' ? COMPOUND_SOUNDS.get(part.surface) ?? '' : normalizeReading(part.reading);
     if (!/^[ァ-ヺー]{1,8}$/u.test(sound)) break;
     reading += sound;
     end = part.end;
+    const word = text.slice(first.start, end);
+    const joined = joinedNoun(word, reading, first.start);
+    if (joined) return joined;
     if (tokens[j + 1]?.pos === '名詞' && tokens[j + 1].start === end) continue;
+    if (prefixed || first.pos === '接頭詞' || first.posDetail1 === '接尾') return;
     const group = READINGS.get(reading);
     if (!group || group.inflection) return;
-    const word = text.slice(first.start, end);
     if (group.senses.some(sense => sense.word === word)) return;
     return { group, start: first.start, word };
   }
@@ -323,6 +366,11 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
     if (existing !== undefined && existing.word === token.surface) {
       // 辞書が異なる読みや固有名詞を示す位置は、文字列だけで置き換えない。
       const expectedReading = existing.observed?.reading ?? existing.group.reading;
+      if (token.posDetail1 === '固有名詞' && token.posDetail2 === '地域' && reading === expectedReading) {
+        // 地名と普通名詞の両用が明示された語は、部品と動作の照合だけに限定する。
+        existing.region = true;
+        continue;
+      }
       if (token.posDetail1 === '固有名詞' || (reading !== '' && reading !== '*' && reading !== expectedReading)) {
         found.delete(token.start);
         continue;
@@ -331,7 +379,10 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
 
     // 「消化」が登録済みでも「消化機」全体の読みを先に確かめる。
     // 長い表層形の一部を短い候補で上書きせず、未登録語には別途二つの根拠を求める。
-    if (token.pos !== '名詞' || !/^(?:一般|サ変接続|副詞可能|形容動詞語幹)$/u.test(token.posDetail1)) continue;
+    // 「省／明器／具」のような接頭詞・接尾辞から始まる分割は、
+    // 末尾の表記まで確認できる複合語に限定する。
+    const prefix = token.pos === '接頭詞' && token.posDetail1 === '名詞接続';
+    if (!prefix && (token.pos !== '名詞' || !/^(?:一般|サ変接続|副詞可能|形容動詞語幹|接尾)$/u.test(token.posDetail1))) continue;
     if (tokens[i + 1]?.pos === '名詞' && tokens[i + 1].start === token.end) {
       const split = splitNounOccurrence(text, tokens, i, reading);
       if (split && split.word.length > (existing?.word.length ?? 0)) {
@@ -339,8 +390,14 @@ function collectOccurrences(text: string, tokens: readonly Token[]): CandidateOc
         continue;
       }
     }
-    if (existing && existing.word.length >= token.surface.length) continue;
-    if (!/^[\p{Script=Han}]{2,3}$/u.test(token.surface)) continue;
+    if (prefix || token.posDetail1 === '接尾' || (existing && existing.word.length >= token.surface.length)) continue;
+    if (!/^[\p{Script=Han}]{2,4}$/u.test(token.surface)) continue;
+    const joined = joinedNoun(token.surface, reading, token.start);
+    if (joined && !existing) {
+      found.set(token.start, joined);
+      continue;
+    }
+    if (token.surface.length > 3) continue;
     const group = READINGS.get(reading);
     if (group !== undefined && group.inflection === undefined) {
       // 「法人口座」の「人口」が先に表層一致しても、形態素「口座」は既知の語。
@@ -365,23 +422,27 @@ export function detectSemanticHomophones(text: string, tokens: readonly Token[])
       left,
       leftClause,
       right,
+      joinedStem: occurrence.joinedStem,
       nominalAction: observed && !ending ? nominalAction(leftClause, right, start, end, tokensAt) : undefined,
       ...afterCaseArgument(right, end, tokensAt),
     };
 
     if (acceptsNounUse(word, context)) continue;
-    if (observed && (supportedSense(observed, context) > 0 || nounSenseEvidence(observed.word, context) > 0)) continue;
+    if (observed && (supportedSense(observed, context) > 0 || nounSenseEvidence(observed.word, context) > 0 ||
+        matchesAttribute(observed.word, context))) continue;
 
     // 以前の反証語は同じ分野にあるだけでも一致する。単なる近接では判断せず、
     // 「耐震＋改修＋工事」のように別の手がかりが二つ以上そろう場合に限る。
     const guarded = observed?.counterevidence?.some(cue => contextualCue(cue, context));
-    let score = observed === undefined || guarded ? 1 : 0;
+    let score = occurrence.joinedStem ? 2 : observed === undefined || guarded ? 1 : 0;
     let suggestion: HomophoneSense | undefined;
     let inferred = false;
     for (const sense of group.senses) {
       if (sense === observed) continue;
-      const regular = guarded ? 0 : supportedSense(sense, context);
-      const strength = Math.max(regular, nounSenseEvidence(sense.word, context));
+      const attribute = matchesAttribute(sense.word, context, occurrence.region ? word : undefined);
+      if (occurrence.region && !attribute) continue;
+      const regular = guarded || occurrence.region ? 0 : supportedSense(sense, context);
+      const strength = Math.max(regular, nounSenseEvidence(sense.word, context), attribute ? 3 : 0);
       if (strength > score) {
         suggestion = sense;
         inferred = regular === 0;

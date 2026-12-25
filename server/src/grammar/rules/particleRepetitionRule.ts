@@ -183,7 +183,22 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
         !(tokens[i].posDetail1 === '形容動詞語幹' && tokens[i + 1]?.surface === 'な')) return false;
     const advanceToNoun = () => {
       i++;
-      while (adjacent() && (tokens[i].pos === '助動詞' || (tokens[i].pos === '動詞' && tokens[i].posDetail1 === '接尾'))) i++;
+      while (adjacent()) {
+        const token = tokens[i];
+        if (token.pos === '助動詞' || (token.pos === '動詞' && token.posDetail1 === '接尾')) {
+          i++;
+          continue;
+        }
+        // 「載せている図」「利用しようとする人」などの補助動詞も連体節内の述語。
+        // 任意のテ形や引用を越えず、直後に被修飾名詞を要する。
+        const next = tokens[i + 1];
+        if (token.pos !== '助詞' || token.end !== next?.start || next.pos !== '動詞') break;
+        const progressive = /^[てで]$/u.test(token.surface) && next.posDetail1 === '非自立' && next.baseForm === 'いる';
+        const volitional = token.surface === 'と' && tokens[i - 1].pos === '助動詞' &&
+          /^(?:う|よう)$/u.test(tokens[i - 1].surface) && next.baseForm === 'する';
+        if (!progressive && !volitional) break;
+        i += 2;
+      }
       return adjacent() && /^(?:基本形|体言接続)$/u.test(tokens[i - 1].conjugationForm) && tokens[i].pos === '名詞';
     };
     if (!advanceToNoun()) return false;
@@ -204,7 +219,7 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
     }
     if (!adjacent() || tokens[i].pos !== '助詞') return false;
     const tail = tokens[i].surface;
-    if (/^(?:を|が|に|に対し|に対する|により|へ|で|から|の|まで)$/u.test(tail)) return marker !== tail;
+    if (/^(?:を|が|に|に対して?|に対する|により|へ|で|から|の|まで)$/u.test(tail)) return marker !== tail;
     if (marker !== 'を') return false;
     if (tail !== 'と') return false;
     i++;
@@ -236,13 +251,21 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
         /^(?:を|が|に|で|へ)$/u.test(next.surface)) return '並列末尾のと';
     if (marker === 'と' && /^なつて/u.test(after)) return '変化の結果を表すと';
     if (marker === 'による' && /^改正[前後]/u.test(after)) return '改正の根拠による';
-    if ((marker === 'により' || marker === 'による') && /(?:規定|法律|政令|条例|[条項号])$/u.test(before)) return '法的根拠' + marker;
+    if ((marker === 'により' || marker === 'による') && /(?:規定|法律|政令|条例|[条項号])$/u.test(before)) {
+      // みなし規定の根拠と、その対象の定義に引用した条項を区別する。
+      if (marker === 'により' &&
+          /^[\p{Script=Han}0-9０-９の]{1,32}[条項号]の規定により[^。！？、，\s]{1,48}と(?:みな|見な)/u.test(after)) return 'みなし規定のにより';
+      return '法的根拠' + marker;
+    }
     if (marker === 'に関する') {
       // 所掌事務の末尾「…に関すること。」と、その中の連体修飾を区別する。
       // 「ことを」「ことが」のように本文が続く場合は同じ役割として数える。
       // 「分野に関する調査に関する業務の調整に関すること」では業務の範囲も独立する。
-      const duty = /^((?:事務|業務|事業|施策)の(?:総括|統括|総合調整|調整|管理|運営|企画|立案|実施)に関する)?こと(?:（[^（）\r\n]{1,128}）|\([^()\r\n]{1,128}\))?(?:[。\r\n]|$)/u.exec(after);
+      const duty = /^((?:(?:事務|業務|事業|施策)の)?(?:総括|統括|総合調整|調整|管理|運営|企画|立案|実施)に関する)?こと(?:（[^（）\r\n]{1,128}）|\([^()\r\n]{1,128}\))?(?:[。\r\n]|$)/u.exec(after);
       if (duty) return duty[1] ? '業務範囲のに関する' : '所掌事項のに関する';
+      // 「…に関する資料その他の…に関する資料」は列挙した同じ名詞を別々に修飾する。
+      if (/^([\p{Script=Han}ァ-ヺー]{1,12})その他の?[\p{Script=Han}ァ-ヺーの]{1,20}に関する\1(?=[^\p{Script=Han}ァ-ヺー]|$)/u.test(after)) return '例示のに関する';
+      if (/^\p{Script=Han}{0,20}(?:法|令|規則|条例)第[\p{Script=Han}0-9０-９の]{1,32}[条項号]の規定/u.test(after)) return '条項のに関する';
       const title = /^(?:法律|政令|省令|府令|規則|条例|条約|協定)/u.exec(after);
       if (title) return title[0] + 'の題名に関する';
     }
@@ -487,7 +510,7 @@ export class ParticleRepetitionRule implements AdvancedGrammarRule {
           (prev?.posDetail1 === '接尾' && prev.end === token.start && /^(ごと|毎)$/u.test(prev.surface)))) continue;
       const before = documentText.slice(Math.max(0, token.start - 10), token.start);
       // 所掌事項だけは、業務範囲と最長128字の括弧書きの後に本文が続くかどうかも確認する。
-      const lookahead = token.surface === 'に関する' ? 160 : token.surface === 'に' ? 80 : 10;
+      const lookahead = token.surface === 'に関する' ? 160 : token.surface === 'に' || token.surface === 'により' ? 80 : 10;
       const after = documentText.slice(token.end, token.end + lookahead);
       // 法令の旧表記では「であつて」の「で」や「又は」の「は」も単独の助詞になり得る。
       if ((token.surface === 'は' && /(?:又|にあ[つっ]て)$/u.test(before)) ||

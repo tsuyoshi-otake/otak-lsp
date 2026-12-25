@@ -1,3 +1,5 @@
+import { IDIOM_SENSES } from './idiomSenses';
+
 // 一つの場面で混ざりやすい成句を正用の形で持つ。類義の動作語は辞書形で登録する。
 // 同じ場面で名詞を取れる述語が複数ある場合は、下の許容表現も併せて保護する。
 interface Scene {
@@ -5,9 +7,11 @@ interface Scene {
   expressions: string;
   actions?: string;
   literal?: RegExp;
+  fragmentsOnly?: boolean;
 }
 
 export const IDIOM_SCENES: readonly Scene[] = [
+  ...IDIOM_SENSES.map(sense => ({ ...sense, fragmentsOnly: true })),
   // 経験・修練
   {
     cues: /現場|仕事|実務|下積み|新人|研修|実習|何度|繰り返|幾多|数々|何年|長年|若手|熟練|職人|舞台|本番|実戦|試合|訓練|修行|成長|練習|一人前|慣れ|海外|各地|積極的に|ベテラン/u,
@@ -136,6 +140,7 @@ export const IDIOM_SCENES: readonly Scene[] = [
 
 // 類義動詞を含め、実際に許容できる名詞と動詞の組み合わせ。混交の候補から外す。
 const alternatives = `
+足を向けて眠れない 目を見張っている 口をつぐんでいる 頭を空にする 腹に力を入れる 語気を強める
 経験を重ねる 経験を積み重ねる 経験を得る 場数を重ねる 場数をこなす 場数を積む 修羅場を乗り越える 修羅場をくぐり抜ける 腕を上げる 腕を振るう 腕を組む
 研鑽を重ねる 研鑽を続ける 研鑽を深める 失敗を繰り返す 教訓を生かす 失敗を生かす 轍をたどる 反省を踏まえる
 勝利を飾る 勝利を手にする 勝利を挙げる 勝利をつかむ 勝利を獲得する 勝利を果たす 栄冠を獲得する 栄冠をつかむ 栄冠を勝ち取る

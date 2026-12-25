@@ -81,9 +81,17 @@ describe('NumeralStyleMixRule', () => {
     const analyzer = new MeCabAnalyzer();
 
     it.each(['別記、五の３に従い12件を調べる。', '２　法第十七条第三項を準用する。',
+      '令和十一年に別表第二十二（７）を改正する。', '十人のうち二人は（（5）の欄に限る。）参加できる。',
       '当該（２）から（５）までに定める額の三分の一を交付する。',
       '第四十二条第二号イ（３）で定める。'])('本文の数量と項や枝番号を区別する %s', async text => {
       expect(rule.check(await analyzer.analyze(text), createContext(text))).toHaveLength(0);
+    });
+
+    it('表の参照番号を除いても本文の数量は比較する', async () => {
+      const text = '様式第三十（７）の定員は二十名、予備は（５）名とする。';
+      const found = rule.findNumerals(text, await analyzer.analyze(text));
+      expect(found.arabic).toEqual([{ value: '５', index: text.indexOf('５') }]);
+      expect(found.kanji).toEqual([{ value: '二十', index: text.indexOf('二十') }]);
     });
 
     it.each(['平均一日供給量', '推定一日蒸散量', '基準一回投与量', '設備一台稼働率'])(

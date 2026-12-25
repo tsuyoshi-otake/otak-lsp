@@ -33,7 +33,15 @@ const terms = [
   'Java', 'Scala', 'Groovy', 'Perl', 'Elixir', 'ClojureScript', 'Express', 'Flask',
   'Symfony', 'Bootstrap', 'Babel', 'Vite', 'Yarn', 'npm', 'pnpm', 'Vim', 'Emacs',
   'Eclipse', 'NetBeans', 'Oracle', 'Salesforce', 'Discord', 'Teams', 'Zoom', 'Dropbox',
-  'Chrome', 'Opera', 'Brave', 'Vivaldi', 'Chromecast', 'Postman', 'Maven'
+  'Chrome', 'Opera', 'Brave', 'Vivaldi', 'Chromecast', 'Postman', 'Maven',
+  'Lua', 'Julia', 'Fortran', 'Delphi', 'Prolog', 'Pascal', 'Deno', 'Bun', 'Gleam',
+  'Alpine.js', 'Ember.js', 'Backbone.js', 'ExpressJS', 'Electron', 'Storybook', 'Rollup',
+  'TypeORM', 'Sequelize', 'SQLAlchemy', 'Prisma', 'CouchDB', 'Firestore', 'Bigtable',
+  'Dataflow', 'PostGIS', 'PostgREST', 'Memcached', 'TimescaleDB', 'ActiveRecord',
+  'Neovim', 'PhpStorm', 'RubyMine', 'Atom', 'Notepad++', 'CodeMirror', 'Vimscript', 'Objective-C',
+  'Vagrant', 'Istio', 'Rancher', 'Kustomize', 'OpenTofu', 'Buildkite', 'Fluentd',
+  'DuckDuckGo', 'SeaMonkey', 'Waterfox', 'WebView2', 'GStreamer',
+  'scikit-learn', 'Matplotlib', 'Keras', 'LightGBM', 'XGBoost', 'Seaborn', 'PyArrow'
 ];
 const domainHints = new Map([
   ['Rust', /メモリ|実装|言語|コード|開発|コンパイラ|ビルド|移植|プログラム|パッケージ/],
@@ -63,6 +71,10 @@ const domainHints = new Map([
     term => [term, /ブラウザ|ウェブ|拡張機能|ページ|タブ|端末|アプリ|ブックマーク|検索|閲覧/] as const),
   ...['Oracle', 'Salesforce', 'Discord', 'Teams', 'Zoom', 'Dropbox'].map(
     term => [term, /会議|チャット|ファイル|共有|チャネル|業務|アプリ|データベース|クラウド|連携|通知/] as const),
+  ...['Lua', 'Julia', 'Delphi', 'Pascal', 'Prolog', 'Gleam', 'Bun', 'Deno', 'Electron', 'Storybook', 'Rollup', 'Prisma', 'Atom'].map(
+    term => [term, /言語|ソフト|パッケージ|フレームワーク|コード|実装|開発|エディタ|編集|コンパイル|ビルド|ライブラリ|実行環境|ツール/] as const),
+  ...['Keras', 'Seaborn', 'Vagrant', 'Rancher', 'Istio', 'Bigtable', 'Dataflow'].map(
+    term => [term, /データ|分析|学習|モデル|ツール|ライブラリ|クラウド|基盤|サーバ|運用|環境|コンテナ|サービス|構築|開発/] as const),
 ]);
 
 const knownTerms = new Set(terms);
@@ -77,6 +89,14 @@ const compoundNames = [
   'Amazon Web Services', 'Amazon Linux', 'Tailwind CSS', 'React Native',
   'Argo CD', 'New Relic', 'Raspberry Pi', 'Google Maps', 'Apache Hadoop', 'Travis CI', 'OpenID Connect',
   'Microsoft Excel', 'Microsoft Outlook', 'Microsoft Word', 'Google Workspace',
+  'Google Meet', 'Google Colab', 'Google Sheets', 'Google Docs', 'Google Calendar',
+  'Chrome OS', 'Microsoft Edge WebView2', 'Opera Mini', 'Firefox Focus', 'Tor Browser',
+  'Brave Search', 'Dropbox Paper', 'Windows Terminal', 'Android SDK', 'Xcode Cloud',
+  'Linux Mint', 'Arch Linux', 'Fedora CoreOS', 'Raspberry Pi OS', 'Sublime Text',
+  'Emacs Lisp', 'Common Lisp', 'WebStorm IDE', 'IntelliJ Platform',
+  'Flask SQLAlchemy', 'Laravel Mix', 'Spring Framework', 'Ansible Tower', 'Ansible Galaxy',
+  'Apache Airflow', 'Apache Flink', 'Apache Beam', 'Apache Maven', 'Apache Parquet',
+  'Cassandra Query Language', 'MariaDB Galera', 'Docker Swarm', 'Redis Cluster',
 ];
 // ほかの技術分野で正式な名称は、酷似した語があっても誤記としない。
 // 受理するだけで、無効な辞書から修正候補を追加することはしない。
@@ -95,6 +115,8 @@ const cloudNames = new Map<string, keyof Pick<AdvancedRulesConfig, 'enableAzureD
   ['Microsoft Entra ID', 'enableAzureDictionary'], ['Azure', 'enableAzureDictionary'],
   ['AWS Lambda', 'enableAWSDictionary'], ['Amazon EC2', 'enableAWSDictionary'],
   ['Amazon S3', 'enableAWSDictionary'], ['Amazon RDS', 'enableAWSDictionary'],
+  ['DynamoDB Streams', 'enableAWSDictionary'], ['Amazon CloudWatch', 'enableAWSDictionary'],
+  ['Azure Container Apps', 'enableAzureDictionary'], ['Azure Key Vault', 'enableAzureDictionary'],
 ]);
 // 名称全体で一度だけ起こる、隣接転置・連打・文字の脱落を索引化する。
 // 区切り記号そのものの欠落は technicalName が正規化して扱う。
@@ -126,8 +148,11 @@ for (const name of [...compoundNames, ...cloudNames.keys()]) {
   }
 }
 
-export function technicalName(words: string, config?: AdvancedRulesConfig): string | undefined {
+export function technicalName(
+  words: string, config?: AdvancedRulesConfig, activeNames?: ReadonlyMap<string, string | null>
+): string | undefined {
   if (words.length > 40 || !/^[a-zA-Z0-9]+(?:[. -][a-zA-Z0-9]+)*$/.test(words)) return;
+  if (words.includes(' ') && activeNames?.has(words)) return activeNames.get(words) ?? undefined;
   const key = words.replace(/[ .-]/g, '').toLowerCase();
   const name = phraseVariants.get(words) ?? normalizedNames.get(key) ??
     (/^[A-Z][a-z]+[A-Z][a-z]+$/.test(words) ? titleCaseNames.get(key) : undefined);
@@ -145,6 +170,7 @@ const commonWords = new Set(`
   grade lender bender blander blinder blonder blunder polar casandra apace pettier code oath est
   jet jets web elm hem sack slick plunk slunk spunk aline coda condo team zoo yarn earn
   java brae brave pearl pear perm pair flag flask gala sale scalar vary vine echo drop
+  tom den juli jula julie ban bin prism
 `.trim().split(/\s+/u));
 // 一般英単語でもある表記を補うには、技術分野を特定する根拠が必要。
 const ambiguousWords = new Map([
@@ -177,7 +203,7 @@ add('Pancod', 'Pandoc');
 add('CMeak', 'CMake');
 
 /**
- * 有効な辞書の正式名から混合英字名の誤記を推定する。辞書設定の単位で一度だけ作る。
+ * 有効な辞書の正式名から綴りの誤記を推定する。辞書設定の単位で一度だけ作る。
  * 別の正式名と競合した場合は曖昧な候補として記録し、ほかの推定でも補完しない。
  */
 export function activeTechnicalNames(names: Iterable<string>): ReadonlyMap<string, string | null> {
@@ -185,10 +211,23 @@ export function activeTechnicalNames(names: Iterable<string>): ReadonlyMap<strin
   for (const name of new Set(names)) {
     // 略語の欠字は別の正式な頭字語になりやすいため、連打と転置に限定する。
     const acronym = /^[A-Z]{4,8}$/.test(name);
-    if (knownTerms.has(name) || !(isMixedName(name) || acronym)) continue;
+    // 複合名は個別の単語に分解しない。各語が大文字で始まり、全体が三語以内のもの。
+    const phrase = name.length >= 8 && name.length <= 40 &&
+      /^[A-Z][A-Za-z0-9]+(?: [A-Z][A-Za-z0-9]+){1,2}$/u.test(name);
+    const title = isTitleName(name);
+    if (knownTerms.has(name) || !(isMixedName(name) || acronym || phrase || title)) continue;
     index.set(name, null);
     for (const spelling of mistypedNames(name)) {
       if (acronym && spelling.length < name.length) continue;
+      if (phrase || title) {
+        // 「Cloud Apps」と「Cloud App」などの単複、別の正式名や短い略号の欠字は保留する。
+        if (name.endsWith('s') && spelling === name.slice(0, -1)) continue;
+        if (spelling.length < name.length && spelling.split(' ').some(part => part.length < 2)) continue;
+        if (phraseVariants.has(spelling) && phraseVariants.get(spelling) !== name) {
+          index.set(spelling, null);
+          continue;
+        }
+      }
       if (isKnownTechnicalTerm(spelling)) continue;
       if (variants.has(spelling)) index.set(spelling, null);
       else add(spelling, name, index);
@@ -219,10 +258,12 @@ export function technicalSpelling(
   if (word.length > 40 || isKnownTechnicalTerm(word) || /[\w./@-]/.test(text[start - 1] ?? '') || /[\w/@-]/.test(text[start + word.length] ?? '')) return;
   if (activeNames?.has(word)) {
     const active = activeNames.get(word);
+    if (active && isTitleName(active) && !isProductUse(text, start, word.length)) return;
     if (!active || !/^[A-Z]+$/.test(active)) return active ?? undefined;
     const clause = text.slice(Math.max(0, start - 24), start).split(/[。！？\r\n`]|[ \t]{2,}/u).pop() ?? '';
     const tail = text.slice(start + word.length, start + word.length + 24).split(/[。！？\r\n`]|[ \t]{2,}/u)[0];
-    return /通信|形式|構文|仕様|配信|ファイル|変換|ブラウザ|プロトコル|データ|書式|開発|コード|タグ|ヘッダ|設定|研修|教材|授業|勉強会/u.test(clause + ' ' + tail)
+    if (/^(?:さん|氏|様|博士|教授|選手|社長|社の)/u.test(tail)) return;
+    return /通信|形式|構文|仕様|配信|ファイル|変換|ブラウザ|プロトコル|データ|書式|開発|コード|タグ|ヘッダ|設定|研修|教材|授業|勉強会|ライブラリ|標準化|規格|機能|実装|互換|読み込|書き込|解析|使い方|利用例|活用例|普及/u.test(clause + ' ' + tail)
       ? active : undefined;
   }
   const term = variants.has(word) ? variants.get(word) :
@@ -238,7 +279,7 @@ export function technicalSpelling(
     if (!hint.test(before) && !hint.test(after)) {
       // 三文字への短縮は分野が分かるか、製品特有の大文字と小文字の混在が残る場合だけ扱う。
       if (strictHint || (word.length < 4 && !/[a-z][A-Z]/.test(word))) return;
-      const usage = /導入|インストール|開発|利用環境|リリース|移行|セットアップ|設定|仕様|使い方|機能|教材|講習|研修|授業|勉強会|操作|活用|ユーザー?|ツール|(?:を|で)(?:利用|使用|使う|試す|試し|選択|実装|更新|起動|ビルド)/u;
+      const usage = /導入|インストール|開発|利用(?:環境|例|事例|方法|実績|状況)|普及|リリース|移行|セットアップ|設定|仕様|使い方|機能|教材|講習|研修|授業|勉強会|操作|活用|ユーザー?|ツール|(?:を|で)(?:利用|使用|使う|試す|試し|選択|実装|更新|起動|ビルド)/u;
       const description = /^(?:を(?:紹介|比較|採用|取り上げ|解説|検討)|の(?:概要|用語|解説|基礎|基本|入門|仕組み|特長|使い道|操作|機能|利点|用途|技術|特徴))/u;
       if (!usage.test(before) && !usage.test(after) && !description.test(after)) return;
     }
@@ -254,19 +295,46 @@ function isMixedName(word: string): boolean {
   return word.length >= 6 && word.length <= 32 && /^[A-Za-z]+$/.test(word) && /[a-z][A-Z]/.test(word);
 }
 
+// 先頭大文字だけでは人名や英文の文頭と区別できない。文書内で繰り返す場合も
+// 操作対象が製品・技術名と判別できる誤記だけに補完を許す。
+function isTitleName(word: string): boolean {
+  return /^[A-Z][a-z]{6,27}$/u.test(word);
+}
+
+function isProductUse(text: string, start: number, length: number): boolean {
+  const end = start + length;
+  if (/[\w./@-]/.test(text[start - 1] ?? '') || /[\w/@-]/.test(text[end] ?? '')) return false;
+  const boundary = /[。！？、\r\n\x60]|[ \t]{2,}/u;
+  const left = text.slice(Math.max(0, start - 20), start).split(boundary).pop() ?? '';
+  const right = text.slice(end, end + 20).split(boundary)[0];
+  if (/^(?:さん|氏|様|博士|教授|選手|社長|君|先生|の論文|の著書)/u.test(right)) return false;
+  return /(?:製品|アプリ|ツール|パッケージ|ライブラリ|ソフト|サービス|モジュール|コマンド)(?:名|の|として)?$/u.test(left) ||
+    /^(?:を|の|で|に|から)(?:再)?(?:インストール|起動|ビルド|導入|セットアップ|設定|実行|移行|不具合|更新|バージョン|リリース|拡張機能|プラグイン|API|サーバー?|ドライバー?|互換性|実装)/u.test(right);
+}
+
+export function localTechnicalSpelling(
+  text: string, start: number, word: string, names?: ReadonlyMap<string, string | null>
+): string | undefined {
+  const target = names?.get(word);
+  if (!target || text[start - 1] === '@' || text[start + word.length] === '@') return;
+  if (isTitleName(target) && !isProductUse(text, start, word.length)) return;
+  return target;
+}
+
 /**
- * 製品固有の混合英字名は文書内に同じ表記が二度以上現れたときだけ基準にする。
+ * 未知の英字名は文書内に同じ表記が二度以上現れたときだけ基準にする。
  * 単発の隣接転置・二度打ち・脱字に絞り、別の正式名や複数候補は除く。文書間では共有しない。
  */
 export function localTechnicalNames(words: Iterable<string>): ReadonlyMap<string, string | null> {
   const counts = new Map<string, number>();
   for (const word of words) {
-    if (!isMixedName(word) || (acceptedNames.has(word) && !knownTerms.has(word))) continue;
+    if (!(isMixedName(word) || isTitleName(word)) || (acceptedNames.has(word) && !knownTerms.has(word))) continue;
     counts.set(word, (counts.get(word) ?? 0) + 1);
   }
   const corrections = new Map<string, string | null>();
   const record = (variant: string, standard: string): void => {
     if (counts.get(variant) !== 1 || isKnownTechnicalTerm(variant) || commonWords.has(variant.toLowerCase())) return;
+    if (standard === variant + 's') return;
     // 別の正式名が一度でも本文に登場したら、反復数だけでは選べない。
     if (counts.get(standard) === 1) {
       corrections.set(variant, null);

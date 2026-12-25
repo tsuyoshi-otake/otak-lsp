@@ -7,7 +7,7 @@
 
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { findHtmlTagRanges } from '../technicalTextRanges';
-import { activeTechnicalNames, localTechnicalNames, technicalName, technicalSpelling } from '../../dictionaries/technicalSpelling';
+import { activeTechnicalNames, localTechnicalNames, localTechnicalSpelling, technicalName, technicalSpelling } from '../../dictionaries/technicalSpelling';
 import { technicalKanaSpelling } from '../../dictionaries/technicalKanaSpelling';
 import { technicalKanjiSpelling } from '../../dictionaries/technicalKanjiSpelling';
 import { technicalContrasts } from '../../dictionaries/technicalConcepts';
@@ -310,7 +310,8 @@ export class TermNotationRule implements AdvancedGrammarRule {
         for (let j = i + 1; j < tokens.length && j < i + 3; j++) {
           if (tokens[j].start !== tokens[j - 1].end + 1 || text[tokens[j].start - 1] !== ' ') break;
           if (tokens[j].end - tokens[i].start > 40) break;
-          const name = technicalName(text.slice(tokens[i].start, tokens[j].end), config);
+          if (this.customRules.has(tokens[j].value) || config.customNotationRules?.has(tokens[j].value)) break;
+          const name = technicalName(text.slice(tokens[i].start, tokens[j].end), config, activeNames);
           if (name) best = { endIndex: j, correct: name };
         }
       }
@@ -335,7 +336,7 @@ export class TermNotationRule implements AdvancedGrammarRule {
       const token = tokens[i];
       const correct = singleWord.get(token.value) ??
         (config.enableWebTechDictionary ? technicalSpelling(text, token.start, token.value, config, activeNames) : undefined) ??
-        (!activeNames.has(token.value) && text[token.start - 1] !== '@' && text[token.end] !== '@' ? localNames?.get(token.value) : undefined);
+        (!activeNames.has(token.value) ? localTechnicalSpelling(text, token.start, token.value, localNames) : undefined);
       if (correct) {
         results.push({
           incorrect: token.value,

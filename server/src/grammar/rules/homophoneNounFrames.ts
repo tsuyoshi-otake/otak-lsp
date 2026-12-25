@@ -6,6 +6,9 @@ import {
   predicate, prefix, suffix, topic, transitive
 } from './homophoneNounClues';
 import { NOUN_COLLOCATIONS } from './homophoneNounCollocations';
+import { COMPOUND_NOUNS } from './homophoneNounCompounds';
+import { NOUN_APPLICATIONS } from './homophoneNounApplications';
+import { NOUN_RELATIONS } from './homophoneNounRelations';
 import { DOMAIN_NOUNS } from './homophoneNounDomains';
 import { TRADE_SENSES } from './homophoneTrade';
 import { LIFE_SENSES } from './homophoneLife';
@@ -29,6 +32,9 @@ const surveys = /検索|抽出|処理|調査|募集|補助|検査|給付|適用|
 const dining = /木製|竹製|木の|竹の|食器|食事|弁当|配膳/u;
 
 const ENTRIES: readonly NounEntry[] = [
+  ...NOUN_RELATIONS,
+  ...NOUN_APPLICATIONS,
+  ...COMPOUND_NOUNS,
   ...DOMAIN_NOUNS,
   ...TRADE_SENSES,
   ...LIFE_SENSES,
@@ -348,6 +354,7 @@ for (const entry of ENTRIES) {
 
 // 仮名の入力違いを含む近音語も表層形と辞書の読みが一致した場合に限る。
 const NEAR_READINGS = new Map([
+  ['較差', 'カクサ'], ['客舎', 'カクシャ'], ['船路', 'フナジ'], ['浅薄', 'センバク'], ['地番', 'チバン'],
   ['文章', 'ブンショウ'], ['規則', 'キソク'], ['事情', 'ジジョウ'], ['格好', 'カッコウ'],
   ['所得', 'ショトク'], ['船頭', 'センドウ'], ['確報', 'カクホウ'], ['解除', 'カイジョ'],
   ['採択', 'サイタク'], ['寄付', 'キフ'], ['点検', 'テンケン'], ['正業', 'セイギョウ'],
@@ -375,6 +382,10 @@ export function extendNounGroups(base: readonly HomophoneGroup[]): HomophoneGrou
 // 元の表記が成り立つ条件。別の表記をこの語へ置換する根拠には使わない。
 const financialLoss = near(/損失|損害|被害|損壊|盗難|破損|賠償|保険|修理費|見舞金|補填|事故|弁償/u);
 const ACCEPTED_NOUN_USES = new Map<string, Frame>([
+  // 刑事事件についての提起・棄却だけでは、上級審への不服申立てとはいえない。
+  ['公訴', [({ leftClause, right }) => !/(?:一審|原審|第一審)の判決(?:を不服として|に対して|を不服とし)$/u.test(leftClause) &&
+    !/^(?:審|状|期限)/u.test(right)]],
+  ['諸表', [prefix(/財務|財政|決算|会計|計算|統計|経理|収支|附属|付属/u)]],
   ['死亡', [suffix(/率|[をがの]|者|数|事故/u)]],
   ['講座', [near(/受講|講師|授業|ゼミ|講義|受験|履修|学習|講習|セミナー/u)]],
   ['講演', [({ left, right }) => /演題|講師|講演会|講演者|講演録|聴講|演説|講話|登壇|について語|をテーマに/u.test(left + ' ' + right)]],

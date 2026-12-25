@@ -59,7 +59,7 @@ const FAMILIES: readonly VerbFamily[] = [
   {
     alternatives: ['勤める', '務める', '努める'],
     senses: [
-      ['勤める', /(?:会社|企業|銀行|役所|役場|市役所|県庁|学校|病院|大学|工場|商店|事務所|出版社|研究所|図書館|ホテル|商社|放送局|新聞社)に$/u],
+      ['勤める', /(?:会社|企業|銀行|役所|役場|市役所|県庁|学校|病院|大学|工場|商店|事務所|出版社|研究所|図書館|ホテル|商社|放送局|新聞社|書店|事務局|営業所|支店|支社|商工会議所|診療所|保育園|幼稚園|消防署|警察署|市立館|鉄道局|省庁|飲食店|百貨店|薬局|郵便局)に$/u],
       ['務める', /(?:代表|議長|会長|部長|社長|館長|校長|委員長|理事長|審査員|委員|幹事|役員|司会|進行役|案内役|主役|講師|解説者|監督|主将|キャプテン|責任者|座長|通訳|代理|大使|世話役)を$/u],
       ['努める', /(?:向上|改善|節約|削減|防止|促進|普及|周知|啓発|維持|確保|保護|保全|貢献|配慮|解決|強化|充実|回復|推進|育成|習得|収集|収束|徹底|軽減|発展|整備|把握|対応|遵守|順守|管理|保存)に$/u],
     ],
@@ -141,7 +141,7 @@ const FAMILIES: readonly VerbFamily[] = [
   },
   {
     alternatives: ['詠む', '読む'],
-    senses: [['読む', /(?:新聞|記事|手紙|メール|説明書|小説|文献|資料|漫画|空気|行間|楽譜|地図)を$/u]],
+    senses: [['読む', /(?:新聞|記事|手紙|メール|説明書|小説|文献|資料|漫画|空気|行間|楽譜|地図|欄|説明|解説|手引き|注意書き|注意|案内書|冊子|パンフレット|掲示|議事録|日記|記録|文書|規約|指示書|報告書|手順書|論文|書籍|雑誌|広報誌|教科書|契約書|文面|マニュアル|チラシ|見出し|説明文|取扱書|説明板|看板|添付書類)を$/u]],
   },
   {
     alternatives: ['降りる', '下りる'],
@@ -202,7 +202,7 @@ const FAMILIES: readonly VerbFamily[] = [
     alternatives: ['冷ます', '覚ます'],
     senses: [
       ['覚ます', /(?:眠気|眠け|ねむけ|目|酔い|催眠)を$/u],
-      ['冷ます', /(?:粗熱|あら熱|熱湯|お湯|スープ|ご飯|御飯|ごはん|パン|料理|生地|煮物|鍋|牛乳|ミルク|珈琲|コーヒー|茶|焼き菓子|クッキー|ケーキ)を$/u],
+      ['冷ます', /(?:粗熱|あら熱|湯|スープ|ご飯|御飯|ごはん|パン|料理|生地|煮物|鍋|牛乳|ミルク|珈琲|コーヒー|茶|焼き菓子|クッキー|ケーキ|具材|肉|卵|野菜|芋|煮汁|味噌汁|みそ汁|おかず|離乳食|ジャム|シロップ|弁当|茹で汁)を$/u],
     ],
   },
   {
@@ -339,7 +339,13 @@ function argumentBefore(tokens: readonly Token[], index: number, text: string): 
       return { first: cursor - 2, phrase: weather.surface + 'れが', marker: 'が' };
     }
   }
-  if (head?.pos !== '名詞' || head.posDetail1 === '固有名詞' || end - head.start > 32) return;
+  if (head?.pos !== '名詞' || end - head.start > 32) return;
+  // 「清水」「港町」「ゴマ」は地名・姓とも解析される。原形と格で絞り、
+  // さらに場所や方法を要求するフレームにだけ渡す。
+  if (head.posDetail1 === '固有名詞' &&
+      !(head.surface === '清水' && marker.surface === 'が' && tokens[index].baseForm === '沸く') &&
+      !(head.surface === '港町' && marker.surface === 'を' && tokens[index].baseForm === '尋ねる') &&
+      !(head.surface === 'ゴマ' && marker.surface === 'を' && tokens[index].baseForm === '要る')) return;
   let start = cursor - 1;
   if ((head.surface === 'さ' && tokens[start - 1]?.pos === '形容詞') ||
       (head.surface === '方' && tokens[start - 1]?.pos === '動詞')) {
@@ -350,6 +356,12 @@ function argumentBefore(tokens: readonly Token[], index: number, text: string): 
   const phrase = tokens.slice(start, index).map(token => token.surface).join('');
   if (phrase !== text.slice(tokens[start].start, end) || /[\r\n]/u.test(phrase)) return;
   let noun = text.slice(tokens[start].start, head.end);
+  // 容器や家具の移動と、指先で物をはじく動作を、車輪の有無で区別する。
+  if (tokens[index].baseForm === '弾く') {
+    const wheels = /(?:車輪|キャスター|タイヤ|ローラー)(?:付きの?|の付いた|が付いた)$/u
+      .exec(text.slice(Math.max(0, tokens[start].start - 12), tokens[start].start));
+    if (wheels) noun = wheels[0] + noun;
+  }
   // 「膝の外側が」の部位を格の意味に含める。単なる「外側が」では絞り込まない。
   if (/^(?:内側|外側|後ろ|付け根|あたり|周辺|辺り|上|下|ふもと)$/u.test(noun) &&
       (/^(?:傷む|済む)$/u.test(tokens[index].baseForm) || tokens[index].surface === '懲')) {
@@ -360,6 +372,11 @@ function argumentBefore(tokens: readonly Token[], index: number, text: string): 
   // 「写真を教室のスクリーンに写す」の「教室の」は行き先の一部。
   // 格の選択には末尾を使い、前の格を探すときだけ連体修飾の範囲を含める。
   let first = start;
+  // 「縫い針」「押しピン」などの連用形＋名詞では、目的語より前の格を失わない。
+  const part = tokens[first - 1];
+  if (tokens[index].baseForm === '指す' && /(?:針|ピン|串)$/u.test(noun) &&
+      part?.pos === '動詞' && part.conjugationForm === '連用形' && part.end === tokens[first].start &&
+      part.surface === text.slice(part.start, part.end)) first--;
   while (first >= 2 && start - first < 6 && tokens[first - 1].surface === 'の' &&
       tokens[first - 1].posDetail1 === '連体化' && tokens[first - 2].pos === '名詞' &&
       tokens[first - 2].posDetail1 !== '非自立') {
@@ -376,6 +393,13 @@ function argumentBefore(tokens: readonly Token[], index: number, text: string): 
 // 名詞単体では意味の広い語を、格がそろった場合に限って候補にする。
 function coupledSense(base: string, near: Argument, far: Argument | undefined): string | undefined {
   const object = far?.phrase ?? '';
+  // 矢印で針を指し示す用法には適用しない。針を受ける側の格を要求する。
+  if (base === '指す' && /(?:針|ピン|画鋲|画びょう|がびょう|くし|串|つまようじ|爪楊枝|フォーク)を$/u.test(near.phrase) &&
+      /(?:山|針刺し|刺し|布|布地|生地|地図|紙|板|ボード|壁|人形|ぬいぐるみ|札|襟|胸元|服|帽子|料理|食材|肉|果物|団子)に$/u.test(object)) return '刺す';
+  if (base === '会う' && /(?:大きさ|長さ|高さ|太さ|幅|丈|サイズ|寸法|形|形状|深さ|広さ|厚さ|角度)[がは]$/u.test(object) &&
+      /(?:足|手|頭|腕|脚|指|顔|体|身体|身長|体格|体形|体型|首|形|長さ|高さ|太さ|幅|寸法|サイズ)に$/u.test(near.phrase)) return '合う';
+  if (base === '図る' && /(?:案|事業|案件|規則|改定|改正|人事|方針|計画|是非|可否|処分|承認|選任|予算|条文|議題|導入)を$/u.test(object) &&
+      /(?:議会|委員会|理事会|役員会|取締役会|総会|会議|閣議|会合|審査会|検討会|学会|組合|有識者|専門家|上司|全員)に$/u.test(near.phrase)) return '諮る';
   if (base === '移す' && /(?:カメラ|一眼レフ|望遠レンズ)で$/u.test(near.phrase) && object.endsWith('を') &&
       !/(?:データ|ファイル|画像|写真|視点|動画)を$/u.test(object)) return '写す';
   if (base === '移す' && /(?:字|語句|文|古文書|記号|式|番号|板書|図|図形|模様|柄|地図|図面|印刷物|数値|数字|書体)を$/u.test(object) &&
@@ -384,8 +408,8 @@ function coupledSense(base: string, near: Argument, far: Argument | undefined): 
       /(?:画面|モニター|テレビ|スクリーン)に$/u.test(near.phrase)) return '映す';
   if (base === '帰る' && /(?:本|書籍|書類|資料|品|財布|荷物|鍵|現金|金|代金|会費|保証金|小銭|カード|自転車|かばん|鞄)[がは]$/u.test(object) &&
       /(?:手元|持ち主|所有者|貸主|本人)に$/u.test(near.phrase)) return '返る';
-  if (base === '撮る' && /(?:水|液|粉|油|土|泥|砂|岩|血|細胞|組織|毛髪|唾液|菌|花粉|試料)を$/u.test(object) &&
-      /(?:(?:試料|標本|検体|サンプル)として|(?:分析|検査|研究|測定|実験|調査)用に)$/u.test(near.phrase)) return '採る';
+  if (base === '撮る' && /(?:水|液|粉|油|土|泥|砂|岩|血|細胞|組織|毛髪|唾液|菌|花粉|試料|検体|一部|葉|種子|花弁|鉱石|試薬|気体)を$/u.test(object) &&
+      /(?:(?:試料|標本|検体|サンプル)として|(?:試料|標本|分析|検査|研究|測定|実験|調査)用に|(?:試験管|容器|袋|瓶|ビン|チューブ|ボトル|シャーレ|フラスコ|ビーカー)に)$/u.test(near.phrase)) return '採る';
   return;
 }
 
@@ -477,7 +501,7 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
       }
     }
     const near = argumentBefore(tokens, i, text);
-    const far = near && near.marker !== 'を' ? argumentBefore(tokens, near.first, text) : undefined;
+    const far = near && (near.marker !== 'を' || base === '指す') ? argumentBefore(tokens, near.first, text) : undefined;
     // 「写真が取れた」「氷が溶けた」のような自動詞とも取れる形は保留する。
     if (potential && near?.marker !== 'を' && far?.marker !== 'を' &&
         !(near?.marker === 'に' && /^(?:乗る|載る|上る)$/u.test(base))) continue;

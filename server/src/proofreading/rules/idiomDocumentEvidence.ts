@@ -1,6 +1,7 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 import { documentNounFrames, Noun, NounFrame } from './nounReadingEvidenceFrames';
+import { damagedPredicate, indexPredicateRepairs, predicateAfterCase } from './idiomFragments';
 
 interface Occurrence {
   noun: Noun;
@@ -80,5 +81,62 @@ export function checkIdiomDocumentEvidence(
       message: `この原稿では同じ助詞・動詞とともに「${choice.preferred}」が複数回使われています。表記を確認してください。`,
     });
   }
+  if (frames.length >= 2) result.push(...recurringPredicates(ctx, tokens, frames));
   return result;
+}
+
+// 動詞が崩れると通常の名詞句の列に現れないため、根拠だけを正しく解析できた句から取り、
+// 同じ「名詞（の名詞）＋格」の直後を再確認する。索引はこの文書を処理する間だけ保持する。
+function recurringPredicates(ctx: ProofreadingRuleContext, tokens: readonly Token[], frames: readonly NounFrame[]) {
+  const anchors = new Map<string, Map<string, number>>();
+  for (const { particle, head, modifier, sahen, key } of frames) {
+    if (sahen || head.proper || modifier?.proper || !/^[をがに]\/[一-龠].{2,7}$/u.test(key)) continue;
+    const anchor = ctx.text.slice(tokens[modifier?.first ?? head.first].start, tokens[particle].end);
+    const actions = anchors.get(anchor) ?? new Map<string, number>();
+    actions.set(key, (actions.get(key) ?? 0) + 1);
+    anchors.set(anchor, actions);
+  }
+  const repeated = new Map<string, string>();
+  for (const [anchor, actions] of anchors) {
+    for (const [key, count] of actions) {
+      if (count < 2) continue;
+      if (repeated.has(anchor)) {
+        repeated.delete(anchor);
+        break;
+      }
+      repeated.set(anchor, key.replace('/', ''));
+    }
+  }
+  if (!repeated.size) return [];
+  const indexes = new Map<string, ReturnType<typeof indexPredicateRepairs>>();
+  const found = new Map<string, ProofreadingDiagnostic | null>();
+  for (let i = 1; i + 1 < tokens.length; i++) {
+    const p = tokens[i];
+    if (p.posDetail1 !== '格助詞' || p.end !== tokens[i + 1].start || !/^[をがに]$/u.test(p.surface)) continue;
+    const verb = predicateAfterCase(ctx.text, tokens, i);
+    if (tokens[verb].isVerb() && tokens[verb].posDetail1 === '自立') continue;
+    let first = i;
+    while (first > 0 && i - first < 13 && tokens[first - 1].end === tokens[first].start &&
+        (tokens[first - 1].isNoun() || tokens[first - 1].surface === 'の')) first--;
+    if (first === i || p.end - tokens[first].start > 34) continue;
+    const anchor = ctx.text.slice(tokens[first].start, p.end);
+    const key = repeated.get(anchor);
+    if (!key || (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(p.start, ctx.bracketRanges))) continue;
+    let index = indexes.get(key);
+    if (!index) {
+      index = indexPredicateRepairs([key]);
+      indexes.set(key, index);
+    }
+    const repair = damagedPredicate(ctx.text, tokens, i, verb, index);
+    if (!repair) continue;
+    const { start, end, replacement } = repair;
+    const id = anchor + '/' + ctx.text.slice(start, end);
+    found.set(id, found.has(id) ? null : {
+      code: 'idiom-usage', severity: DiagnosticSeverity.Information,
+      range: { start: ctx.offsetToPosition(start), end: ctx.offsetToPosition(end) },
+      suggestions: [replacement],
+      message: 'この原稿で「' + anchor + '」とともに複数回使われた動詞の表記を確認してください。',
+    });
+  }
+  return Array.from(found.values()).filter((entry): entry is ProofreadingDiagnostic => entry !== null);
 }

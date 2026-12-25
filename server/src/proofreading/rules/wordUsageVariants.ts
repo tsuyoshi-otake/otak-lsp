@@ -169,9 +169,11 @@ function compileForms(forms: readonly SpellingForm[], generate: GenerateVariants
 }
 
 const KANJI_FORMS: readonly SpellingForm[] = [
-  ...['貯水量', '雨量', '水量', '分量', '容量', '数量', '誌面', '紙面', '画面', '平面', '側面', '設営', '運営'].map(canonical => ({
+  ...['貯水量', '雨量', '水量', '分量', '容量', '数量', '誌面', '紙面', '画面', '側面', '設営', '運営'].map(canonical => ({
     canonical, after: JAPANESE_NOUN_END,
   })),
+  // 地平線・水平線の末尾を「平面」に置き換えない。複合語は全体で判断する。
+  { canonical: '平面', excludeBefore: /[地水]/u, after: JAPANESE_NOUN_END },
   { canonical: '遺失物', after: /$|[はがをにの、。]|[係法]|届/u },
   { canonical: '再開', after: /$|[はがをにの、。]|[すし]|時刻|予定/u },
   { canonical: '講師', after: /$|[はがをにのと、。]|陣|室|役/u },

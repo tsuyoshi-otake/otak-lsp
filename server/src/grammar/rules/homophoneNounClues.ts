@@ -5,12 +5,13 @@ export interface NounContext {
   afterCase: string;
   afterAdjunct: string;
   afterCaseGoalPredicate: string;
+  joinedStem?: boolean;
   nominalAction?: { modifier: string; action: string; requirePredicate: boolean };
 }
 
 // 語義の根拠は同じ節の格関係・複合語の境界・意味分野を組み合わせる。
 // 語幹の末尾で照合するため、辞書にない製品名や機関名が付いても同じ規則が使える。
-type Clue = (context: NounContext) => boolean;
+export type Clue = (context: NounContext) => boolean;
 export type Frame = readonly Clue[];
 export interface NounEntry {
   reading: string;

@@ -1,4 +1,5 @@
 import { IDIOM_SCENES } from './idiomCollocations';
+import { IDIOM_STANDARD_EXPRESSIONS } from './idiomStandardExpressions';
 
 // 正用形だけを登録し、誤入力の照合と活用処理は共通の判定側で行う。
 
@@ -219,4 +220,5 @@ export const IDIOM_SAYINGS: readonly string[] = [proverbs, sayings].flatMap(grou
 export const IDIOM_HEADWORDS: readonly string[] = [...new Set([
   ...[body, phrases, proverbs, reactions, action, judgment, sayings].flatMap(group => group.trim().split(/\s+/u)),
   ...IDIOM_SCENES.flatMap(scene => scene.expressions.split(' ')),
+  ...IDIOM_STANDARD_EXPRESSIONS,
 ])];

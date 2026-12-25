@@ -68,6 +68,61 @@ describe('技術名の脱字・重複と英単語の区別', () => {
     })).toEqual([]);
   });
 
+  it.each([
+    ['可視化に', 'Matplolib', 'Matplotlib', 'を利用した。'],
+    ['データベースの', 'CouchBD', 'CouchDB', 'を再起動する。'],
+    ['計測ツールの', 'DuckDukcGo', 'DuckDuckGo', '連携を試した。'],
+    ['集計機能は', 'scikit-lean', 'scikit-learn', 'に移行した。'],
+    ['この手順書では', 'Apache Airflwo', 'Apache Airflow', 'を使う。'],
+    ['起動するのは', 'Raspberry Pi SO', 'Raspberry Pi OS', 'です。'],
+    ['構文を示すため', 'YMAL', 'YAML', 'を例に選んだ。'],
+    ['会議では', 'Google Meeet', 'Google Meet', 'に接続した。'],
+  ])('用語全体を保って修正する　%s%s', (before, incorrect, correct, after) => {
+    const head = '🛰️' + before;
+    expect(rule.detectIncorrectNotation(head + incorrect + after, defaults)).toEqual([
+      { index: head.length, incorrect, correct }
+    ]);
+    expect(rule.detectIncorrectNotation(head + correct + after, defaults)).toEqual([]);
+  });
+
+  it('辞書由来の複合名は分割せず、無効な辞書や明示的な補正を尊重する', () => {
+    const customNotationRules = new Map([['cedar-atlas', 'Cedar Atlas Studio']]);
+    const config = { ...defaults, customNotationRules };
+    const text = '新しいCedar Atals Studioを試す。';
+    expect(rule.detectIncorrectNotation(text, config)).toEqual([
+      { index: 3, incorrect: 'Cedar Atals Studio', correct: 'Cedar Atlas Studio' }
+    ]);
+    for (const body of ['Atalsを試す。', 'Cedar Atals  Studioを試す。', 'Cedar Atals\nStudioを試す。']) {
+      expect(rule.detectIncorrectNotation(body, config)).toEqual([]);
+    }
+    expect(rule.detectIncorrectNotation(text, defaults)).toEqual([]);
+    customNotationRules.set('Atals', 'AtlasX');
+    expect(rule.detectIncorrectNotation(text, config)).toEqual([
+      { index: text.indexOf('Atals'), incorrect: 'Atals', correct: 'AtlasX' }
+    ]);
+    const phrase = 'Stable Diffusoinに関する資料。';
+    expect(rule.detectIncorrectNotation(phrase, defaults)).toEqual([
+      { index: 0, incorrect: 'Stable Diffusoin', correct: 'Stable Diffusion' }
+    ]);
+    expect(rule.detectIncorrectNotation(phrase, { ...defaults, enableGenerativeAIDictionary: false })).toEqual([]);
+  });
+
+  it('先頭だけが大文字の未知語には、反復または辞書登録と製品を示す文脈の両方が必要', () => {
+    const known = 'Cornelune', wrong = 'Corneluen';
+    const prefix = known + 'と' + known + 'の旧版を調べた。';
+    const text = wrong + 'を再インストールする。';
+    const config = { ...defaults, customNotationRules: new Map([['cornelune', known]]) };
+    expect(rule.detectIncorrectNotation(text, defaults)).toEqual([]);
+    expect(rule.detectIncorrectNotation(prefix + text, defaults)).toEqual([
+      { index: prefix.length, incorrect: wrong, correct: known }
+    ]);
+    expect(rule.detectIncorrectNotation(text, config)).toEqual([{ index: 0, incorrect: wrong, correct: known }]);
+    for (const body of [wrong + 'さんを呼ぶ。', wrong + 'の著書を読む。', 'We met ' + wrong + ' last week.']) {
+      expect(rule.detectIncorrectNotation(prefix + body, defaults)).toEqual([]);
+      expect(rule.detectIncorrectNotation(body, config)).toEqual([]);
+    }
+  });
+
   it('利用者辞書での複数候補や明示的な変換と衝突せず、辞書の切替にも追従する', () => {
     const customNotationRules = new Map([['cedarpulse', 'CedarPulse']]);
     const config = { ...defaults, customNotationRules };

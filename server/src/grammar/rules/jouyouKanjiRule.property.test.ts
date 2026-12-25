@@ -83,6 +83,18 @@ describe('Property-Based Tests: JouyouKanjiRule', () => {
   });
 
   describe('語の読みの提案', () => {
+    it.each(['地域強靱化基本計画を策定する。', '物流網強靱化に関する施策を公表する。'])(
+      '施策名の一部と通常の表現を固有名詞設定に従って分ける %s', title => {
+        const text = '📄' + title + '素材の強靱化を試みる。';
+        const tokens = [text.indexOf('強靱'), text.lastIndexOf('強靱')].map(start =>
+          createToken('強靱', '名詞', '一般', start));
+        const positions = (excludeProperNouns: boolean) => rule.findNonJouyouKanji(
+          text, tokens, { excludeProperNouns, excludePlaceNames: false, excludeJinmeiKanji: false }
+        ).filter(match => match.kanji === '靱').map(match => match.position);
+        expect(positions(true)).toEqual([text.lastIndexOf('靱')]);
+        expect(positions(false)).toEqual([text.indexOf('靱'), text.lastIndexOf('靱')]);
+      }
+    );
     it.each(['蓮見谷学区', '蓮華が丘自治会', '蓮沼川流域', '蓮台地区'])('未知の地名「%s」と周囲の一般語を分ける', name => {
       const text = '😀' + name + 'の蓮と蓮台を調べる。';
       const tokens = [createToken(name, '名詞', '一般', 2),

@@ -1,4 +1,5 @@
 import { Token } from '../../../../shared/src/types';
+import { predicateAfterCase } from './idiomFragments';
 
 // 読みは正用の名詞だけに与える。実際の文にある語は解析済みの読みを使い、
 // 固有名詞、未知の読み、格助詞の前までで語が完結しないものは補完しない。
@@ -36,6 +37,7 @@ interface NounFrame {
   noun: string;
   rest: string;
   ending: RegExp;
+  objectVerb?: string;
 }
 
 const MODIFIER = /^(?:[、，]?(?:一層|いっそう|一段と|ますます|なおさら|さらに|更に|いよいよ|ついに|すぐに|とうとう|まず|直接|よく|大いに|[一-龠]く|[一-龠]々と|[ぁ-ゖ]{1,4}りと))/u;
@@ -48,14 +50,15 @@ const CONCRETE: Readonly<Record<string, RegExp>> = {
   用量: /薬|処方|服用|投与|医師|治験|濃度/,
 };
 
-export function indexIdiomReadings(forms: Iterable<{ stem: string; ending: RegExp }>) {
+export function indexIdiomReadings(forms: Iterable<{ phrase: string; stem: string; ending: RegExp }>) {
   const frames = new Map<string, NounFrame[]>();
-  for (const { stem, ending } of forms) {
+  for (const { phrase, stem, ending } of forms) {
     const noun = /^[一-龠々]{2,4}(?=[をがのはに])/u.exec(stem)?.[0];
     if (!noun || !NOUN_READINGS[noun]) continue;
     const key = NOUN_READINGS[noun];
     const choices = frames.get(key) ?? [];
-    choices.push({ noun, rest: stem.slice(noun.length), ending });
+    const rest = stem.slice(noun.length);
+    choices.push({ noun, rest, ending, objectVerb: rest[0] === 'を' ? phrase.slice(noun.length + 1) : undefined });
     frames.set(key, choices);
   }
   return frames;
@@ -70,7 +73,7 @@ export function matchIdiomReading(
   // 二字熟語が接頭詞や接尾辞に分かれることもあるが、格助詞や空白をまたいではならない。
   for (let next = index; next < index + 3 && next < tokens.length; next++) {
     const token = tokens[next];
-    if (token.start !== end || token.end - start > 4 || !HAN_WORD.test(token.surface)
+    if (token.start !== end || token.end - start > 4 || !HAN_WORD.test(token.surface) || text.slice(token.start, token.end) !== token.surface
         || (token.pos !== '名詞' && token.pos !== '接頭詞') || token.posDetail1 === '固有名詞'
         || !/^[ァ-ヺー]+$/u.test(token.reading)) return;
     end = token.end;
@@ -82,12 +85,20 @@ export function matchIdiomReading(
     const observed = text.slice(start, end);
     const particle = text[end];
     const after = end + 1;
+    const action = particle === 'の' ? next + 2 : predicateAfterCase(text, tokens, next + 1);
     const modifier = particle === 'の' ? '' : MODIFIER.exec(text.slice(after, after + 10))?.[0] ?? '';
+    // 「すぐ／に」のように副詞が分割されても、確認済みの修飾語を途中で切らない。
+    const predicate = Math.max(after + modifier.length, action > next + 2 ? tokens[action].start : after);
+    // 受け身で「を」が「が」に変わる場合は、元の動詞と「れる・られる」の接続を
+    // 実際の形態素から確認する。自動詞や単なる助詞違いからは推測しない。
+    const v = tokens[action], suffix = tokens[action + 1];
+    const passive = particle === 'が' && v?.start === predicate && v.isVerb() && v.posDetail1 === '自立'
+      && suffix?.start === v.end && suffix.isVerb() && suffix.posDetail1 === '接尾' && /^(?:れる|られる)$/u.test(suffix.baseForm)
+      && text.slice(v.start, suffix.end) === v.surface + suffix.surface ? v.baseForm : undefined;
     let replacement: string | undefined;
-    for (const { noun, rest, ending } of choices) {
-      if (observed.length !== noun.length || particle !== rest[0]) continue;
+    for (const { noun, rest, ending, objectVerb } of choices) {
+      if (observed.length !== noun.length || (particle !== rest[0] && (!passive || passive !== objectVerb))) continue;
       const tail = rest.slice(1);
-      const predicate = after + modifier.length;
       if (!text.startsWith(tail, predicate) || !ending.test(text.slice(predicate + tail.length, predicate + tail.length + 6))) continue;
       if (observed === noun || (replacement && noun !== replacement)) return;
       // 一般の複合語・別表記や、実際の物を置く・取る場面は文字列だけで訂正しない。

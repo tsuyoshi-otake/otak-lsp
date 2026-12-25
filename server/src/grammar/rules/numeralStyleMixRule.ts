@@ -46,6 +46,12 @@ const KANJI_NUMERAL_PATTERN = /[〇零一壱二弐三参四五六七八九十百
  */
 const ARABIC_NUMERAL_PATTERN = /[0-9０-９]+/g;
 const ATTACHED_PLACE_VALUE = /^(?:[十百千][万億]?|[万億])$/;
+const ANNEX_PREFIX = /(?:別表|様式|付表|附表|別紙)第?$/u;
+
+function isAnnexNumber(text: string, start: number, end: number): boolean {
+  return ANNEX_PREFIX.test(text.slice(Math.max(0, start - 3), start)) &&
+    /^[（(][0-9０-９]+[）)]/u.test(text.slice(end, end + 10));
+}
 
 /** 単位が複合語の中で基準量を表す場合を、日付や独立した個数と区別する。 */
 function isRateUnit(text: string, start: number, end: number): boolean {
@@ -91,6 +97,7 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
       // 慣用表記、複合語の接頭辞、住所の丁目と「第」に続く序数は除外する。
       const next = match.index + match[0].length;
       if (preceding === '第' && /^[条項号編章節款目]/u.test(text[next] ?? '')) continue;
+      if (isAnnexNumber(text, match.index, next)) continue;
       // 異なる階層を示す漢数字と枝番号は、それぞれの表記を維持する。
       if (/^の[0-9０-９]+(?:の|[をがはにでと、。）」]|$)/u.test(text.slice(next, next + 12)) &&
           (!preceding || /[第、。\s（「]/u.test(preceding))) continue;
@@ -114,6 +121,12 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
       if ((!before || /[\r\n]$/u.test(before)) && after.startsWith('　')) continue;
       // 表の「１の一、二」などは、項とその中の区分を異なる数字で参照する。
       const end = match.index + match[0].length;
+      // 「別表第十（３）」や「（３）の欄」は他の項目と照合するための符号。
+      // 括弧付きの数量（定員（３）名など）まで一律に除外しない。
+      if (/[（(]$/u.test(before) && /^[）)]/u.test(after) &&
+          (ANNEX_PREFIX.test(text.slice(Math.max(0, match.index - 12), match.index - 1)
+            .replace(/[〇一二三四五六七八九十百千]{1,8}$/u, '')) ||
+           /^[）)]の(?:表|項|欄|号|規定|区分|部分|細目)/u.test(text.slice(end, end + 6)))) continue;
       if (/^の[一二三四五六七八九十百]+(?:、|及び|又は|から|に掲げ)/u.test(text.slice(end, end + 16)) &&
           /(?:^|[　、，\n]|及び|又は|並びに|若しくは)$/u.test(before)) continue;
       if (/[（(]$/u.test(before) && /^[）)]/u.test(after) &&

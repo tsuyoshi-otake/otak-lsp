@@ -266,9 +266,14 @@ const ADDRESS_KEYWORDS = [
  */
 export class JouyouKanjiRule implements AdvancedGrammarRule {
   // 「弘法」は一般名詞とも解析される。大師の呼称として使う場合に限って名前として扱う。
-  private isHistoricalName(text: string, position: number): boolean {
-    return text.startsWith('弘法', position) &&
-      /^(?:大師|も[^、。！？\s]{1,6}の(?:誤り|あやまり)|筆を選ば)/u.test(text.slice(position + 2, position + 15));
+  private isNameInContext(text: string, position: number): boolean {
+    if (text.startsWith('弘法', position) &&
+        /^(?:大師|も[^、。！？\s]{1,6}の(?:誤り|あやまり)|筆を選ば)/u.test(text.slice(position + 2, position + 15))) return true;
+    // 「…化」だけでは普通名詞の可能性もある。計画の名称や施策の対象として
+    // 使われたときに限り、その名称の一字だけを仮名に置き換えない。
+    return /\p{Script=Han}{2}$/u.test(text.slice(Math.max(0, position - 2), position)) &&
+      /^\p{Script=Han}{1,3}化(?:(?:推進|基本)(?:計画|方針|法|本部)|に関(?:する|し)[^。！？、，\s]{0,16}(?:施策|基本計画|基本方針|条例|法律))/u.test(
+        text.slice(position, position + 32));
   }
 
   name = 'jouyou-kanji';
@@ -403,7 +408,7 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
     let reason: ExclusionReason = null;
 
     // 1. 固有名詞除外（形態素解析ベース）
-    if (config.excludeProperNouns && (tokenContext.isProperNoun || this.isHistoricalName(text, position))) {
+    if (config.excludeProperNouns && (tokenContext.isProperNoun || this.isNameInContext(text, position))) {
       reason = 'proper_noun';
     }
 
@@ -462,7 +467,7 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
     }
   ): ExclusionReason {
     // 1. 固有名詞除外（形態素解析ベース）
-    if (config.excludeProperNouns && (isTokenProperNoun || this.isHistoricalName(text, position))) {
+    if (config.excludeProperNouns && (isTokenProperNoun || this.isNameInContext(text, position))) {
       return 'proper_noun';
     }
 

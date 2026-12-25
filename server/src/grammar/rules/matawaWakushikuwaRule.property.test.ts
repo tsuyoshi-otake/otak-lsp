@@ -133,4 +133,30 @@ describe('MatawaWakushikuwaRule', () => {
 
     expect(rule.check(tokens, createContext(text, [createSentence(text, 0, tokens)], true))).toHaveLength(0);
   });
+
+  it.each([
+    ['申請者若しくは代理人（資格を要する。以下同じ。）又は法人が届け出る。', 0],
+    ['現金若しくは小切手（銀行（国内に限る。）が発行するもの。次項も同様。）又は振込とする。', 0],
+    ['本人若しくは家族（住所又は連絡先を記す。以下同じ。）に限る。', 1],
+    ['所有者若しくは管理者（登記を要する。以下同じ。）代理人又は事業者が確認する。', 1],
+  ] as const)('複数文の注記について本文の接続だけを確認する %s', (text, count) => {
+    let start = 0;
+    const sentences = text.split(/(?<=。)/u).map(part => {
+      const sentence = createSentence(part, start);
+      start += part.length;
+      return sentence;
+    });
+    expect(rule.check([], createContext(text, sentences))).toHaveLength(count);
+  });
+
+  it('本文と注記の候補を混同せず原文の順に返す', () => {
+    const text = '郵送もしくは持参（本店もしくは支店）または電子申請で受け付ける。';
+    const found = rule.check([], createContext(text, [createSentence(text)], true));
+    expect(found.map(d => d.range.start.character)).toEqual([
+      text.indexOf('もしくは'), text.lastIndexOf('もしくは'), text.indexOf('または'),
+    ]);
+    expect(found.map(d => d.suggestions)).toEqual([
+      ['「若しくは」に変更する'], ['「又は」に変更する'], ['「又は」に変更する'],
+    ]);
+  });
 });

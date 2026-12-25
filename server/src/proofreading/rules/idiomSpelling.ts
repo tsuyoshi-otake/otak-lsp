@@ -1,5 +1,6 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { IDIOM_HEADWORDS } from './idiomHeadwords';
+import { indexPredicateRepairs, matchIdiomFragments } from './idiomFragments';
 import { indexIdiomReadings, matchIdiomReading } from './idiomReading';
 import { createIdiomMeaningMatcher } from './idiomMeaning';
 import { isIchidan } from './idiomVerbForms';
@@ -141,7 +142,10 @@ function indexSpellings(headwords: readonly string[]) {
   for (const form of forms.values()) {
     index.get(form.stem.slice(0, 2))?.valid.push(form);
   }
-  return { index, readings: indexIdiomReadings(forms.values()), matchMeaning: createIdiomMeaningMatcher(forms.values()) };
+  return {
+    index, readings: indexIdiomReadings(forms.values()), matchMeaning: createIdiomMeaningMatcher(forms.values()),
+    predicates: indexPredicateRepairs(forms.keys()),
+  };
 }
 
 // 名詞と動詞が接した話し言葉や複合名詞を除き、書き言葉で述語と確認できた場合に限る。
@@ -157,30 +161,28 @@ function isParticleGap(text: string, start: number, end: number, offset: number,
     && tokens[index - 1]?.end === predicate && tokens[index - 1].pos === '名詞';
 }
 
-// 句全体の登録がなくても「名詞＋格助詞＋孤立した一字＋同じ字から始まる動詞」
-// なら、動詞の二度打ちを判定できる。複合語の境界や重ね言葉をまたがない。
-function doubledVerb(tokens: readonly Token[], index: number, text: string, start: number): Token | undefined {
-  const extra = tokens[index], verb = tokens[index + 1], particle = tokens[index - 1], object = tokens[index - 2];
-  if (extra?.start !== start || extra.end !== start + 1 || verb?.start !== extra.end ||
-      !verb.isVerb() || verb.posDetail1 !== '自立' || verb.baseForm === '*' ||
-      !/^\p{Script=Han}[ぁ-ゖ]/u.test(verb.surface) || extra.surface !== verb.surface[0]) return;
-  if (particle?.end !== start || particle.posDetail1 !== '格助詞' || !/^[をにが]$/u.test(particle.surface) ||
-      object?.end !== particle.start || !object.isNoun()) return;
-  if (text.slice(start, verb.end) !== extra.surface + verb.surface) return;
-  return verb;
-}
-
 // 「五分の一を超える」の一は独立した数詞。「一線」などに補うと数量が変わる。
 // 「責を負う」も名詞が一字で成立し、責任の脱字とは限らない。
-function expandsValidNoun(surface: string, stem: string): boolean {
+function expandsValidNoun(surface: string, stem: string, text: string, start: number): boolean {
   if (stem.length !== surface.length + 1 || stem[0] !== surface[0] || stem.slice(2) !== surface.slice(1)) return false;
+  // 「足を見る」「旗を掲げる」では元の名詞だけで対象を指せる。
+  // 部位や種類を限定する字は、助詞と動詞の一致だけでは補えない。
+  if (/^[足手口目指耳胸背鼻顔旗][元先印裏中筋頭色]/u.test(stem) && PARTICLE.test(surface[1])) return true;
+  // 「一を投じる」は分数・投票先・投資額でも成立する。論じる対象が同じ文にあり、
+  // 格助詞などで一の直前が区切られ、数量の根拠がない場合だけ慣用表現を優先する。
+  if (/^一石を投[じず]$/u.test(stem)) {
+    const before = text.slice(Math.max(0, start - 64), start).split(/[。！？!?「」『』\r\n]/u).pop() ?? '';
+    if (/[にがはで、もへ]$/u.test(before) &&
+        /議論|論争|論点|論議|論戦|通説|定説|常識|風潮|世間|社会|学界|業界|問題|課題|現状|政策|制度|慣習|改革|提言|論文|疑問|学説|言説|閉塞感/u.test(before) &&
+        !/選挙|投票|得票|候補|投資|予算|資金|財産|費用|金額|割合|分の|さいころ|サイコロ|賽|番号|数字|野球|投手/u.test(before)) return false;
+  }
   return (/^[〇零一二三四五六七八九十百千万億兆]/u.test(surface) && PARTICLE.test(surface[1]) && HAN.test(stem[1])) ||
     (surface === '責を負' && stem === '責任を負');
 }
 
 // 既存の個別ルールを優先する。語の部分訂正と句全体の訂正を同時に出さない。
 export function createIdiomSpellingChecker(expressions: readonly string[]) {
-  const { index, readings, matchMeaning } = indexSpellings([...IDIOM_HEADWORDS, ...expressions, ...IDIOM_SLOT_HEADWORDS]);
+  const { index, readings, matchMeaning, predicates } = indexSpellings([...IDIOM_HEADWORDS, ...expressions, ...IDIOM_SLOT_HEADWORDS]);
   return (ctx: ProofreadingRuleContext, previous: readonly ProofreadingDiagnostic[], tokens: readonly Token[] = []): ProofreadingDiagnostic[] => {
     const { text } = ctx;
     const occupied = new Map<number, Set<number>>();
@@ -197,9 +199,10 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
       const bucket = index.get(text.slice(i, i + 2));
       const reading = tokens[tokenIndex]?.start === i && HAN.test(text[i])
         ? matchIdiomReading(readings, text, tokens, tokenIndex) : undefined;
-      const doubled = text[i] === text[i + 1] ? doubledVerb(tokens, tokenIndex, text, i) : undefined;
-      const meaning = matchMeaning(text, i);
-      if (!bucket && !reading && !doubled && !meaning) continue;
+      const meaning = matchMeaning(text, i, tokens, tokenIndex);
+      const fragment = !meaning && !reading && tokens[tokenIndex]?.start === i
+        ? matchIdiomFragments(text, tokens, tokenIndex, predicates) : undefined;
+      if (!bucket && !reading && !fragment && !meaning) continue;
       // 正用や正しい活用が出現したら、その内側にある短い誤字候補も採用しない。
       const valid = bucket?.valid.find(({ stem, ending }) => text.startsWith(stem, i)
         && ending.test(text.slice(i + stem.length, i + stem.length + 5)));
@@ -226,16 +229,17 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
         if (target && target.stem !== reading.replacement + text.slice(reading.end, end)) continue;
         end = reading.end;
       }
-      if (!target && !reading) end = meaning?.end ?? doubled?.end ?? i;
-      const suggestion = reading?.replacement ?? target?.stem ?? meaning?.replacement ?? doubled?.surface;
+      if (!target && !reading) end = meaning?.end ?? fragment?.end ?? i;
+      const suggestion = reading?.replacement ?? target?.stem ?? meaning?.replacement ?? fragment?.replacement;
       if (!suggestion || ambiguous || (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(i, ctx.bracketRanges))) continue;
-      if (target && !reading && expandsValidNoun(text.slice(i, end), target.stem)) continue;
-      const start = ctx.offsetToPosition(i);
+      if (target && !reading && expandsValidNoun(text.slice(i, end), target.stem, text, i)) continue;
+      const from = !target && fragment ? fragment.start : i;
+      const start = ctx.offsetToPosition(from);
       const taken = occupied.get(start.line);
       if (taken) {
         let j = 0;
-        while (j < end - i && !taken.has(start.character + j)) j++;
-        if (j < end - i) continue;
+        while (j < end - from && !taken.has(start.character + j)) j++;
+        if (j < end - from) continue;
       }
       diagnostics.push({
         range: { start, end: ctx.offsetToPosition(end) },
@@ -244,7 +248,7 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
           ? '同じ読みの語を使う慣用表現の可能性があります。「' + reading.replacement + '」を検討してください。'
           : target ? '慣用表現「' + target.phrase + '」の表記を確認してください。'
             : meaning ? '語の組み合わせを確認してください。慣用表現なら「' + meaning.phrase + '」が使われます。'
-            : '動詞の先頭の漢字が重複していないか確認してください。',
+            : '格助詞の前後に文字の抜けや重複、順序の誤りがないか確認してください。',
       });
       i = end - 1;
     }

@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import { MeCabAnalyzer } from '../../mecab/analyzer';
 import { computeLineStarts, offsetToLineAndCharacter } from '../../utils/lineStarts';
 import { BracketRangeDetector } from '../bracketRangeDetector';
+import { checkIdiomDocumentEvidence } from './idiomDocumentEvidence';
 import { IDIOM_HEADWORDS } from './idiomHeadwords';
 import { createIdiomSpellingChecker } from './idiomSpelling';
 import { checkIdiomUsage } from './idiomUsage';
@@ -27,6 +28,9 @@ describe('正用形を索引にした慣用句の照合', () => {
     '利用者の七分の一を超えた。', '二つの割合の合計が一を超えない。',
     '指定地域にその一を置く。', '受託者は預かった物の保管の責を負う。',
     '委員会の一の長が指揮する。',
+    '議論の末、総額の十分の一を投じた。', '政策を巡る投票で候補の一を投じた。',
+    '新しい学説には疑問も残る。箱に一を投じた。', '一を投じる。',
+    '先頭に立つ選手の足を見ていた。', '記念日に旗を掲げた。',
   ])('独立した数詞や一字の名詞を脱字と判定しない「%s」', async text => {
     expect(checkIdiomUsage(context(text))).toEqual([]);
     expect(checkIdiomUsage(context(text), await new MeCabAnalyzer().analyze(text))).toEqual([]);
@@ -34,6 +38,11 @@ describe('正用形を索引にした慣用句の照合', () => {
 
   it('数詞を含む慣用句の重複は引き続き直す', () => {
     expect(corrected('彼の技術に一目目を置いている。')).toBe('彼の技術に一目を置いている。');
+  });
+
+  it('同じ文に論じる対象がある場合は「一石」の脱字を復元する', () => {
+    expect(corrected('今回の報告は地域の論争に一を投じた。')).toBe('今回の報告は地域の論争に一石を投じた。');
+    expect(corrected('従来の学説に新発見が一を投じる。')).toBe('従来の学説に新発見が一石を投じる。');
   });
 
   it.each([
@@ -125,6 +134,64 @@ describe('正用形を索引にした慣用句の照合', () => {
     for (const text of ['「望遠鏡を支支える」', '鏡を支 支える。', '研究会会長を招く。', '楽器を生き生きと演奏する。']) {
       expect(checkIdiomUsage(context(text, false), await analyzer.analyze(text))).toEqual([]);
     }
+  });
+
+  it('未知の組み合わせでも、格・助詞の前後の断片・動詞の原形から一箇所だけ復元する', async () => {
+    const analyzer = new MeCabAnalyzer();
+    for (const [bad, good] of [
+      ['古木を静かに揺揺らす。', '古木を静かに揺らす。'],
+      ['稲を刈りり取った。', '稲を刈り取った。'],
+      ['雪を踏み締締める。', '雪を踏み締める。'],
+      ['木の芽芽が膨らむ。', '木の芽が膨らむ。'],
+      ['鎖を引き絞た。', '鎖を引き絞った。'],
+      ['氷柱を傾たけ。', '氷柱を傾けた。'],
+      ['番傘開をいた。', '番傘を開いた。'],
+      ['風鈴をら鳴す。', '風鈴を鳴らす。'],
+      ['風船を膨ませた。', '風船を膨らませた。'],
+      ['胡桃噛をんだ。', '胡桃を噛んだ。'],
+      ['質問は確信をさりげなく突いた。', '質問は核心をさりげなく突いた。'],
+      ['この調査は継承を厳しく鳴らす。', 'この調査は警鐘を厳しく鳴らす。'],
+      ['この調査は継承をすぐに鳴らす。', 'この調査は警鐘をすぐに鳴らす。'],
+      ['質問で確信が鋭く突かれた。', '質問で核心が鋭く突かれた。'],
+      ['計画の遅れに新たな博者がかけられた。', '計画の遅れに新たな拍車がかけられた。'],
+    ]) {
+      const hits = checkIdiomUsage(context(bad), await analyzer.analyze(bad));
+      expect(hits.map(({ range, suggestions }) => bad.slice(0, range.start.character) + suggestions?.[0]
+        + bad.slice(range.end.character))).toEqual([good]);
+      expect(checkIdiomUsage(context(good), await analyzer.analyze(good))).toEqual([]);
+    }
+  });
+
+  it('許容表記や別の動詞、複合名詞と除外範囲を保ち、離れた語をつながない', async () => {
+    const analyzer = new MeCabAnalyzer();
+    for (const text of [
+      '選手が声を荒げる。', '護衛が後方にいた。', '旅人が集った。', '山を見下した。',
+      '研究会会長を招く。', '会社社長を迎えた。', '木々が色づく。', '川を渡った。',
+      '調査から確信が得られた。', '伝統の継承が認められた。', '会場に一席が設けられた。',
+      '「雪を踏み締締める。」', '紐結を  んだ。', '風船を膨\nませた。', '雪を踏み み締めた。',
+    ]) expect(checkIdiomUsage(context(text, false), await analyzer.analyze(text))).toEqual([]);
+    const text = '「番傘開をいた。」\r\n🌿鎖を引き絞た。';
+    expect(checkIdiomUsage(context(text, false), await analyzer.analyze(text))).toMatchObject([{
+      range: { start: { line: 1, character: 4 }, end: { line: 1, character: 7 } }, suggestions: ['引き絞っ'],
+    }]);
+  });
+
+  it('同じ名詞・格の二例から、原稿内だけで複合動詞の別の活用を照合する', async () => {
+    const analyzer = new MeCabAnalyzer();
+    const diagnose = async (text: string) => checkIdiomDocumentEvidence(context(text, false), await analyzer.analyze(text));
+    const first = '銀の紋章を散りばめる。';
+    const second = '銀の紋章を静かに散りばめた。';
+    const rare = '銀の紋章をり散ばめた。';
+    expect(await diagnose(first + second + '\r\n🌟' + rare)).toMatchObject([{
+      range: { start: { line: 1, character: 7 }, end: { line: 1, character: 12 } }, suggestions: ['散りばめた'],
+    }]);
+    expect(await diagnose(first + second + rare + rare)).toEqual([]);
+    expect(await diagnose(first + second + '金の紋章をり散ばめた。')).toEqual([]);
+    expect(await diagnose(first + second + '「' + rare + '」')).toEqual([]);
+    expect(await diagnose(first + '「' + second + '」' + rare)).toEqual([]);
+    expect(await diagnose(first + rare)).toEqual([]);
+    expect(await diagnose('清流を見下ろした。清流を見下ろす。清流を見下した。')).toEqual([]);
+    expect(await diagnose(rare)).toEqual([]);
   });
 
   it.each([
