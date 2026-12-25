@@ -65,6 +65,14 @@ otak-lsp v1.0.35 では、同じ読みの名詞を取り違えた可能性が高
 - 時間は全文解析要求から応答までです。測定中の候補モデルの初回読み込みを含み、文書の開閉とコードアクションの取得は除きました。端末の負荷や文の長さによって変動します。
 - RSS はワーカーを含む言語サーバー1プロセスの物理メモリー使用量で、VS Code 本体を含みません。最大値は `process.resourceUsage().maxRSS`、待機時は最後の文書を閉じて33.5秒後の終了処理直前に、250 ms間隔で採取した `process.memoryUsage.rss()` の直近値です。GC は強制していません。最適化前は120秒、最適化後は30秒でワーカーが停止するので、この時点で旧版のワーカーは稼働中です。測定値はあらゆる入力での上限を保証するものではありません。
 
+### v1.0.35 の連続解析
+
+新旧の処理を交互に行う比較とは別に、v1.4.0 の辞書を組み込んだ言語サーバーだけで同じ3,000組を連続処理しました。起動設定を調整する前の2回はピークが648.8 MiB、632.8 MiBでした。技術文の解析中にメモリー使用量が増えたため、長文用のヒープ上限は維持し、V8 がメモリーを回収するまでのヒープの増加率を調整しました。
+
+v1.0.35 の起動設定での再測定では、3,000組でピーク585.3 MiB、待機時213.8 MiB、公文書300箇所でピーク538.8 MiB、待機時199.6 MiBでした。起動設定の調整前と比較して、6,300文書の指摘と修正候補はすべて一致しました。これらは各1回の測定値です。
+
+起動設定の影響を調べるため、同じ配布用サーバーを2つ起動し、両方で上限を6,144 MiBに設定して3,000組を交互に解析しました。ヒープの増加率だけを既定値から30に変えると、1文書あたりの中央値は10.08 → 10.49 ms、平均は13.44 → 14.22 ms、95パーセンタイルは41.08 → 41.02 msでした。この設定にはメモリー回収の負担があり、すべての条件で解析が速くなるわけではありません。
+
 ### 変更した処理
 
 - kuromoji-optimized では IPADIC の品詞と重複文字列を共有し、展開後の品詞表を36,028,025バイトから16,022,690バイトに縮小しました。39万2,126語の全属性を照合しています。語彙と読みの検索ではバイナリ索引から必要な部分を参照し、用語図鑑は最初のホバー検索で読み込みます。このため、初回の用語検索には初期化時間が加わります。
@@ -121,6 +129,14 @@ node $runner --paired "$dir/public.json" "$dir/old-public.jsonl" "$dir/new-publi
 node $score --compare "$dir/old.jsonl" "$dir/new.jsonl"
 node $score --compare "$dir/old-public.jsonl" "$dir/new-public.jsonl"
 node $score --round21 "$dir/new.jsonl" "$dir/new-public.jsonl"
+```
+
+v1.0.35 と同じヒープ設定で連続解析を再現するには、上記の `$runner` と `$new` を使い、以下のように起動します。
+
+```powershell
+node --max-old-space-size=6144 --heap-growing-percent=30 $runner verification/proofreading/round20/pairs.jsonl "$dir/continuous.jsonl" $new --memory
+node --max-old-space-size=6144 --heap-growing-percent=30 $runner "$dir/public.json" "$dir/continuous-public.jsonl" $new --memory
+node $score --round21 "$dir/continuous.jsonl" "$dir/continuous-public.jsonl"
 ```
 
 ## 資材を更新する開発者向け

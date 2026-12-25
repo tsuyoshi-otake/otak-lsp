@@ -342,6 +342,15 @@ const tick = () => new Promise<void>((r) => setImmediate(r));
 
 beforeEach(resetFakes);
 
+test('言語サーバーの通常起動とデバッグ起動で長文用の上限とヒープの増加率を共有する', async () => {
+  await activateExtension();
+  const { LanguageClient } = jest.requireMock('vscode-languageclient/node');
+  const options = LanguageClient.mock.calls[0][2];
+  const runtime = ['--max-old-space-size=6144', '--heap-growing-percent=30'];
+  expect(options.run.options.execArgv).toEqual(runtime);
+  expect(options.debug.options.execArgv).toEqual(expect.arrayContaining(runtime));
+});
+
 // ---------- #18 テーマコマンド ----------
 
 describe('Issue #18: otakLsp.setTheme 引数なし呼び出し', () => {

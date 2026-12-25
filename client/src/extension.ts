@@ -529,7 +529,9 @@ function createServerOptions(extensionPath: string): ServerOptions {
   // VSCode が同梱する Node のバージョンによって既定の old-space 上限は 2GB〜4GB と
   // ばらつき、一時的なメモリスパイク（再起動直後の全文書再同期など）で OOM し得る。
   // 明示指定により全環境で一定の余裕を確保し、5 連続クラッシュによる恒久停止を避ける。
-  const serverExecArgv = ['--max-old-space-size=6144'];
+  // 上限は保ち、連続解析中に使い終えた領域が辞書の読み込みと重なるのを抑える。
+  // V8 が次の回収までに許容するヒープの増加率を指定する。
+  const serverExecArgv = ['--max-old-space-size=6144', '--heap-growing-percent=30'];
   return {
     run: {
       module: serverModule,

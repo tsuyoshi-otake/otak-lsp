@@ -17,6 +17,7 @@ inclusion: always
 
 - **言語**: TypeScript 5.3+
 - **ランタイム**: Node.js 18+
+- **言語サーバーのメモリー**: 長文用にヒープ上限6,144 MiBを維持し、連続解析での増加を抑えるため `--heap-growing-percent=30` を指定する。配布版の性能試験でも `measure.cjs` を同じ引数で起動する。
 - **ビルドツール**: esbuild
 - **形態素解析**: kuromoji-optimized（kuromoji.jsフォーク版、IPA辞書内蔵、高速化済み）
 - **名詞の文脈判定**: `server/src/contextualNouns/` の専用ワーカーが日本語ModernBERT 2種をONNX Runtime WebのWASMでローカル実行。検出は1段、候補比較は5段。ビルド時に重みの版を照合し、語彙・読みのバイナリ索引とIPADIC圧縮品詞表を生成。配布資材と再生成手順は [名詞校正](../../docs/contextual-nouns.md) を参照

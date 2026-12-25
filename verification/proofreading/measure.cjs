@@ -31,7 +31,9 @@ async function* measure(args, label = 'server') {
   assert.equal(queue.length, new Set(queue.map(q => q.key)).size);
   const fd = fs.openSync(output, 'wx');
   const preload = memory ? ['--require', require.resolve('./memory.cjs')] : [];
-  const server = spawn(process.execPath, [...preload, path.resolve(bundle), '--stdio'],
+  // VS Code と同じヒープ設定で測れるよう、明示された2種類だけを子に渡す。
+  const heapOptions = process.execArgv.filter(arg => /^--(?:max-old-space-size|heap-growing-percent)=\d+$/.test(arg));
+  const server = spawn(process.execPath, [...heapOptions, ...preload, path.resolve(bundle), '--stdio'],
     { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true,
       env: memory ? { ...process.env, MEASURE_LABEL: label } : process.env });
   const exited = once(server, 'exit');
