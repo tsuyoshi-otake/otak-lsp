@@ -54,6 +54,60 @@ describe('NounChainRule', () => {
     expect(diagnostics.length).toBe(0);
   });
 
+  it.each([
+    '沿岸協定（令和九年十二月七日アジア・太平洋連絡会議決議）を公表した。',
+    '要領（２０２３年９月２０日県都市政策局長決定）に従う。',
+    '今年度の支払総額は６億円程度以下とする。',
+    '町内別一区画ごとに割り当てる。',
+    '公有地使用許可協議書等の写しを提出した。',
+    '海洋観測基準水温項目を追加した。',
+    '公営住宅管理令上は申請できない。',
+    '小学校給食費基本通達８－１５－６《費用》を参照。',
+    '毎年8月初旬ごろに報告書を送る。',
+    '令和八年一月十一日以後これを適用する。',
+    '県環境委員会総務長におかれては連絡願います。',
+    '地域再生推進プラン策定に向けて議論した。',
+    '特典付き地域交通回数券を販売します。',
+    '県が公表した「希少植物保全対象種リスト」に掲載する。',
+    '甲府東北調整池内で観察した。',
+    '環境事務所海岸対策課（北部）に連絡してください。',
+    'まちづくり推進課地域計画係へ相談してください。',
+    '「北条宿歴史景観地区」内で撮影する。',
+    '小田原河岸横穴墓群（平安時代）は県の史跡に指定された。',
+    '「南山城古代山城遺跡出土品」が登録された。',
+  ])('閾値を超えていても日付・参照先・名称の内部を分割しない %s', async text => {
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    expect(rule.detectNounChains(text, tokens, context.config.nounChainThreshold).length).toBeGreaterThan(0);
+    expect(rule.check(tokens, { ...context, documentText: text })).toEqual([]);
+  });
+
+  it.each([['２', 'Ｄ'], ['2', 'D'], ['２Ｄ'], ['23', 'E', 'F']])(
+    '桁や英字の分割に依存せず、区分の記号と直後の記述がそろうときだけ保護する %s', (...code) => {
+      const parts = ['沿岸', '保全', '指定', ...code, '群'];
+      const tokens: Token[] = [];
+      let text = '';
+      for (const part of parts) {
+        tokens.push(nounToken(part, text.length, text.length + part.length));
+        text += part;
+      }
+      expect(rule.detectNounChains(text, tokens, context.config.nounChainThreshold)).toHaveLength(1);
+      expect(rule.check(tokens, { ...context, documentText: text + 'に分類された。' })).toEqual([]);
+      expect(rule.check(tokens, { ...context, documentText: text + 'を調べた。' })).toHaveLength(1);
+    });
+
+  it.each([
+    ['📌「北条宿歴史景観地区」内で交付業務変更確認申請手順を調べる。', '交付業務変更確認申請手順'],
+    ['令和八年一月十一日以後これと申請手続変更確認依頼を分ける。', '申請手続変更確認依頼'],
+    ['規程（令和六年一月八日受付変更申請作業会議決定）を参照した。', '令和六年一月八日受付変更申請作業会議決定'],
+    ['改修費５億円程度以上申請受付手順変更依頼を調べる。', '改修費５億円程度以上申請受付手順変更依頼'],
+    ['「公園受付承認変更申請リスト」に掲載。', '公園受付承認変更申請リスト'],
+    ['移転促進プラン策定手順見直し作業結果を示す。', '移転促進プラン策定手順見直し作業結果'],
+  ])('名称に続く業務の説明や引用中の手続の列は残す %s', async (text, expected) => {
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    const hits = rule.check(tokens, { ...context, documentText: text });
+    expect(hits.map(d => text.slice(d.range.start.character, d.range.end.character))).toEqual([expected]);
+  });
+
   it('should detect noun chains in normal sentences', () => {
     context.documentText = 'IPA辞書内蔵により、すぐに使えます。';
 
@@ -116,6 +170,20 @@ describe('NounChainRule', () => {
   };
 
   it.each<[string, string[], string]>([
+    ['公示（', ['令和', '七年', '三月', '二日', '付け', '７', '財', '総', '庶'], '第十一号）を参照する。'],
+    ['', ['取得', '日', '後', '六', 'か月', '間'], '有効です。'],
+    ['', ['当該', '完全', '支配', '子', '会社', '等'], 'の事業年度を記載する。'],
+    ['', ['特定', '取得', '請求', '権', '付', '優先', '株式'], 'を発行した。'],
+    ['', ['水溶', '性', '無機', '化合', '物'], 'の量を測る。'],
+    ['', ['都道府県', '農林', '政策', '局長', '宛て', '通達'], 'を引用した。'],
+    ['', ['食品', '衛生', '管理', '資格', '者', '検定'], 'の試験を実施する。'],
+    ['次の', ['林業', '用', '施設', '設置', '等'], 'のための許可を求める。'],
+    ['「', ['緑', '浜', '市', '自然', '保護'], 'と住みよいまちの条例」を公布した。'],
+    ['第', ['八', '次', '青葉', '町', '国土', '利用', '計画'], 'を参照した。'],
+    ['「', ['森林', '保全', '推進', '都市', '宣言'], '」を発表した。'],
+    ['', ['予想', '最大', '震度', '６', '強', '以下'], 'のときに行う。'],
+    ['市は', ['２', '０', '４', '０', '年', 'クリーン', 'シティ'], 'の実現を掲げる。'],
+    ['工事は', ['東西', '商事', '有限', '会社', '高岡', '製造', '所'], 'で実施する。'],
     ['登録は', ['令', '和', '七', '年', '十二月', '一', '日'], 'に受け付けます。'],
     ['発行日は', ['令', '和', '七', '年', '十', '月', '以後'], 'とします。'],
     ['書類の', ['うち', '昭和', '六', '十', '年', '十', '月'], 'に受領したものを提出する。'],
@@ -172,6 +240,9 @@ describe('NounChainRule', () => {
   });
 
   it('連鎖の一部が数量や日付でも後続の作業を含めた指摘は消さない', () => {
+    expect(checkChain('「', ['任意', '部署', '登録', '変更', '確認'], 'の条例」を公布する。')).toHaveLength(1);
+    expect(checkChain('', ['事務', '用', '施設', '建設', '工程', '見直し'], 'について議論する。')).toHaveLength(1);
+    expect(checkChain('', ['最大', '震度', '７', '弱', '以上'], 'と書いた。')).toHaveLength(1);
     expect(checkChain('現在の', ['令和', '十二', '年度', '予算', '変更', '検討', '結果'], 'を示す。')).toHaveLength(1);
     expect(checkChain('提出した', ['３', '万', '台', '出荷', '実績', '報告', '資料'], 'を確認する。')).toHaveLength(1);
   });
@@ -223,6 +294,10 @@ describe('NounChainRule', () => {
   it('実辞書で引用の不一致・工程の列挙・名称や日付に続く作業を検出する', async () => {
     const analyzer = new MeCabAnalyzer();
     for (const text of [
+      '西部総合工業合同会社工場変更承認申請を確認した。',
+      '2035年データ集計結果確認作業を行う。',
+      '「交通機関利用変更承認プロジェクト」を読む。',
+      '令和十一年市民生活変更確認依頼第四十号を示す。',
       '「森林管理変更承認計画」を参考にする。',
       '「機材搬入順序調整作業をまとめた計画」を示す。',
       '『沿岸緑化管理計画2030」を読む。',
@@ -238,6 +313,27 @@ describe('NounChainRule', () => {
       const tokens = await analyzer.analyze(text);
       expect(rule.check(tokens, { ...context, documentText: text })).toHaveLength(1);
     }
+  });
+
+  it.each([
+    '令和九年度公表の数値を使った。',
+    '毎年五月十二日以降速やかに配布する。',
+    '湿度の第２四分位数を確認した。',
+    '第90百分位点で比較する。',
+    '医療研修実施組織全体で考える。',
+    '食品管理基準農薬残留項目に追加した。',
+    '基準月間平均販売額の推移を調べる。',
+    '原案（令和三年五月二日資源保全推進本部決定）を読む。',
+    '改正（平成十九年国土交通省・経済産業省令第四十七号）を確認した。',
+    '報告（昭和四十八年農産指第四十号）を引用した。',
+    '海山商事合同会社函館第二工場において実施した。',
+    '「東山町水源保護プロジェクト」に取り組む。',
+    '地区の防災活動安全五原則を定めた。',
+    '九州三大山車祭りの一つだ。',
+  ])('実辞書で複数の語に分かれる名称・引用・指標を一まとまりにする %s', async text => {
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    expect(rule.detectNounChains(text, tokens, context.config.nounChainThreshold)).toHaveLength(1);
+    expect(rule.check(tokens, { ...context, documentText: text })).toEqual([]);
   });
 
   it('実辞書で法令の題名・条番号と定義語、発出番号をまたぐ機関名を保つ', async () => {
@@ -697,5 +793,81 @@ describe('NounChainRule', () => {
     ]) {
       expect(checkChain('', parts, 'を確認する。')).toHaveLength(1);
     }
+  });
+
+  it.each([
+    '特別支援学校高等部学習指導要領で定める。',
+    '「事業系ごみ搬入マニュアル」の内容を確認する。',
+    '『臨海実験廃液保管マニュアル』を参照する。',
+    '市では、「盛岡市鳥獣被害対策実施隊」を設置した。',
+    '鳥獣被害対策実施隊とともに活動する。',
+    '防災救助対策派遣隊を組織した。',
+    '沿岸生物調査推進本部より公表する。',
+    '「（1）伝統的建造物群が一体をなすもの」による。',
+    '歴史的建築物群を調べる。',
+    '川越市川越伝統的建造物群保存地区を歩く。',
+    '市街歴史的建築物群保全地区を調査する。',
+    '文化財保存条例改正時に創設された。',
+    '町田市民文学館ことばらんど所蔵の資料。',
+    '新潟市民文学館ことのは刊行の資料。',
+    '北浜市立民俗資料館ひだまり所蔵の資料。',
+    '「有馬高槻断層帯地震」が起こった。',
+    '箱根横浜断層帯地震に備える。',
+    '水戸藩第9代藩主徳川斉昭が開園した。',
+    '第七代校長山田太郎は登壇した。',
+    '「医療法人の合併について」(医政指発0531第2号)を廃止する。',
+    '長距離定期路線時刻表上では三十分です。',
+    '令和四年五月八日中央環境審議会答申を参照する。',
+    '旧規程（平成９年４月１日総務５―７）を廃止した。',
+    '計画（令和六年三月環境省・国土交通省策定）を検討する。',
+    '公益社団法人全国中学校文化連盟は発表した。',
+    '災害時物資輸送用車両を確保した。',
+    '学校地域連携支援員について、職務を定める。',
+    '海洋調査機器選定指針の定めるところによる。',
+    '「緊急時物資輸送協定」を締結した。',
+    '川崎市郷土歴史資料館に寄贈した。',
+    '北野市南町地区小倉峠からの道を示す。',
+    '総務部地域振興課窓口へ届出書を提出する。',
+    '昭和四十年代後半に工場に設備を置いた。',
+    '通知（平成12年３月31日付け環自国第186号国立公園課長通知）を参照する。'
+  ])('接尾辞・題名・人物・発出記号を含む名称の範囲を保つ %s', async text => {
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    expect(rule.detectNounChains(text, tokens, context.config.nounChainThreshold).length).toBeGreaterThan(0);
+    expect(rule.check(tokens, { ...context, documentText: text })).toEqual([]);
+  });
+
+  it.each([
+    '「沿岸生物調査変更承認マニュアル」を読む。',
+    '『臨海実験廃液保管マニュアル」を参照する。',
+    '設備点検手順変更確認要領で定める。',
+    '防災救助対策派遣隊交代手順変更依頼を確認する。',
+    '沿岸生物調査申請承認本部を設置する。',
+    '歴史的建築物群保存地区照会結果確認作業を始める。',
+    '北浜市立民俗資料館ひだまり所蔵資料変更確認依頼を出す。',
+    '断層帯地震調査報告手順を示す。',
+    '第七代校長山田太郎講演依頼手順をまとめる。',
+    '緊急時物資輸送協定変更申請手順を確認する。',
+    '資料変更承認依頼発0531第2号を確認する。',
+    '医政指発0531第2号課長確認依頼総務長通知を確認する。',
+    '通知（医政指発0531第2号変更受付処理確認依頼）を確認する。'
+  ])('引用の不一致や正式名称と連続する業務の説明を残す %s', async text => {
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    expect(rule.check(tokens, { ...context, documentText: text })).toHaveLength(1);
+  });
+
+  it('法令上の位置付けや時代の区切りを越えずに、後ろの作業だけを指摘する', async () => {
+    const work = '資金管理変更確認依頼';
+    const text = `所得税法上経済的な利益。大正以降近代洋風建築が増えた。📋所得税法上${work}を提出。昭和以降${work}を提出。`;
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    const found = rule.check(tokens, { ...context, documentText: text });
+    expect(found.map(({ range }) => text.slice(range.start.character, range.end.character))).toEqual([work, work]);
+  });
+
+  it('地域の数を列挙する場合も後半の作業は検査する', async () => {
+    const text = '十ヶ町四門前の町人地である。十ヶ町四地区施設管理報告依頼を受けた。';
+    const tokens = await new MeCabAnalyzer().analyze(text);
+    const found = rule.check(tokens, { ...context, documentText: text });
+    expect(found.map(({ range }) => text.slice(range.start.character, range.end.character)))
+      .toEqual(['四地区施設管理報告依頼']);
   });
 });

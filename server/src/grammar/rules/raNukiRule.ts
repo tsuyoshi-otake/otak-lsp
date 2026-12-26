@@ -7,6 +7,7 @@
 
 import { Token, Range } from '../../../../shared/src/types';
 import { isTypoInsideBracket, typoBracketRanges } from './typoBracketScope';
+import { isTransitiveIreru } from '../caseParticleFrames';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -218,6 +219,7 @@ export class RaNukiRule implements AdvancedGrammarRule {
       // パターン2: 2トークンに分割されたら抜き言葉（例：「食べ」+「れる」）
       if (i < tokens.length - 1) {
         const nextToken = tokens[i + 1];
+        if (isTransitiveIreru(tokens[i - 1], token, nextToken)) continue;
         const result = isTypoInsideBracket(nextToken.start, brackets) ? null : this.checkTwoTokenRaNuki(token, nextToken);
         if (result) {
           const repeated = nextToken.baseForm === 'れる' && POTENTIAL_STEM.test(token.surface);

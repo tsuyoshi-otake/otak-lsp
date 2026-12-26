@@ -24,7 +24,7 @@ const terms = [
   'SharePoint', 'PowerPoint', 'OneDrive', 'OneNote', 'YouTube', 'LinkedIn', 'TikTok',
   'JavaFX', 'WebDriver', 'Selenium', 'Puppeteer', 'Jest', 'Vitest',
   'PyPI', 'CPython', 'SciPy', 'Fastify', 'DataFrame', 'JupyterHub', 'Miniconda',
-  'OpenType', 'TrueType', 'WebP', 'WebM', 'Markdown', 'CommonMark', 'AsciiDoc',
+  'OpenType', 'TrueType', 'WebP', 'WebM', 'Markdown', 'CommonMark', 'AsciiDoc', 'PostScript', 'OpenEXR',
   'SwiftUI', 'Laravel', 'Ubuntu', 'Debian', 'Fedora', 'Linux', 'Podman', 'Helm',
   'CircleCI', 'Datadog', 'Firebase', 'BigQuery', 'Snowflake', 'WebKit',
   'WireGuard', 'CoreDNS', 'Wireshark', 'Arduino', 'Figma', 'Slack', 'Safari', 'Microsoft',
@@ -42,32 +42,35 @@ const terms = [
   'Vagrant', 'Istio', 'Rancher', 'Kustomize', 'OpenTofu', 'Buildkite', 'Fluentd',
   'DuckDuckGo', 'SeaMonkey', 'Waterfox', 'WebView2', 'GStreamer',
   'scikit-learn', 'Matplotlib', 'Keras', 'LightGBM', 'XGBoost', 'Seaborn', 'PyArrow',
+  'Unicode', 'Ethernet', 'UTF-8', 'UTF-16', 'UTF-32', 'webpack', 'nginx', 'Brotli',
+  'MessagePack', 'Protobuf', 'TimescaleDB', 'Neo4j', 'Firestore', 'Memcached',
+  'Koa.js', 'NestJS', 'Alpine.js', 'Backbone.js', 'Ember.js', 'SolidJS', 'Vuex',
   'Photoshop', 'InDesign', 'Illustrator', 'Lightroom', 'Acrobat', 'VirtualBox', 'VMware'
 ];
 const domainHints = new Map([
-  ['Rust', /メモリ|実装|言語|コード|開発|コンパイラ|ビルド|移植|プログラム|パッケージ/],
-  ['Ruby', /実行環境|スクリプト|言語|コード|開発|実装|プログラム|Rails/],
+  ['Rust', /メモリ|実装|言語|コード|開発|コンパイ|ビルド|移植|プログラム|パッケージ|所有権|借用/],
+  ['Ruby', /実行環境|スクリプト|言語|コード|開発|実装|プログラム|Rails|メソッド|ブロック|Gemfile/],
   ['React', /フック|画面|コンポーネント|アプリ|開発|実装|フロントエンド|ライブラリ/],
   ['Ruff', /検査|静的解析|Python|リンタ|フォーマッタ|チェック/],
   ['pandas', /集計|表|結合|分析|解析|Python|データ/],
   ['Spring', /開発|フレームワーク|Java|Boot/],
-  ['Swift', /開発|言語|コード|実装|アプリ/],
+  ['Swift', /開発|言語|コード|実装|アプリ|iPhone|iOS|macOS|Xcode|Optional/],
   ['Zig', /メモリ|言語|コンパイ|ビルド|実装|ツール|コード/],
   ['Kafka', /Apache|メッセージ|キュー|トピック|ストリーム|クラスタ/],
-  ['Blender', /描画|画面|光源|レンダ|モデリング|素材|アニメ|3D/],
+  ['Blender', /描画|画面|光源|レンダ|モデリング|素材|アニメ|3D|立体|模型|曲面|ポリゴン|座標|三次元/],
   ['LaTeX', /組版|数式|論文|原稿|コンパイ|文書|パッケージ/],
   ['Cassandra', /データ|DB|クラスタ|ノード/],
   ['Apache', /サーバ|HTTP|設定|モジュール/],
   ['Jest', /テスト|実行|検証|モック/],
   ['DataFrame', /データ|列|結合|集計|pandas|Python/],
   ['Helm', /インストール|チャート|Kubernetes|クラスタ|デプロイ|パッケージ/],
-  ['Linux', /環境|端末|サーバ|カーネル|起動|開発|ドライバ|OS/],
+  ['Linux', /環境|端末|サーバ|カーネル|起動|開発|ドライバ|OS|cgroups?|systemd|プロセス|ディストリビューション/],
   ['Safari', /ブラウザ|ウェブ|拡張機能|ページ|再生|ブックマーク|iOS|macOS/],
   ['Slack', /連携|メッセージ|チャンネル|チャット|通知|ワークスペース/],
   ['Alpine', /Linux|イメージ|コンテナ|Docker/],
   ['gRPC', /サービス間|プロトコル|ストリーミング|呼び出し|スタブ|通信|接続|チャネル|Protocol Buffers/],
   ...['Java', 'Scala', 'Groovy', 'Perl', 'Elixir', 'Flask', 'Express', 'Babel', 'Yarn', 'Vite', 'npm', 'pnpm', 'Bootstrap', 'Vim', 'Emacs', 'Eclipse', 'Maven', 'Postman'].map(
-    term => [term, /言語|ライブラリ|コード|開発|パッケージ|エディタ|アプリ|ビルド|フレームワーク|実装|コマンド|ツール|プロジェクト/] as const),
+    term => [term, /言語|ライブラリ|コード|開発|パッケージ|エディタ|アプリ|ビルド|フレームワーク|実装|コマンド|ツール|プロジェクト|プログラム|クラス|モジュール|依存関係|グリッド|pom\.xml/] as const),
   ...['Chrome', 'Opera', 'Brave', 'Vivaldi', 'Chromecast'].map(
     term => [term, /ブラウザ|ウェブ|拡張機能|ページ|タブ|端末|アプリ|ブックマーク|検索|閲覧/] as const),
   ...['Oracle', 'Salesforce', 'Discord', 'Teams', 'Zoom', 'Dropbox'].map(
@@ -79,6 +82,31 @@ const domainHints = new Map([
 ]);
 
 const knownTerms = new Set(terms);
+// 短い略語の一文字違いは別の用語にもなる。用途が分かる場合だけ候補を採用し、
+// 同じ文に他分野の用法が現れた場合は、形式やファイルという語だけで判断しない。
+const imageUse = /画像|写真|画質|透過|アイコン|図形|図版|図面|作図|地図|見取り図|路線図|ベクトル|ラスター?|ピクセル|写真素材|スキャン|撮影|イラスト|印刷|サムネイル|圧縮率|解像度|色深度|色空間|階調|画素|描画|入稿/u;
+const fileUse = /^ ?(?:形式|ファイル|画像|文書|フォーマット|データ|圧縮|画質|(?:で|を|から|に|へ|として)(?:保存|配布|出力|入力|変換|圧縮|書き出|読み込|エクスポート|インポート))/u;
+const acronymUsage = new Map<string, { evidence: RegExp; following?: RegExp; exclude?: RegExp }>([
+  ['CSV', { evidence: /カンマ|区切り|表計算|一覧|台帳|集計|出力形式|売上|列名|行数|項目名/u, following: fileUse,
+    exclude: /版管理|バージョン管理|リポジトリ|コミット|チェックアウト|コンビニ/u }],
+  ['TSV', { evidence: /タブ|区切り|表計算|一覧|台帳|集計|出力形式|列名|行数/u, following: fileUse }],
+  ['PDF', { evidence: /文書|配布|印刷|帳票|原稿|報告書|説明書|閲覧|電子署名/u, following: fileUse,
+    exclude: /工程図|配管|プロセスフロー|救命胴衣/u }],
+  ['XML', { evidence: /形式|ファイル|タグ|マークアップ|構文解析|スキーマ/u, exclude: /マクロ|Excel|暗号資産|楽譜|MusicXML/u }],
+  ['PNG', { evidence: imageUse, following: fileUse, exclude: /棋譜|チェス|対局|将棋/u }],
+  ['JPEG', { evidence: imageUse, following: fileUse }],
+  ['TIFF', { evidence: imageUse, following: fileUse }],
+  ['SVG', { evidence: imageUse, following: fileUse }],
+  ['GIF', { evidence: /画像|アニメーション|透過|アイコン/u, following: fileUse }],
+  ['CSS', { evidence: /スタイル|装飾|文字色|背景色|余白|セレクタ|レイアウト|フォント|ボタン/u, exclude: /二酸化炭素|CO2|貯留|回収|充電/u }],
+  ['SQL', { evidence: /クエリ|問い合わせ|テーブル|データベース|集計|抽出条件|並べ替え|検索条件|SELECT/u }],
+  ['SMTP', { evidence: /メール|送信|送付|サーバー?名|中継|リレー/u }],
+  ['IMAP', { evidence: /メール|受信|接続先|フォルダー?の同期/u }],
+  ['DNS', { evidence: /名前解決|ドメイン|ホスト名|ネームサーバ|逆引き|正引き|レコード|問い合わせ先/u, exclude: /ODBC|データソース|接続文字列|配信状態|配送状況/u }],
+  ['TCP', { evidence: /データ転送|再送|接続状態|接続確立|コネクション|輻輳|パケット|ポート番号/u, exclude: /ベンチマーク|性能評価|トランザクション/u }],
+  ['UDP', { evidence: /データグラム|データ送信|データの送信|ポート番号|パケット|マルチキャスト|コネクションレス|(?:接続|コネクション)(?:の|を)?確立(?:せず|しない|不要)/u }],
+  ['DHCP', { evidence: /アドレス|リース期間|自動割り当て|ネットワーク/u }]
+]);
 // 固有名詞の分かち書きや区切りの脱落を、一般語の連結と区別して調べる。
 const compoundNames = [
   'Ruby on Rails', 'Spring Boot', 'Docker Compose', 'Docker Desktop', 'Docker Hub',
@@ -98,10 +126,18 @@ const compoundNames = [
   'Flask SQLAlchemy', 'Laravel Mix', 'Spring Framework', 'Ansible Tower', 'Ansible Galaxy',
   'Apache Airflow', 'Apache Flink', 'Apache Beam', 'Apache Maven', 'Apache Parquet',
   'Cassandra Query Language', 'MariaDB Galera', 'Docker Swarm', 'Redis Cluster',
+  'Protocol Buffers', 'Jupyter Notebook', 'Jupyter Book', 'Jupyter Server',
+  'Apache Cassandra', 'Apache ZooKeeper', 'Apache Lucene', 'Apache Arrow', 'Apache Avro',
+  'GitHub Enterprise', 'GitHub Codespaces', 'Apache HTTP Server', 'Windows PowerShell',
 ];
 // ほかの技術分野で正式な名称は、酷似した語があっても誤記としない。
 // 受理するだけで、無効な辞書から修正候補を追加することはしない。
 const acceptedNames = new Set([
+  // 仕様名やコマンドは通常の英語辞書にない。正規のつづりだけを受理し、近似検索の候補にはしない。
+  'Flexbox', 'flexbox', 'GridLayout', 'Webhook', 'Webhooks', 'webhook', 'webhooks',
+  'rebase', 'cherry-pick', 'submodule', 'submodules', 'worktree', 'worktrees', 'refspec',
+  'cgroup', 'cgroups', 'syscall', 'syscalls', 'sysctl', 'namespaces', 'tmpfs',
+  'proto', 'protobuf', 'protoc', 'gRPC', 'grpc', 'grpcurl', 'microservice', 'microservices',
   ...Object.values(TERM_NOTATION_DICTIONARIES).flat().map(([, name]) => name),
   ...compoundNames,
 ].flatMap(name => name.split(' ')));
@@ -128,8 +164,18 @@ function* mistypedNames(name: string): Iterable<string> {
     const head = name.slice(0, i);
     const tail = name.slice(i + 1);
     yield head + current + current + tail;
+    // 大文字の切替が一打ずれたり、重ねるキーの位置が一文字ずれたりする。
+    if (/[a-z]$/.test(head) && /[A-Z]/.test(current)) yield head + current.toLowerCase() + current + tail;
+    if (head && current === tail[0] && (acronymUsage.has(name) || isMixedName(name))) yield head + head[i - 1] + tail;
+    if (name.length >= 6 && current === 'f') yield head + 'ph' + tail;
+    if (name.length >= 6 && current === 'p' && tail.startsWith('h')) yield head + 'f' + tail.slice(1);
     if (tail && tail[0] !== '.' && current !== tail[0]) {
       yield head + tail[0] + current + tail.slice(1);
+      // 読みから補った母音・半母音と次の文字が入れ替わる場合。
+      if (name.length >= 6 && /[a-z]/.test(tail[0])) {
+        if (current === 'y') yield head + tail[0] + 'i' + tail.slice(1);
+        if (current === 'u') yield head + tail[0] + 'w' + tail.slice(1);
+      }
     }
     // 単数形と複数形を使い分ける識別子では、末尾の s がないことを誤記としない。
     if (!tail && current === 's' && isMixedName(name)) continue;
@@ -149,13 +195,28 @@ for (const name of [...compoundNames, ...cloudNames.keys()]) {
   }
 }
 
+// 複合製品名の片方に余分な文字がある場合も、他の語が完全に一致するときに限る。
+const compoundStandards = new Set(compoundNames);
+function extraCompoundLetter(words: string): string | undefined {
+  if (!words.includes(' ') || words.length < 9) return;
+  let result: string | undefined;
+  for (let i = 1; i < words.length - 1; i++) {
+    if (!/[a-z]/u.test(words[i])) continue;
+    const name = words.slice(0, i) + words.slice(i + 1);
+    if (!compoundStandards.has(name)) continue;
+    if (result && result !== name) return;
+    result = name;
+  }
+  return result;
+}
+
 export function technicalName(
   words: string, config?: AdvancedRulesConfig, activeNames?: ReadonlyMap<string, string | null>
 ): string | undefined {
   if (words.length > 40 || !/^[a-zA-Z0-9]+(?:[. -][a-zA-Z0-9]+)*$/.test(words)) return;
   if (words.includes(' ') && activeNames?.has(words)) return activeNames.get(words) ?? undefined;
   const key = words.replace(/[ .-]/g, '').toLowerCase();
-  const name = phraseVariants.get(words) ?? normalizedNames.get(key) ??
+  const name = phraseVariants.get(words) ?? normalizedNames.get(key) ?? extraCompoundLetter(words) ??
     (/^[A-Z][a-z]+[A-Z][a-z]+$/.test(words) ? titleCaseNames.get(key) : undefined);
   const provider = name && cloudNames.get(name);
   if (provider && !config?.[provider]) return;
@@ -168,14 +229,15 @@ export function technicalName(
 const commonWords = new Set(`
   auth window widows reds ring print make just lack lock shell store open share clang spark mark
   late press point rub rest rut panda riff cake decker dicker flatter sift sprang sprung sprig
-  grade lender bender blander blinder blonder blunder polar casandra apace pettier code oath est
+  grade lender bender blander blinder blonder blunder polar apace pettier code oath est
   jet jets web elm hem sack slick plunk slunk spunk aline coda condo team zoo yarn earn
   java brae brave pearl pear perm pair flag flask gala sale scalar vary vine echo drop
   tom den juli jula julie ban bin prism delhi
 `.trim().split(/\s+/u));
 // 一般英単語でもある表記を補うには、技術分野を特定する根拠が必要。
 const ambiguousWords = new Map([
-  ['Ruts', /コンパイラ|ソースコード|メモリ|処理系|プログラム|実装|言語|コード生成|開発環境/u],
+  ['Ruts', /コンパイ|ソースコード|メモリ|処理系|プログラム|実装|言語|コード生成|開発環境|所有権|借用/u],
+  ['Casandra', /分散|ノード|パーティション|データベース|クラスタ|NoSQL|CQL/u],
   ['ocker', /コンテナ|仮想環境|イメージ|レジストリ|Kubernetes|Dockerfile|デプロイ/u]
 ]);
 const variants = new Map<string, string | null>();
@@ -195,6 +257,7 @@ for (const term of terms) {
     if (term.length >= 5 && /[A-Z]{2}/u.test(term) && /[QG]/u.test(char)) {
       add(head + (char === 'Q' ? 'G' : 'Q') + tail, term);
     }
+    if (term.length >= 6 && !tail && /[mn]/u.test(char)) add(head + (char === 'm' ? 'n' : 'm'), term);
     // 母音の打ち違いは長い語か分野を確認できる固有名詞に限定する。
     if ((term.length >= 7 || domainHints.has(term)) && /[aeiou]/.test(char) && tail) {
       for (const vowel of 'aeiou') if (vowel !== char) add(head + vowel + tail, term);
@@ -213,9 +276,11 @@ add('CMeak', 'CMake');
  */
 export function activeTechnicalNames(names: Iterable<string>): ReadonlyMap<string, string | null> {
   const index = new Map<string, string | null>();
-  for (const name of new Set(names)) {
+  const standards = new Set(names);
+  for (const acronym of acronymUsage.keys()) standards.add(acronym);
+  for (const name of standards) {
     // 略語の欠字は別の正式な頭字語になりやすいため、連打と転置に限定する。
-    const acronym = /^[A-Z]{4,8}$/.test(name);
+    const acronym = /^[A-Z]{4,8}$/.test(name) || acronymUsage.has(name);
     // 複合名は個別の単語に分解しない。各語が大文字で始まり、全体が三語以内のもの。
     const phrase = name.length >= 8 && name.length <= 40 &&
       /^[A-Z][A-Za-z0-9]+(?: [A-Z][A-Za-z0-9]+){1,2}$/u.test(name);
@@ -233,7 +298,7 @@ export function activeTechnicalNames(names: Iterable<string>): ReadonlyMap<strin
           continue;
         }
       }
-      if (isKnownTechnicalTerm(spelling)) continue;
+      if (isKnownTechnicalTerm(spelling) || standards.has(spelling)) continue;
       if (variants.has(spelling)) index.set(spelling, null);
       else add(spelling, name, index);
     }
@@ -244,12 +309,12 @@ export function activeTechnicalNames(names: Iterable<string>): ReadonlyMap<strin
 // 長い名称では、余計な1文字を除けば辞書語になる場合も調べる。
 // 複数の名称に戻せる入力、英語の複数形、製品名に続く版番号は除外する。
 function removeExtraLetter(word: string): string | undefined {
-  if (word.length < 7 || word.length > 32 || !/^[a-zA-Z]+$/.test(word)) return;
+  if (word.length < 6 || word.length > 32 || !/^[a-zA-Z]+$/.test(word)) return;
   let result: string | undefined;
   for (let i = 1; i < word.length; i++) {
     if (i === word.length - 1 && /[sA-Z]/.test(word[i])) continue;
     const candidate = word.slice(0, i) + word.slice(i + 1);
-    if (!knownTerms.has(candidate)) continue;
+    if (!knownTerms.has(candidate) || word.length < 7 && !domainHints.has(candidate)) continue;
     if (result && result !== candidate) return;
     result = candidate;
   }
@@ -273,11 +338,18 @@ export function technicalSpelling(
     const active = activeNames.get(word);
     if (active && isTitleName(active) && !isProductUse(text, start, word.length)) return;
     if (!active || !/^[A-Z]+$/.test(active)) return active ?? undefined;
-    const clause = text.slice(Math.max(0, start - 24), start).split(/[。！？\r\n`]|[ \t]{2,}/u).pop() ?? '';
-    const tail = text.slice(start + word.length, start + word.length + 24).split(/[。！？\r\n`]|[ \t]{2,}/u)[0];
+    const clause = text.slice(Math.max(0, start - 64), start).split(/[。！？\r\n`]|[ \t]{2,}/u).pop() ?? '';
+    const tail = text.slice(start + word.length, start + word.length + 64).split(/[。！？\r\n`]|[ \t]{2,}/u)[0];
     if (/^(?:さん|氏|様|博士|教授|選手|社長|社の)/u.test(tail)) return;
+    const usage = acronymUsage.get(active);
+    const nearby = clause + ' ' + tail;
+    if (usage) {
+      if (usage.following && !usage.following.test(tail)) return;
+      return usage.evidence.test(nearby) && !usage.exclude?.test(nearby) ? active : undefined;
+    }
+    if (active === 'HTML' && /見出し|段落|文書構造|フォーム|ページ|マークアップ|で(?:記述|書かれ)/u.test(nearby)) return active;
     return isTechnicalExplanation(clause, tail) ||
-      /通信|形式|構文|仕様|配信|ファイル|変換|ブラウザ|プロトコル|データ|書式|開発|コード|タグ|ヘッダ|設定|研修|教材|授業|勉強会|ライブラリ|標準化|規格|機能|実装|互換|読み込|書き込|解析|使い方|利用例|活用例|普及/u.test(clause + ' ' + tail)
+      /通信|形式|構文|仕様|配信|ファイル|変換|ブラウザ|プロトコル|データ|書式|開発|コード|タグ|ヘッダ|設定|研修|教材|授業|勉強会|ライブラリ|標準化|規格|機能|実装|互換|読み込|書き込|解析|使い方|利用例|活用例|普及/u.test(nearby)
       ? active : undefined;
   }
   const term = variants.has(word) ? variants.get(word) :
@@ -287,8 +359,8 @@ export function technicalSpelling(
   const hint = strictHint ?? domainHints.get(term);
   if (hint) {
     const boundary = /[。！？\r\n`]|[ \t]{2,}/u;
-    const before = text.slice(Math.max(0, start - 36), start).split(boundary).pop() ?? '';
-    const after = text.slice(start + word.length, start + word.length + 36).split(boundary)[0];
+    const before = text.slice(Math.max(0, start - 64), start).split(boundary).pop() ?? '';
+    const after = text.slice(start + word.length, start + word.length + 64).split(boundary)[0];
     if (/^(?:さん|氏|様|博士|教授|選手|社長)/u.test(after)) return;
     if (!hint.test(before) && !hint.test(after) &&
         (strictHint || /^[A-Z]+$/.test(word) || !isTechnicalExplanation(before, after))) {
@@ -303,7 +375,7 @@ export function technicalSpelling(
 }
 
 export function isKnownTechnicalTerm(word: string): boolean {
-  return knownTerms.has(word) || acceptedNames.has(word);
+  return knownTerms.has(word) || acceptedNames.has(word) || acronymUsage.has(word);
 }
 
 function isMixedName(word: string): boolean {

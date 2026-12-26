@@ -22,6 +22,10 @@
 !resources/contextual-nouns/detector.json
 !resources/contextual-nouns/mlm.json
 !resources/contextual-nouns/*.txt
+!resources/technical-context/*.bin
+!resources/technical-context/*.ids
+!resources/technical-context/*.txt
+!resources/technical-context/manifest.json
 
 # ライブラリ本体はバンドル済み。外部ファイルとして読む辞書とライセンスを同梱する。
 !server/out/ipadic/*.dat.gz

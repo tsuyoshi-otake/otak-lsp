@@ -82,6 +82,11 @@ describe('SahenVerbRule', () => {
     });
   });
 
+  it.each(['家庭の料理をする。', 'さまざまな仕事をする。', '難しい練習をする。'])(
+    '修飾語の掛かる名詞から「を」を取らない %s', text => {
+      expect(rule.check([], createContext(text))).toEqual([]);
+    });
+
   describe('Edge cases', () => {
     it('should handle empty text', () => {
       const text = '';

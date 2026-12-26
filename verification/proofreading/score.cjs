@@ -1,4 +1,4 @@
-// node verification/proofreading/score.cjs [--round11|--round12|--round13|--round17|--round18|--round19|--round20|--round21] [人工例のJSONL] [公文書のJSONL] [第11回のみ補助試験のJSONL]
+// node verification/proofreading/score.cjs [--round30 など] [人工例のJSONL] [公文書のJSONL] [第11回のみ補助試験のJSONL]
 // --compare 旧版.jsonl 新版.jsonl で、measure.cjs の出力のうち時間以外が同一か確認する。
 // 引数なしでは記録済みの初回値を集計する。比較用の文や判断は言語サーバーには渡さない。
 const assert = require('node:assert/strict');
@@ -132,6 +132,11 @@ const inputHashes = {
     pairs: '46db16c1b07e0dd5b3e3919a5179a8f1c7ee50fdf8d24f171b3e2bc938686755',
     passages: 'ea5b7fa61f0b4c0f79f78f66c8f0e0117a1dd03e8f8aad7454c06e7ad14aa9b1',
     sources: '768b122643f99063efbe9597ea7e83d465c749d9429f5085dcdc4d02b80a2d3e'
+  },
+  round22: {
+    pairs: '290801e4bbbf11b56067b205f93d3e40404fb01d811c05a0209622f9d64e5e00',
+    passages: '9f4eedc02ec5dab5e274d9ae5d72f7d29d814a494f7b552a01a90a9a889cc40a',
+    sources: '5bc48ec1bf4a8c701a5517caccf5ab38d5c41d6a68b9c221633eb87d6276c4be'
   }
 };
 
@@ -209,10 +214,10 @@ function run() {
     return;
   }
   const round = args[0]?.startsWith('--') ? args.shift().slice(2) : 'round10';
-  assert(['round10', 'round11', 'round12', 'round13', 'round17', 'round18', 'round19', 'round20', 'round21'].includes(round), '指定した比較回はありません');
+  assert(['round10', 'round11', 'round12', 'round13', 'round17', 'round18', 'round19', 'round20', 'round21', 'round22', 'round23', 'round30'].includes(round), '指定した比較回はありません');
   const repeat = round === 'round11';
   const parent = ({ round11: 'round10', round13: 'round12', round17: 'round12', round19: 'round18',
-    round21: 'round20' })[round] ?? round;
+    round21: 'round20', round23: 'round22', round30: 'round22' })[round] ?? round;
   const fixedComparator = parent !== round && !repeat;
   const read = (name, isPublic) => parent === round ? data(name, round) :
     attachResults(data(name, parent), data(name, round), isPublic, fixedComparator);
@@ -229,6 +234,7 @@ function run() {
       round12: 'ab2c26437337c5dceb88cb5b3b80f16c037fc3803da5bbd905bcf267a0ca60f1',
       round18: 'e4c2d3721ace18ff43bf38954b2b51d8a63663a6406fc53bd1264f2cfb368b5c',
       round20: '4796e4231cca8ad3aad660d55723816210087f729b63986da0e0a33ec906d83c',
+      round22: '8e836b02e477040bcb8aecb3e8733aef82262e999932f2583d50aef7f2bcf17d',
     }[parent];
     assert.equal(digest(JSON.stringify([...rows, ...publicRows].map(r => r.jr))), expected, '比較対象の実測値が変わっています');
     console.log('Just Right!7 は同じ入力での第' + parent.slice(5) + '回の実測値を使用。');
@@ -253,6 +259,17 @@ function run() {
       assert.equal(good.text, row.good);
       assert.equal(bad.preset, row.otak.preset);
       assert.equal(good.preset, row.otak.preset);
+      if (round === 'round23' || round === 'round30') {
+        // 同点でも診断の位置や候補順が変わったら、保存した結果とは別の測定になる。
+        const hits = bad.hits.map(({ code, level, a, b, suggestions, fixes }) =>
+          ({ code, level, a, b, suggestions, fixes }));
+        assert.deepEqual(hits, row.otak.hits, row.id + ' は診断または修正候補が変更されています');
+        assert.equal(good.hits.length, row.otak.control, row.id + ' は対照文の指摘数が変更されています');
+        if (round === 'round30') {
+          assert.equal(digest(JSON.stringify([bad.hits, good.hits])), row.otak.diagnosticHash,
+            row.id + ' は誤文または対照文の診断内容が変更されています');
+        }
+      }
       row.otak = { ...row.otak, hits: bad.hits, control: good.hits.length, ms: [bad.ms, good.ms] };
     }
   }
@@ -269,11 +286,12 @@ function run() {
     assert.equal(list.length, [500, 500, 500, 500, 500, 400, 100, 3000][i]);
     console.log(category, list.length, summarize(list, 'otak'), summarize(list, 'jr'));
   }
-  if (round === 'round21') {
+  if (round === 'round21' || parent === 'round22') {
     const { splitChanges } = require('./round20/changes.cjs');
-    for (const row of splitChanges(rows, summarize).filter(item => item[1] === '未出')) console.log(...row);
+    const extraHistory = parent === 'round22' ? [...data('pairs', 'round20'), ...data('holdout', 'round21')] : [];
+    for (const row of splitChanges(rows, summarize, extraHistory).filter(item => item[1] === '未出')) console.log(...row);
   }
-  if (parent === 'round18' || parent === 'round20') {
+  if (['round18', 'round20', 'round22'].includes(parent)) {
     for (const [name, list] of [
       ['名詞の誤変換', rows.filter(r => r.category === '同音異義語' && r.kind.startsWith('名詞・'))],
       ['語句の重複', rows.filter(r => r.kind === '語句の重複')],

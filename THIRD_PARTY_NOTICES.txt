@@ -1,3 +1,11 @@
+=== Technical context prediction ===
+
+resources/technical-context/weights.bin and weights.ids
+日本語版ウィキペディアの執筆者 / Japanese Wikipedia contributors.
+Derived statistics and output vocabulary, 2026-12-01 dump. CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+See resources/technical-context/NOTICE.txt for attribution and changes.
+
 === dictionary-en 4.0.0 ===
 
 en_US Hunspell Dictionary

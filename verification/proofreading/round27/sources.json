@@ -1,0 +1,452 @@
+[
+  {
+    "source": 1,
+    "agency": "財務省",
+    "title": "公共調達の適正化について（平成18年8月25日） : 財務省",
+    "url": "https://www.mof.go.jp/policy/budget/topics/public_purchase/koukyou/koukyou_02.htm",
+    "charset": "utf-8",
+    "sha256": "df3e91d17af29695ded7e585348f5f5829ce946080da6cd84f6a85cf81d43f37",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 2,
+    "agency": "財務省",
+    "title": "普通財産の管理を委託する場合の取扱いについて : 財務省",
+    "url": "https://www.mof.go.jp/about_mof/act/kokuji_tsuutatsu/tsuutatsu/TU-19731023-4676-14.html",
+    "charset": "utf-8",
+    "sha256": "f98e965af941e02b3b826d76d27527eb959846bccafc2de062e08e83739b0b6d",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 3,
+    "agency": "財務省",
+    "title": "財務局特殊物品管理事務の処理要領について : 財務省",
+    "url": "https://www.mof.go.jp/about_mof/act/kokuji_tsuutatsu/tsuutatsu/TU-19601224-2846-14.html",
+    "charset": "utf-8",
+    "sha256": "e5715c367144c79b1f1ecdd2caa6b71f8e55c8933c367548a43172bb11dd76d9",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 4,
+    "agency": "法務省",
+    "title": "法務省：被害者等通知制度実施要領",
+    "url": "https://www.moj.go.jp/keiji1/keiji_keiji11-10.html",
+    "charset": "utf-8",
+    "sha256": "a794e26f70c43fe78775c06e67c610a3232af77b5908bb8e53275acd4f3988b7",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 5,
+    "agency": "国税庁",
+    "title": "第9条　酒類の販売業免許｜国税庁",
+    "url": "https://www.nta.go.jp/law/tsutatsu/kihon/sake/2-05.htm",
+    "charset": "cp932",
+    "sha256": "b378ac8623186135ba976b78fb401eea785fc1d12029980013bb85fe7555282d",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 6,
+    "agency": "国税庁",
+    "title": "滞納処分における供託手続等について｜国税庁",
+    "url": "https://www.nta.go.jp/law/tsutatsu/kobetsu/chosyu/691211/01.htm",
+    "charset": "cp932",
+    "sha256": "721b54801765cf22a22c31597b5d5a19b68b7983b3d491fbdee5e72cb7020002",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 7,
+    "agency": "国土交通省",
+    "title": "河川敷地の占用許可について",
+    "url": "https://www.mlit.go.jp/notice/noticedata/sgml/053/78000103/78000103.html",
+    "charset": "cp932",
+    "sha256": "1bb4acda3e2c0096852feb6980d70880dfa6e5edc97f8cc73089758d3f0fb2ca",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 8,
+    "agency": "農林水産省水産庁",
+    "title": "水産業協同組合法の一部を改正する法律の運用について：農林水産省",
+    "url": "https://www.maff.go.jp/j/kokuji_tuti/tuti/t0000461.html",
+    "charset": "utf-8",
+    "sha256": "10fd1b1cda781e2828b7513b58ff12c9313e9c7407b506cd4e23388a46d86605",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 9,
+    "agency": "国土交通省",
+    "title": "都市公園等整備緊急措置法及び都市公園法の一部を改正する法律の施行について",
+    "url": "https://www.mlit.go.jp/notice/noticedata/sgml/033/76000185/76000185.html",
+    "charset": "cp932",
+    "sha256": "0cb94d8a0e03072868775f22827b47fd870454aed05761bf2177f50ad47e07e4",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 10,
+    "agency": "文部科学省",
+    "title": "特別支援学校の幼稚部及び高等部における学校給食実施基準の一部改正について：文部科学省",
+    "url": "https://www.mext.go.jp/a_menu/sports/syokuiku/1407743.htm",
+    "charset": "utf-8",
+    "sha256": "8abebd45703bb67a322782cd22cc3aea8d3fe9e9ce1cbac0a681e24eb7314bfa",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 11,
+    "agency": "文部科学省",
+    "title": "学校教育及び社会教育における体験活動の促進について（通知）：文部科学省",
+    "url": "https://www.mext.go.jp/a_menu/shotou/seitoshidou/04121502/032.htm",
+    "charset": "utf-8",
+    "sha256": "0f8a2f6887bf491ceacea16f8b448eaea94554fdc1dab1b1ad7c8cf25b4a8c80",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 12,
+    "agency": "文化庁",
+    "title": "重要文化財（建造物）の活用について（通知） | 文化庁",
+    "url": "https://www.bunka.go.jp/seisaku/bunkazai/hokoku/kenzobutsu_katsuyo.html",
+    "charset": "utf-8",
+    "sha256": "f2a751c2fa7d50091eb6360ad1e2ec5e1ccba6e603c07d05f66527bab4e1fe66",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 13,
+    "agency": "消防庁",
+    "title": "消防職員の惨事ストレス対策に係る緊急時メンタルサポートチームの創設等について | 通知・通達 | 総務省消防庁",
+    "url": "https://www.fdma.go.jp/laws/tutatsu/post_5/",
+    "charset": "utf-8",
+    "sha256": "4aff2b0602a4bd0ad4d935fb29bc4746c4ca0a210fb67962b763c5ef19335d4d",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 14,
+    "agency": "厚生労働省",
+    "title": "・開発区域における水道の布設について(◆昭和56年11月12日環水第166号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00ta5434&dataType=1&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "d01be14358af8c533dda6adf4f65e0cc25e124cf0c95de023c98afb0c50fd12b",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 15,
+    "agency": "厚生労働省",
+    "title": "・介護労働者の雇用管理の改善等に関する法律の施行について(◆平成12年04月01日職発第169号能発第72号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc1263&dataType=1&pageNo=1",
+    "charset": "utf-8",
+    "sha256": "13a3e8b172817705ce90afe84c8675b53db5b34dbc764c63265347c8edd2a327",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 16,
+    "agency": "厚生労働省",
+    "title": "・港湾労働法の一部を改正する法律の施行等について(◆平成12年08月11日職発第539号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tb4055&dataType=1",
+    "charset": "utf-8",
+    "sha256": "9e8b1efe55d84104a3ff36768748a80d8a46a33172fdb58f7963e1a205c3ae00",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 17,
+    "agency": "厚生労働省",
+    "title": "・精神障害者保健福祉手帳制度実施要領について(◆平成07年09月12日健医発第1132号)",
+    "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00ta4614&dataType=1",
+    "charset": "utf-8",
+    "sha256": "168f938ccc2f2b8c38ec05cc83ed2bb356f8137e78e70d697b6e3a20e6c9a50e",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 18,
+    "agency": "環境省",
+    "title": "自動車から排出される窒素酸化物の特定地域における総量の削減等に関する特別措置法の施行について | 法令・告示・通達 | 環境省",
+    "url": "https://www.env.go.jp/hourei/04/000021.html",
+    "charset": "utf-8",
+    "sha256": "8c983146a7d285a8b01ec73bc618877d0d991e2a98309978b868e853514d71ef",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 19,
+    "agency": "環境省",
+    "title": "温泉法の施行に関する件 | 法令・告示・通達 | 環境省",
+    "url": "https://www.env.go.jp/hourei/18/000019.html",
+    "charset": "utf-8",
+    "sha256": "3f06443422d99a08a00abe4891d0cb0e60963441414fa38c2a5ebdcc4b48c876",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 20,
+    "agency": "環境省",
+    "title": "瀬戸内海環境保全臨時措置法の施行について | 法令・告示・通達 | 環境省",
+    "url": "https://www.env.go.jp/hourei/05/000154.html",
+    "charset": "utf-8",
+    "sha256": "3dea14103eddcaa1ed1d1d908cbf6501da55bb93bc70208b317b644d17af598f",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 21,
+    "agency": "農林水産省林野庁",
+    "title": "林地台帳制度の運用について（平成29年3月29日）：農林水産省",
+    "url": "https://www.maff.go.jp/j/kokuji_tuti/tuti/t0000946.html",
+    "charset": "utf-8",
+    "sha256": "3bfa9abb9bccce495d20f7f0871ad8499a3cecf900a7fc36f825a8075d8af41e",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 22,
+    "agency": "人事院",
+    "title": "人事院規則１４―７（政治的行為）の運用方針について",
+    "url": "https://www.jinji.go.jp/seisaku/kisoku/tsuuchi/14_fukumu/1402000_S24houshinhatsu2078.html",
+    "charset": "utf-8",
+    "sha256": "b1640d39c4a46090a9fe5b2fbccea8171bc795168fd735a55b74c57ff9e0fb6c",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 23,
+    "agency": "人事院",
+    "title": "国と民間企業との間の人事交流の運用について",
+    "url": "https://www.jinji.go.jp/seisaku/kisoku/tsuuchi/21_kanminjinjikouryu/2101000_H12ninki87.html",
+    "charset": "utf-8",
+    "sha256": "1528e48e1a2e22c11fb0f608c870f3a4b4bed808f70f373031617cb5f0447652",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 24,
+    "agency": "個人情報保護委員会",
+    "title": "個人情報の保護に関する法律についてのガイドライン（外国にある第三者への提供編） ｜個人情報保護委員会",
+    "url": "https://www.ppc.go.jp/personalinfo/legal/guidelines_offshore/",
+    "charset": "utf-8",
+    "sha256": "a6803e1ac2f915cadf45f1896cdebe8122e84b3feb2adca77b96a03187849b60",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 25,
+    "agency": "公正取引委員会",
+    "title": "（現行）特定荷主が物品の運送又は保管を委託する場合の特定の不公正な取引方法（平成十六年三月八日公正取引委員会告示第一号） | 公正取引委員会",
+    "url": "https://www.jftc.go.jp/dk/guideline/tokuteiunsou/genkou.html",
+    "charset": "utf-8",
+    "sha256": "a2d06249a491c0545c0f369804a2b9ba39943ce0935c9d677c9185975aad5725",
+    "kind": "告示・通知"
+  },
+  {
+    "source": 26,
+    "agency": "加東市",
+    "title": "まちキュン・ご当地婚姻届について／加東市",
+    "url": "https://www.city.kato.lg.jp/kakukanogoannai/shiminkyoudoubu/shiminka/news/1458809314899.html",
+    "charset": "utf-8",
+    "sha256": "1005a0b7cdf0d480a373f54edb01a829e1a4124fe01ad02b18ad7778d5be1e65",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 27,
+    "agency": "飯田市",
+    "title": "出生届・関連手続き - 飯田市ホームページ",
+    "url": "https://www.city.iida.lg.jp/soshiki/5/syussyou.html",
+    "charset": "utf-8",
+    "sha256": "98ec99a7a7c411359e819d815aedbe97abd3cb6cd17836caf10ac7610055c40b",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 28,
+    "agency": "潮来市",
+    "title": "住所変更に伴うマイナンバーカードの券面更新手続き及び電子証明書手続きについて | 潮来市公式ホームページ",
+    "url": "https://www.city.itako.lg.jp/ku-te/mynumber-card/ku-mynumber-card/page006936.html",
+    "charset": "utf-8",
+    "sha256": "ac84f7c5c0133b88f214067034551298a2216579b1848d3a9ebc630828604cbc",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 29,
+    "agency": "玉野市",
+    "title": "コンビニエンスストアなどで戸籍・住民票を取得できます - 玉野市公式ウェブサイト",
+    "url": "https://www.city.tamano.lg.jp/soshiki/10/10399.html",
+    "charset": "utf-8",
+    "sha256": "532b8f637f202f3103c63d54c16dc457dc60c1e4bcf62d793c17f0416806478e",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 30,
+    "agency": "久喜市",
+    "title": "家屋調査のお願い｜久喜市ホームページ",
+    "url": "https://www.city.kuki.lg.jp/kurashi/zeikin/kotei_shisan/1002166/1002323/1002322/1003231.html",
+    "charset": "utf-8",
+    "sha256": "f6064aaca7d4e34dacad62da2687f4216474a8503d02fe59602f88474c96c489",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 31,
+    "agency": "筑西市",
+    "title": "地籍調査事業について | 筑西市公式ホームページ",
+    "url": "https://www.city.chikusei.lg.jp/machidukuri/tochi/page012704.html",
+    "charset": "utf-8",
+    "sha256": "e3d47b399a4eec90c1eada8b116eccb88501f0d3978ed4f9060218265082afaf",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 32,
+    "agency": "四日市市",
+    "title": "ふるさと納税　返礼品（お礼の品）提供事業者を募集しています | 四日市市役所",
+    "url": "https://www.city.yokkaichi.lg.jp/www/contents/1533190733127/index.html",
+    "charset": "utf-8",
+    "sha256": "87f0e802e8e5b4ab8fecbea305317bdeb8d31630798fb7e8d5f36de5f7fa4556",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 33,
+    "agency": "生駒市",
+    "title": "総合型地域スポーツクラブのページ | 生駒市公式ホームページ",
+    "url": "https://www.city.ikoma.lg.jp/0000007801.html",
+    "charset": "utf-8",
+    "sha256": "52ea58b2603c591c81a5ff8251dd2228a895a5f17f04930371c64fa6fd14ec23",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 34,
+    "agency": "佐野市",
+    "title": "放課後子ども教室／佐野市",
+    "url": "https://www.city.sano.lg.jp/soshikiichiran/kyouiku/shogaigakushuka/gyomuannai/syakaikouiku/24123.html",
+    "charset": "utf-8",
+    "sha256": "dda9f9044793ffb8d59a1dbe25117bdfd8cf3a5c2244767fc92d1e2b09aa5de7",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 35,
+    "agency": "横手市",
+    "title": "大雄地域の雪対策｜横手市公式サイト",
+    "url": "https://www.city.yokote.lg.jp/shisei/1001176/1001445/1001545/1006322.html",
+    "charset": "utf-8",
+    "sha256": "e5852d84aa80c6c01f856c1bf7999d53d1a909630ae883bc285166ab83b0e0ce",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 36,
+    "agency": "日野市",
+    "title": "生物多様性地域戦略策定｜日野市公式ホームページ",
+    "url": "https://www.city.hino.lg.jp/shisei/keikaku/kankyo/chikyu/1003044.html",
+    "charset": "utf-8",
+    "sha256": "cbb23b129a61452851b24b3c02bf43f089f1a0bde2bbf138f320cf77f16c7bf0",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 37,
+    "agency": "米原市",
+    "title": "米原市の読み方／米原市",
+    "url": "https://www.city.maibara.lg.jp/soshiki/seisaku/kohotoukei/profile/shokai/2519.html",
+    "charset": "utf-8",
+    "sha256": "3a493ae087931222776bc744b656b3e6aba1ce1a3efdbd7c07efac5ea619f73d",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 38,
+    "agency": "美馬市",
+    "title": "美馬市脇町南町重要伝統的建造物群保存地区 -  【美馬市】観光サイト",
+    "url": "https://www.city.mima.lg.jp/kanko/map/list/4048.html",
+    "charset": "utf-8",
+    "sha256": "6f4771836fdbdf07a058540a306a1b6136712a2858d6903395ac67133ca276c4",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 39,
+    "agency": "朝倉市",
+    "title": "移住・定住　～朝倉市をご紹介～ - 移住定住 - 朝倉市（シティプロモーション課）",
+    "url": "https://www.city.asakura.lg.jp/site/iju/2938.html",
+    "charset": "utf-8",
+    "sha256": "7c4615b621494aee61f86624ec059ed041969f1b3f6c3e89419cf03238eadfb0",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 40,
+    "agency": "焼津市",
+    "title": "焼津にある港～多彩な顔を持つ3つの港～｜焼津市",
+    "url": "https://www.city.yaizu.lg.jp/business/suisan-nougyo/fisheries/port/port-about.html",
+    "charset": "utf-8",
+    "sha256": "fb594c8df196f70c4c6f948ce4e2f9ff1357ac6015d951b0460159029322db7b",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 41,
+    "agency": "小美玉市",
+    "title": "素鵞神社所有の文化財が「市指定有形民俗文化財」になりました。 | 小美玉市公式ホームページ",
+    "url": "https://www.city.omitama.lg.jp/0032/info-0000012566-0.html",
+    "charset": "utf-8",
+    "sha256": "23fa98b98533b2ee9634e810e094b483fdfd801da831e5ea01c2ae4857d91b69",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 42,
+    "agency": "桜川市",
+    "title": "市名の由来 | 桜川市公式ホームページ",
+    "url": "https://www.city.sakuragawa.lg.jp/shisei/profile/page003796.html",
+    "charset": "utf-8",
+    "sha256": "52484228665bd7996602924fa28edc851c797cd1a75a64baf903eb2d1de00b28",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 43,
+    "agency": "石岡市",
+    "title": "市の紹介（しのしょうかい） | キッズページ | 石岡市公式ホームページ",
+    "url": "https://www.city.ishioka.lg.jp/kidspage/page001724.html",
+    "charset": "utf-8",
+    "sha256": "068bc372070f80f2cdbaa8d42d9a0f74bd4c0a563854b3c346159fbff5b6a0ab",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 44,
+    "agency": "筑後市",
+    "title": "資料館について|筑後市公式ホームページ",
+    "url": "https://www.city.chikugo.lg.jp/kyodo/_2414.html",
+    "charset": "utf-8",
+    "sha256": "8595f4b7f02e7ed4fcd042eebdce2ed63ba2c49790bf79f9d962f5445e618449",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 45,
+    "agency": "八千代市",
+    "title": "高齢者運転免許証 自主返納支援事業 - 八千代市公式ホームページ",
+    "url": "https://www.city.yachiyo.lg.jp/soshiki/24/2896.html",
+    "charset": "utf-8",
+    "sha256": "165f1e11343ff1572dea28e3088b50212582dfa3d50969d2dd3b66db6fc3a9eb",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 46,
+    "agency": "枕崎市",
+    "title": "イノシシに出会ったときは - 枕崎市ホームページ",
+    "url": "https://www.city.makurazaki.lg.jp/soshiki/soumu/29037.html",
+    "charset": "utf-8",
+    "sha256": "8d222a84df61b046a2510016eb0b9f433516615e0208505d8d723576e9f83f27",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 47,
+    "agency": "常総市",
+    "title": "住民による自主防災活動の推進（自主防災組織） | 常総市公式ホームページ",
+    "url": "https://www.city.joso.lg.jp/kurashi_gyousei/kurashi/bousai_koutsu/bousai/effort/jisyubousai/page000105.html",
+    "charset": "utf-8",
+    "sha256": "4b1580da881837a1dbfcdf45ea91117c692fce5070c4d13feb43b53947200d6a",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 48,
+    "agency": "匝瑳市",
+    "title": "防災行政無線の概要 | 匝瑳市公式ホームページ",
+    "url": "https://www.city.sosa.lg.jp/page/page000441.html",
+    "charset": "utf-8",
+    "sha256": "854ada072e4130112ba26e26d8983edaf0ca51004799767c129a2d4ad3cc7dc0",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 49,
+    "agency": "白岡市",
+    "title": "図書館の利用案内について／白岡市",
+    "url": "https://www.city.shiraoka.lg.jp/soshiki/kyouikubu/syougaigakusyuuka/36/32/1/1396.html",
+    "charset": "utf-8",
+    "sha256": "d11886eac7d8ec23dcb62fc1cd0d2a2fbbc04f941298785a5975714612e384d1",
+    "kind": "解説・広報"
+  },
+  {
+    "source": 50,
+    "agency": "富津市",
+    "title": "災害時協力井戸 | 富津市",
+    "url": "https://www.city.futtsu.lg.jp/0000007191.html",
+    "charset": "utf-8",
+    "sha256": "08ad45fea4fe97d6da81df3c4a53a46963495f947c0d5824beeb04c2c194742c",
+    "kind": "解説・広報"
+  }
+]

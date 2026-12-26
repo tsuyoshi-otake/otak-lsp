@@ -31,6 +31,20 @@ function tokenizeExample(parts: readonly (readonly [
 
 describe('正規形から導出する誤記候補', () => {
   it.each([
+    ['組み立て', '動詞', 'ましだ', 'ました'],
+    ['開通', '名詞', 'しまいた', 'しました'],
+    ['塗り', '動詞', 'ましよう', 'ましょう'],
+    ['確認', '名詞', 'しまます', 'します'],
+  ])('直前の品詞を確かめて丁寧語尾の濁点・仮名を復元する %s%s', (stem, pos, bad, good) => {
+    const tokens = tokenizeExample([[stem, pos, stem, pos === '動詞' ? '連用形' : '*', pos === '名詞' ? 'サ変接続' : '自立']]);
+    expect(diagnose(stem + bad + '。', tokens)).toMatchObject([{ suggestions: [good] }]);
+    expect(diagnose(stem + good + '。', tokens)).toEqual([]);
+    expect(diagnose(stem + bad + '。', tokenizeExample([[stem, '名詞', stem, '*', '固有名詞']]))).toEqual([]);
+  });
+
+  it.each([
+    ['連絡先をご記入くたさい。', 'くたさい', 'ください'],
+    ['頭を下げてくだざい。', 'くだざい', 'ください'],
     ['ダムの貯水涼が平年の水準に戻った。', '貯水涼', '貯水量'],
     ['入荷した部品の数料を記録した。', '数料', '数量'],
     ['駅で預かった遺失仏は棚に保管した。', '遺失仏', '遺失物'],
@@ -271,6 +285,13 @@ describe('正規形から導出する誤記候補', () => {
     expect(diagnose('説明ましす', noun)).toMatchObject([{ range, suggestions: ['します'] }]);
     expect(diagnose('鉄板ましす', nonActionNoun)).toEqual([]);
     expect(diagnose('  ましす', verb)).toEqual([]);
+  });
+
+  it('予定を示す文では非過去と過去の両方を提示する', () => {
+    const parts = tokenizeExample([
+      ['明日', '名詞'], ['運び', '動詞', '運ぶ', '連用形'], ['まし', '助動詞', 'ます', '連用形'], ['。', '記号'],
+    ]);
+    expect(diagnose('明日運びまし。', parts)).toMatchObject([{ suggestions: ['ます', 'ました'] }]);
   });
 
   it.each([

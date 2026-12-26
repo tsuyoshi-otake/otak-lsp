@@ -18,6 +18,12 @@ function check(text: string, tokens: readonly Token[] = [], checkInBrackets = tr
 }
 
 describe('案内・手続きの文脈と入力誤り', () => {
+  it('文字の間隔を表す字間を、字音だけで時刻の表現に変えない', async () => {
+    const text = '見出しの字間を広くして紙面を整えます。';
+    const hits = check(text, await new MeCabAnalyzer().analyze(text));
+    expect(hits.some(h => h.suggestions?.includes('時間'))).toBe(false);
+  });
+
   it.each([
     ['村道の開通に関する規則を広布した。', '村道の開通に関する規則を公布した。'],
     ['避難訓練の緊急連落先は別紙に記載する。', '避難訓練の緊急連絡先は別紙に記載する。'],

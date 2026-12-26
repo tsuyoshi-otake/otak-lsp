@@ -9,6 +9,7 @@ import { matchDoubtSense } from './idiomBodyExpressions';
 import { matchNounRelation } from './idiomNounRelation';
 import { createPredicateSelection } from './idiomPredicateSelection';
 import { createValencyMatcher } from './idiomValency';
+import { createIdiomVoiceMatcher } from './idiomVoice';
 
 // 正用の名詞・格・動詞のうち一つだけを入れ替える。失う情報の多い短い句には
 // 意味の手掛かりを求め、異なる成句にもなる組み合わせは索引を作る時点で除外する。
@@ -51,6 +52,26 @@ function frame(head: string, field: string, group: string, context?: RegExp, lit
 }
 
 // 表情や身体反応。語尾を残すため、置き換える語群は活用語尾の直前までで指定する。
+frame('首をかしげる', '首', '耳 胸 膝 口 腰 足 目 指', /疑|問|不思議|不可解|困惑|解せ|理解|納得|戸惑|奇妙|不審|おかし|腑に落ち|分から|わから/u);
+frame('首を傾げる', '首', '耳 胸 膝 口 腰 足 目 指', /疑|問|不思議|不可解|困惑|奇妙|不審|解せ|納得/u);
+frame('肩を落とす', '肩', '胸 腰 肘 膝 腕', /敗|落選|残念|失望|失敗|落胆|がっかり|がっくり|うなだれ|負け|無念|悔し|悲し/u);
+frame('舌を巻く', '舌', '骨 頭 顎 歯 肩 肝', /感[心服動]|驚|仰天|圧倒|脱帽|すご|凄|見事|巧み|巧妙|絶妙|見惚|敬服|恐れ入|圧巻|卓越/u);
+frame('耳が痛い', '痛', '重 辛 苦 熱', /指摘|忠告|図星|批判|注意|非難|反省|苦言|叱責|説教|お小言|戒め/u, /耳鼻|耳鳴|聴力|医|診察|風邪|中耳炎|飛行機|気圧|症状/u);
+frame('愚痴をこぼす', '愚痴', '口 舌 耳 肩 胸 不満事', /つら|辛[いか]|苦労|残業|不満|くたび|悩み|疲れ|しんど|弱音|ぼや|同僚|上司/u);
+frame('言葉を濁す', '言葉', '腰 胸 耳 手 膝 腕 舌 歯 顎', /明言|質問|聞か|尋ね|問わ|説明|返答|言いにく|答え|あいまい|曖昧|はぐらか|避け/u);
+frame('啖呵を切る', '啖呵', '肩 頭 口 足 腕 腰', /威勢|豪語|勝[つ利]|挑発|強気|勢い|言い放|宣言|食ってかか|負けない/u, /傷|刃|包丁|はさみ|事故|痛み|手術|けが|剣|ナイフ|負傷/u);
+frame('気を配る', '気', '木 記 期 器 機', /配慮|心配|注意|世話|体調|安全|健康|周囲|細か|細部|隅々|気遣|気遣い|気づか/u, /苗|木材|林業|配布|配付|植[え樹]|記念品|果樹|伐採/u);
+frame('目を配る', '目', '芽', /周囲|注意|警戒|安全|見回|見張|観察|細部|監視|隅々|見守|まわり/u, /苗|種|作物|育て|植[え樹]|園芸|発芽|栽培|配布/u);
+frame('機を逸する', '機', '気 期 器', /好機|機会|チャンス|頃合|好条件|タイミング|逃[しす]|待[ちっ]|出遅|失敗|手遅れ|遅すぎ/u);
+frame('一目置く', '一目', '一目に', /評価|尊[敬重]|認め|実力|力量|技量|実績|実力者|敬意|才能/u, /碁盤|囲碁|碁石|目盛/u);
+frame('手を打つ', '手を', '手に', /対策|防[止ぐ]|予防|未然|早め|事前|手遅れ|回避|解決|被害|悪化|先回り/u, /注射|鍼|針|釘|ボール|手術|麻酔|薬|ワクチン|掌/u);
+frame('手も足も出ない', '出', '出さ', /相手|対戦|強豪|強敵|惨敗|圧倒|歯が立た|完敗|到底|難問|かなわ|実力差/u, /暴力|けんか|喧嘩|警告|殴|蹴/u);
+frame('音を上げる', '音を上', '根を下 根を上', /我慢|苦し|耐え|疲[れ労]|根負け|投げ出|限界|諦め|あきらめ|つら[いく]|へとへと|過酷/u,
+  /値段|物価|価格|料金|引き上げ|値上|売買|商品|土地|移植|根付|土壌|樹木|植物|鉢|農業/u);
+frame('声を大にする', '大', '台 題 第', /主張|訴え|強調|叫|伝え|言いた/u);
+frame('断腸の思い', '断腸', '団長', /苦渋|泣く泣く|無念|胸を痛め|断念|苦[し痛]|やむなく|辞退|決断|諦め|別れ|中止|手放/u,
+  /団員|団体|楽団|使節|応援団|一座|消防団|劇団|団長[はがも]|率い/u);
+frame('羽を伸ばす', '伸ば', '延ば', /休日|束の間|休暇|休み|仕事|旅行|息抜き|気分転換|温泉|休養|旅先|リゾート/u, /鳥|翼|模型|羽根|虫|昆虫/u);
 frame('肝を冷やす', '冷や', '濡ら 湿ら 温め 冷ま 凍ら 乾か 焦が 流 冷却', DANGER);
 frame('肝を冷やす', '肝', '胃 腎 腹 心臓 肺', DANGER);
 frame('目を見張る', '見張', '引っ張 張 突っ張 引き張 見守 見開け', SURPRISE);
@@ -108,7 +129,9 @@ frame('身に染みる', '染み', 'にじみ 滲み しみ込み 染まり', /�
 frame('油を売る', '売', '練 絞 煎 盛', /仕事|途中|サボ|さぼ|立ち話|無駄話|雑談|寄り道|遅刻|勤務|戻ら|上司|叱/u);
 frame('波に乗る', '乗', '座 走 渡 浸', /流行|勢い|調子|人気|景気|連勝|成功|好調|成長|ブーム/u, /波乗り|海|サーフ|水上|船/u);
 frame('歯止めをかける', '止め', '車 留め 型 切れ', /増加|上昇|減少|悪化|流出|低下|下落|暴走|被害|拡大|加速|少子|過疎|上がり|膨張/u);
-frame('拍車をかける', '車', '子 手 動 節', /増加|上昇|減少|悪化|流出|低下|下落|暴走|被害|拡大|加速|少子|過疎|上がり|膨張/u);
+frame('拍車をかける', '車', '子 手 動 節',
+  /増[加水大幅産]|上昇|減少|悪化|流出|低下|下落|暴走|被害|拡大|加速|少子|過疎|上がり|膨張|混乱|混雑|激化|高騰|停滞|衰退/u,
+  /音楽|楽譜|演奏|太鼓|リズム|メトロノーム|観客|喝采|客席|舞台/u);
 frame('見切りをつける', '切り', '送り 直し 込み 納め', FAILURE);
 frame('胸を痛める', '痛め', '痛めつけ 傷めつけ', /被害|犠牲|事故|事件|悲し|心配|ニュース|報道|様子|境遇|現状/u);
 frame('胸を痛める', '胸', '棟');
@@ -207,7 +230,7 @@ interface Match {
   end: number;
   replacement: string;
   phrase: string;
-  quoted?: boolean;
+  contextual?: boolean;
 }
 
 const MODIFIER = /^(?:ふと|思わず|ぐっと|つい|うっかり|少し|もう一度|そっと|静かに|大きく|すっかり|しっかり|さらに|一層|強く|何度も|深く|大いに|ついに|とうとう|やっと|ようやく)/u;
@@ -275,7 +298,8 @@ function createBlendMatcher(forms: ReadonlyMap<string, Form>, permitted: Readonl
         if (SURROUNDINGS.test(nearby) || scene.literal?.test(nearby) || !scene.cues.test(outside)) continue;
         const replacement = anchor + adverb + after[j].surface;
         if (found && (found.end !== end || found.replacement !== replacement)) return;
-        found = { phrase, replacement, end };
+        // 連用形の後に別の動詞が続く場合は単独の活用より長い、文脈付きの解を優先する。
+        found = { phrase, replacement, end, contextual: surface.length > 2 && /[いきぎしちびみり]ま[いくき]/u.test(surface) };
         break;
       }
     }
@@ -291,6 +315,9 @@ function alteredConclusion(phrase: string, actual: string, common: number): bool
   const seen = actual.slice(common);
   if (expected.length > 4 || seen.length > 4) return false;
   if (expected === 'たる' && seen === 'てる') return true;
+  if (expected === 'ある' && seen === 'なし' && /度|回/u.test(phrase)) return true;
+  if (expected === 'あり' && seen === 'のみ' && phrase.includes('あれば')) return true;
+  if (expected === 'ず' && seen === 'える' && phrase.includes('を')) return true;
   if (/^(?:ならず|しかず)$/u.test(expected)) return /^[一-龠][ぁ-ゖ]{0,2}ず$/u.test(seen) && !/^(?:如|若)かず$/u.test(seen);
   if (/(?:す|る|う|く|む|ぶ|つ|ぬ|ぐ)$/u.test(phrase) && expected.length === 1) {
     return /^(?:[わかがさたなばまら]ず|[れせて]る|す)$/u.test(seen);
@@ -301,21 +328,38 @@ function alteredConclusion(phrase: string, actual: string, common: number): bool
   return false;
 }
 
+// 引用の全体が一致する場合だけ、短い固定句の格や係助詞を照合する。
+// 「猫の小判」のように通常の名詞句としても通る「の」は一律に直さない。
+function changedMarker(phrase: string, actual: string, at: number): boolean {
+  if (at < 1 || at >= phrase.length - 1 || phrase.length !== actual.length ||
+      phrase.slice(at + 1) !== actual.slice(at + 1)) return false;
+  const expected = phrase[at], observed = actual[at];
+  if (expected === 'は') return observed === 'を' || (observed === 'に' && /て[一-龠][ぁ-ゖ]$/u.test(phrase));
+  if (expected === 'の') return observed === 'を' || (observed === 'に' && /こそ|嶺|まま/u.test(phrase));
+  if (expected === 'を') return /[がで]/u.test(observed) && /[一-龠ぁ-ゖ][ぶするよ]$/u.test(phrase);
+  if (expected === 'に') return (observed === 'で' && phrase[at + 1] === 'は') ||
+    (observed === 'の' && /ぬ.+なし$|^焼け石/u.test(phrase));
+  return false;
+}
+
 function matchQuotedSaying(text: string, start: number, phrases: readonly string[], known: ReadonlySet<string>): Match | undefined {
   if (text[start - 1] !== '「' && text[start - 1] !== '『') return;
-  const actual = /^([一-龠々ぁ-ゖァ-ヺー]{6,24})[」』]/u.exec(text.slice(start, start + 25))?.[1];
-  if (!actual || known.has(actual)) return;
+  const actual = /^([一-龠々ぁ-ゖァ-ヺー]{4,24})[」』]/u.exec(text.slice(start, start + 25))?.[1];
+  if (!actual || known.has(actual) || text[start + actual.length] !== (text[start - 1] === '「' ? '」' : '』')) return;
+  const around = contextAround(text, start - 1, start + actual.length + 1);
+  if (/作品名|題名|タイトル|商品名|番組名|映画|漫画|ゲーム|もじり|もじっ|言葉遊び|誤用例|誤記例|パロディ/u.test(around)) return;
   let match: Match | undefined;
   for (const phrase of phrases) {
     if (Math.abs(phrase.length - actual.length) > 2) continue;
-    let left = 2;
+    let left = 1;
     while (left < phrase.length && actual[left] === phrase[left]) left++;
-    if (alteredConclusion(phrase, actual, left)) {
+    if (changedMarker(phrase, actual, left) ||
+        (phrase.length >= 6 && actual.length >= 6 && alteredConclusion(phrase, actual, left))) {
       if (match && match.phrase !== phrase) return;
-      match = { end: start + actual.length, replacement: phrase, phrase, quoted: true };
+      match = { end: start + actual.length, replacement: phrase, phrase, contextual: true };
       continue;
     }
-    if (phrase.slice(-2) !== actual.slice(-2)) continue;
+    if (left < 2 || phrase.slice(-2) !== actual.slice(-2)) continue;
     let right = 2;
     const limit = Math.min(phrase.length, actual.length);
     while (right + left < limit && actual[actual.length - right - 1] === phrase[phrase.length - right - 1]) right++;
@@ -324,7 +368,7 @@ function matchQuotedSaying(text: string, start: number, phrases: readonly string
     const changedCase = /^(?:から|に|へ|を|で)$/u.test(before) && /^(?:から|に|へ|を|で)$/u.test(after);
     if (!changedCase && (!/^[一-龠][一-龠ぁ-ゖ]{0,2}$/u.test(before) || !/^[一-龠][一-龠ぁ-ゖ]{0,2}$/u.test(after))) continue;
     if (match) return;
-    match = { end: start + actual.length, replacement: phrase, phrase, quoted: true };
+    match = { end: start + actual.length, replacement: phrase, phrase, contextual: true };
   }
   return match;
 }
@@ -333,6 +377,7 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
   const forms = new Map(Array.from(source, form => [form.phrase, form]));
   const permitted = new Set([...forms.keys(), ...IDIOM_ALTERNATIVES]);
   const blend = createBlendMatcher(forms, permitted);
+  const voice = createIdiomVoiceMatcher(permitted, ADVERB);
   const recover = createIdiomSenseMatcher(forms, ADVERB, SURROUNDINGS);
   const selectPredicate = createPredicateSelection(forms.keys(), ADVERB);
   const valency = createValencyMatcher(forms.keys(), ADVERB);
@@ -361,8 +406,8 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
   const sayings = new Set(IDIOM_SAYINGS);
   const quoted = new Map<string, string[]>();
   for (const phrase of sayings) {
-    if (phrase.length < 6 || phrase.includes('如かず') && sayings.has(phrase.replace('如かず', 'しかず'))) continue;
-    const prefix = phrase.slice(0, 2);
+    if (phrase.length < 4 || phrase.includes('如かず') && sayings.has(phrase.replace('如かず', 'しかず'))) continue;
+    const prefix = phrase[0];
     quoted.set(prefix, [...(quoted.get(prefix) ?? []), phrase]);
   }
   const selected = new Set(FRAMES.map(frame => frame.head));
@@ -396,6 +441,8 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
 
   return (text: string, start: number, tokens: readonly Token[] = [], tokenIndex = 0): Match | undefined => {
     if (tokens[tokenIndex]?.start < start && tokens[tokenIndex].end > start && tokens[tokenIndex].posDetail1 === '固有名詞') return;
+    const use = voice(text, start);
+    if (use) return use;
     const doubt = matchDoubtSense(text, start);
     if (doubt) return doubt;
     const relation = matchNounRelation(text, start, tokens, tokenIndex);
@@ -403,7 +450,7 @@ export function createIdiomMeaningMatcher(source: Iterable<Form>) {
     if (relation === null) return;
     if (relation) return relation;
     const prefix = text.slice(start, start + 2);
-    const phrases = quoted.get(prefix);
+    const phrases = text[start - 1] === '「' || text[start - 1] === '『' ? quoted.get(text[start]) : undefined;
     const saying = phrases && matchQuotedSaying(text, start, phrases, permitted);
     if (saying) return saying;
     const bucket = index.get(prefix);

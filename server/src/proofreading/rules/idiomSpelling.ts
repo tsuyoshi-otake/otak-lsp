@@ -1,11 +1,13 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { IDIOM_HEADWORDS } from './idiomHeadwords';
+import { COMPOUND_ENTRIES } from './idiomCompounds';
+import { CaseVariant, caseVariants, fitsIdiomCase } from './idiomCase';
 import { indexPredicateRepairs, matchIdiomFragments } from './idiomFragments';
 import { createNounFragmentMatcher } from './idiomNounSpelling';
-import { indexIdiomReadings, matchIdiomReading } from './idiomReading';
+import { indexIdiomReadings, matchIdiomReading, conversionKeys } from './idiomReading';
 import { createIdiomMeaningMatcher } from './idiomMeaning';
 import { isIchidan } from './idiomVerbForms';
-import { IDIOM_SLOT_HEADWORDS } from './idiomSlotUsage';
+import { contextAround, IDIOM_SLOT_HEADWORDS } from './idiomSlotUsage';
 import { ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
 // 辞書形と活用形に共通する部分だけを索引に載せ、範囲外の語尾は書き換えない。
@@ -20,7 +22,7 @@ const GODAN_END: Readonly<Record<string, RegExp>> = {
   う: godan(/う|わ[なずぬれせ]|い[まなたそ続、]|え[ばるたて]|おう|っ[たて]/u, 'い'),
   く: godan(/く|か[なずぬれせ]|き[まなたそ続、]|け[ばるたて]|こう|い[たて]/u, 'き'),
   ぐ: godan(/ぐ|が[なずぬれせ]|ぎ[まなたそ続、]|げ[ばるたて]|ごう|い[だで]/u, 'ぎ'),
-  す: godan(/す|さ[なずぬれせ]|し[まなたてそ続、]|せ[ばるたて]|そう/u, 'し'),
+  す: godan(/す|さ[なずぬれせ]|し[まなたてそ続、]|せ[ばるたて]|せな[いくかけ]|そう/u, 'し'),
   つ: godan(/つ|た[なずぬれせ]|ち[まなたそ続、]|て[ばるたて]|とう|っ[たて]/u, 'ち'),
   ぶ: godan(/ぶ|ば[なずぬれせ]|び[まなたそ続、]|べ[ばるたて]|ぼう|ん[だで]/u, 'び'),
   む: godan(/む|ま[なずぬれせ]|み[まなたそ続、]|め[ばるたて]|もう|ん[だで]/u, 'み'),
@@ -33,6 +35,7 @@ const WORD_CHAR = /[\p{Script=Han}々ァ-ヺー０-９0-9]/u;
 const HAN = /\p{Script=Han}/u;
 const PARTICLE = /[をがもにのはでとへや]/u;
 const MAX_LENGTH = 24;
+const COMPOUND_LITERALS = new Map(COMPOUND_ENTRIES.map(entry => [entry.preferred, entry.literal]));
 
 // 形の近い文字と、定型表現で同じ読みになりやすい文字。任意の漢字の置換は行わない。
 // 文脈によりどちらの字も成立する短い句は idiomLexicalVariants で扱う。
@@ -40,17 +43,19 @@ const SIMILAR = [
   '口ロ', '力カ', '夕タ', '二ニ', '八ハ', '十千', '目日', '木本', '大犬太', '未末', '鳥烏',
   '土士', '己已巳', '白百', '石右', '干千', '待持', '体休', '矢失', '治冶', '抜技',
   '針計', '線泉', '緑縁', '覚党', '情清晴', '積績', '恵惠', '戻涙', '見現', '所折',
-  '光行効功幸', '勢精声性', '海回会界', '機期器気', '言原現', '口後', '油由', '心真芯',
+  '光行効功幸', '勢精声性生制正', '海回会界', '機期器気', '言原現', '口後', '油由', '心真芯',
   '足速', '色食', '用要', '身新信', '事時字', '対体', '石積席', '進新真', '間関感',
   '運雲', '合号業', '労老', '同動堂', '頭当', '行交向', '代台第', '情状上',
   '先千線', '点天転', '門問', '当等', '皮川河', '目芽', '画我', '薬役',
-  '意異以', '利理里', '訳役', '時持', '夢無', '水粋', '方放法', '骨滑',
+  '意異以移医', '利理里', '訳役', '時持', '夢無', '水粋', '方放法', '骨滑',
   '名命明', '段団談', '深新真', '合会', '文分', '開解', '料量', '衣意', '源原',
   '躍踊', '疑擬', '悩脳', '眉繭', '胸棟', '返反', '打討撃',
   '髪紙神', '花鼻', '鼓古', '戦線', '塔等', '濾越',
+  '範半反班判版', '退体対態待帯', '霊礼令例冷零', '遇隅偶寓',
+  '引飲因印院', '論輪', '適敵的滴摘', '尽陣人甚迅神仁', '端短単探担炭', '拾捨', '模摸', '索作策昨',
   '判版', '念年', '蜂鉢', '簾廉', '角画', '泡粟', '鶴蔓', '階回', '誤謝', '易安', '郷業',
   '木気', '門角', '知地', '急磯', '兎途', '件見', '能脳', '元許', '備供', '手図', '灯東',
-  '尽陣人', '入人', '足促則', '歩帆', '聞門問', '到倒塔', '新心真', '撃劇激', '功工構効', '善全然', '同胴銅',
+  '入人', '足促則', '歩帆', '聞門問', '到倒塔', '新心真', '撃劇激', '功工構効', '善全然', '同胴銅',
   'かが', 'きぎ', 'くぐ', 'けげ', 'こご', 'さざ', 'しじ', 'すず', 'せぜ', 'そぞ', 'ただ',
   'ちぢ', 'つづ', 'てで', 'とど', 'はばぱ', 'ひびぴ', 'ふぶぷ', 'へべぺ', 'ほぼぽ',
   'つっ', 'やゃ', 'ゆゅ', 'よょ', 'ずづ', 'じぢ',
@@ -69,12 +74,17 @@ interface Form {
   stem: string;
   ending: RegExp;
   missingParticle?: number;
+  caseVariant?: CaseVariant;
   alternateEndings?: readonly RegExp[];
 }
 
 function canonical(phrase: string): Form {
   const final = phrase.slice(-1);
+  if (phrase.endsWith('来る')) return { phrase, stem: phrase.slice(0, -1), ending: /^(?:る|れ[ばな]|た|て|な[いかくけ]|ます|まし|ませ|ず|ぬ|よう|られ|させ|たい)/u };
+  if (/の込んだ$/u.test(phrase)) return { phrase, stem: phrase, ending: /^[一-龠ァ-ヺ]/u };
+  if (/の限り$/u.test(phrase)) return { phrase, stem: phrase, ending: /^(?:叫|呼|歌|訴|話|泣|声|走|戦|働|尽|生|頑張|力|打|振)/u };
   if (phrase.endsWith('する')) return { phrase, stem: phrase.slice(0, -2), ending: SURU_END };
+  if (/(?:よく|[入い]れず)$/u.test(phrase)) return { phrase, stem: phrase, ending: /^/u };
   if (phrase.endsWith('ない')) return { phrase, stem: phrase.slice(0, -2), ending: NEGATIVE_END };
   let ending = NOMINAL_END;
   if (isIchidan(phrase)) {
@@ -113,7 +123,8 @@ function indexSpellings(headwords: readonly string[]) {
   }
   const index = new Map<string, Bucket>();
   function add(key: string, form: Form): void {
-    if (key.length < (form.missingParticle ? 2 : 3) || spellings.has(key) || forms.has(key)) return;
+    // 「筋が通る」と「筋を通す」のように語幹が重なるときも、語尾まで一致した正用だけを優先する。
+    if (key.length < (form.missingParticle ? 2 : 3) || (spellings.has(key) && !form.caseVariant) || forms.has(key)) return;
     const start = key.slice(0, 2);
     let bucket = index.get(start);
     if (!bucket) {
@@ -134,7 +145,17 @@ function indexSpellings(headwords: readonly string[]) {
   for (const form of spellings.values()) {
     const { stem } = form;
     if (stem.length < 3 || !HAN.test(stem)) continue;
+    // 異体の表記は正用の索引に残し、後続の誤字候補は標準表記へまとめる。
+    const standard = stem.replace(/摸索$/u, '模索').replace(/怒涛$/u, '怒濤').replace(/^智勇/u, '知勇').replace(/銷沈$/u, '消沈');
+    if (stem !== standard && spellings.has(standard)) continue;
+    for (const variant of caseVariants(form.phrase, stem)) {
+      add(variant.key, { ...form, caseVariant: variant });
+    }
+    for (const key of conversionKeys(stem, form.phrase)) add(key, form);
     const kanji = stem.replace(/[^一-龠]/gu, '').length;
+    // 「悠々」など四字熟語の繰り返し記号は一字に数える。一般の名詞で
+    // 脱字を疑う条件は変えず、「茶を入れる」を「茶々を入れる」にしない。
+    const compound = /^[一-龠々]{4}$/u.test(stem);
     for (let i = 0; i < stem.length; i++) {
       const left = stem.slice(0, i);
       const char = stem[i];
@@ -142,23 +163,35 @@ function indexSpellings(headwords: readonly string[]) {
       const internal = i > 0 && right.length > 0;
       // 末尾の送り仮名を落とすと「手に入れる」と「手に入る」のように自他が変わる。
       if (internal && !PARTICLE.test(char) && (kanji > 2 || !HAN.test(char))) {
-        // 「持ち帰る→持帰る」のような送り仮名の省略や、「手に汗握る」の助詞省略は許容する。
-        if (HAN.test(char) || !HAN.test(left.slice(-1)) || !HAN.test(right[0] ?? '')) add(left + right, form);
+        // 使役の「せ」を除くと別の可能・受け身形になり、畳語の一字や複合動詞の
+        // 前項を除いても独立した表現になることがある。「茶を入れる」「目を開く」など。
+        const validShorter = (char === 'せ' && right.startsWith('られ')) ||
+          (left.endsWith(char) && /^[をがに]/u.test(right)) ||
+          (left.endsWith('を') && char === '見' && right.startsWith('開')) || (left + right === '不思議');
+        if (!validShorter && (HAN.test(char) || !HAN.test(left.slice(-1)) || !HAN.test(right[0] ?? ''))) add(left + right, form);
       }
       if (internal && (form.ending !== NOMINAL_END || form.alternateEndings) && /^[をが]$/u.test(char)
           && HAN.test(left.slice(-1)) && HAN.test(right[0]) && !PARTICLE.test(right)
           && !/^(?:手に汗を握|耳を貸|手を貸|目を見|足を踏み入)/u.test(stem)) {
         add(left + right, { ...form, missingParticle: i });
       }
-      if (!(char === 'の' && right.startsWith('の'))) add(left + char + char + right, form);
+      // 仮名から始まる語は、前の語の末尾との重なりを重複とみなさない（もう／うろ覚え）。
+      if (!(char === 'の' && right.startsWith('の')) && (i > 0 || HAN.test(char))) add(left + char + char + right, form);
       // 語頭の「名詞＋助詞」を逆転すると、前の句の格助詞と複合動詞をまたいでしまう。
       // 例「安全に心掛ける」の「に心掛け」は「心に掛け」の転置ではない。
       if (right.length && char !== right[0] && !(i === 0 && HAN.test(char) && PARTICLE.test(right[0]))) {
         add(left + right[0] + char + right.slice(1), form);
       }
-      if ((stem.length < 5 && kanji !== 4) || kanji < 2 || PARTICLE.test(char)) continue;
+      if ((stem.length < 5 && !compound) || kanji < 2 || PARTICLE.test(char)) continue;
       for (const other of NEIGHBOURS.get(char) ?? []) {
         if (!PARTICLE.test(other)) add(left + other + right, form);
+        // 四字熟語の二字単位の変換。片方の熟語が完全に一致し、もう片方も二字とも
+        // 読み・字形の近い場合に絞る。未知語の読みを取得できない場合にも使える。
+        if (compound && (i === 0 || i === 2) && HAN.test(other)) {
+          for (const next of NEIGHBOURS.get(right[0]) ?? []) {
+            if (HAN.test(next)) add(left + other + next + right.slice(1), form);
+          }
+        }
       }
     }
   }
@@ -238,21 +271,35 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
       // 正用や正しい活用が出現したら、その内側にある短い誤字候補も採用しない。
       const valid = bucket?.valid.find(({ stem, ending }) => text.startsWith(stem, i)
         && ending.test(text.slice(i + stem.length, i + stem.length + 5)));
-      if (valid && !meaning?.quoted) {
-        i += valid.stem.length - 1;
-        continue;
-      }
+      // 短い正用形に続く格や活用が崩れた場合だけ、同じ開始位置の長い見出しも調べる。
+      const protectedLength = valid && !meaning?.contextual ? valid.stem.length : 0;
       let target: Form | undefined;
       let end = i;
       let ambiguous = false;
       for (const length of bucket?.lengths ?? []) {
-        if (i + length > text.length) continue;
+        if (length <= protectedLength || i + length > text.length) continue;
         const choices = bucket?.targets.get(text.slice(i, i + length));
         if (!choices) continue;
         const suffix = text.slice(i + length, i + length + 5);
         for (const candidate of Array.isArray(choices) ? choices : [choices]) {
+          if (protectedLength) {
+            const variant = candidate.caseVariant;
+            if (!variant) continue;
+            if (variant.offset < protectedLength) {
+              // 「合う／合わせる」など短い自動詞の使役・可能にも見えるときは、
+              // 実際の解析が一語の他動詞を返した場合に限って主格を見直す。
+              const predicate = tokens[tokenIndex + 2];
+              if (!variant.checkObject || variant.marker !== 'が' || !predicate?.isVerb()
+                  || predicate.start !== i + variant.offset + 1 ||
+                  predicate.baseForm !== candidate.phrase.slice(variant.offset + 1)) continue;
+            }
+          }
           if (!candidate.ending.test(suffix) && !candidate.alternateEndings?.some(ending => ending.test(suffix))) continue;
           if (candidate.missingParticle && !isParticleGap(text, i, i + length, candidate.missingParticle, tokens, tokenIndex)) continue;
+          if (candidate.caseVariant && !fitsIdiomCase(candidate.caseVariant, text, i, tokens, tokenIndex)) continue;
+          // 四字熟語とそれを含む句、能動形と受け身形など、適用結果の等しい候補は競合しない。
+          if (target && target.stem !== candidate.stem && (candidate.stem === target.stem + text.slice(end, i + length) ||
+              target.stem === candidate.stem + text.slice(i + length, end))) continue;
           if (target && target.stem !== candidate.stem) {
             ambiguous = true;
             break;
@@ -265,6 +312,10 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
         }
         if (ambiguous) break;
       }
+      if (protectedLength && !target) {
+        i += protectedLength - 1;
+        continue;
+      }
       if (reading) {
         if (target && target.stem !== reading.replacement + text.slice(reading.end, end)) continue;
         end = reading.end;
@@ -272,8 +323,19 @@ export function createIdiomSpellingChecker(expressions: readonly string[]) {
       if (!target && !reading) end = meaning?.end ?? fragment?.end ?? i;
       const suggestion = reading?.replacement ?? target?.stem ?? meaning?.replacement ?? fragment?.replacement;
       if (!suggestion || ambiguous || (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(i, ctx.bracketRanges))) continue;
+      // 創作の題や固有の技名では、四字熟語の一字を意図的に変えることがある。
+      if (end === i + 4 && /^[一-龠々]{4}$/u.test(suggestion)) {
+        const quoted = (text[i - 1] === '「' && text[end] === '」') || (text[i - 1] === '『' && text[end] === '』');
+        const context = quoted ? contextAround(text, i - 1, end + 1, 32) : contextAround(text, i, end, 32);
+        if (COMPOUND_LITERALS.get(suggestion)?.test(context) ||
+            /タイトル|題名|作品名|技名|必殺技|商品名|店名|番組名|言葉遊び|駄洒落|当て字|もじ[っるり]|パロディ/u.test(context)) continue;
+      }
       if (target && !reading && expandsValidNoun(text.slice(i, end), target.stem, text, i)) continue;
       const from = !target && fragment ? fragment.start : i;
+      // 「会心の」は作品やプレーを自由に修飾できる。一＋助数詞も成立するため、
+      // 後続名詞だけを「一撃」に変えるのは、同音の誤変換に限る。
+      if (suggestion.endsWith('の一撃') && text.startsWith(suggestion.slice(0, -1), from) &&
+          !/^[劇激戟]$/u.test(text.slice(from + suggestion.length - 1, end))) continue;
       const start = ctx.offsetToPosition(from);
       const taken = occupied.get(start.line);
       if (taken) {

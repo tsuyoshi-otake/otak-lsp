@@ -328,6 +328,10 @@ export function checkWordUsage(ctx: ProofreadingRuleContext, tokens: readonly To
           if (!entry.preceding.accepts(previous)) continue;
         }
       }
+      const word = typeof entry.suggestion === 'string' ? entry.suggestion : entry.suggestion(match[0]);
+      // 期限・対象の制限や今後の予定では「まし。」は「ます」の打ち違いとも取れる。
+      const present = match[0] === 'まし' && word === 'ました' &&
+        /(?:に限り|とし|となり|を要し|に該当し|願い|(?:今後|来週|明日|来月|翌日|次回)[^。！？\r\n]{1,24})$/u.test(ctx.text.slice(Math.max(0, match.index - 28), match.index));
       diagnostics.push({
         range: {
           start: ctx.offsetToPosition(match.index),
@@ -335,8 +339,8 @@ export function checkWordUsage(ctx: ProofreadingRuleContext, tokens: readonly To
         },
         code: entry.code,
         severity: entry.severity,
-        suggestions: [typeof entry.suggestion === 'string' ? entry.suggestion : entry.suggestion(match[0])],
-        message: entry.message,
+        suggestions: present ? ['ます', word] : [word],
+        message: present ? '現在や予定なら「ます」、過去なら「ました」を使います。' : entry.message,
       });
     }
   }

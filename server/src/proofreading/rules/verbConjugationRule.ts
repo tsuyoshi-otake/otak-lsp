@@ -32,6 +32,19 @@ const IRREALIS_FROM_POTENTIAL: Readonly<Record<string, string>> = { れ: 'ら', 
 const PAST = /^(?:た|たり|たら|だ|だり|だら)$/u;
 const MODERN_END = /^[。！？!?、，]$/u;
 
+// 語幹を名詞などに切り離し、語尾を別の動詞（「くれ」「すれ」等）と解析する場合。
+// 任意の名詞を許すと「申請すれば」「お話すれば」も仮定形の誤りになってしまう。
+const SPLIT_GODAN_STEMS: Readonly<Record<string, RegExp>> = {
+  く: /^[歩焼解聞書働咲磨続描動開届置築招引吹巻]$/u,
+  ぐ: /^[泳急防継嗅稼注漕騒脱]$/u,
+  ぶ: /^[運並遊選学呼飛喜結転]$/u,
+  う: /^[洗歌買使払拾習笑思迷通会追救]$/u,
+  つ: /^[待持立打勝育放保]$/u,
+  る: /^[切走帰作取売送乗入守登終踊]$/u,
+  む: /^[読飲休頼進悩積住編踏包噛]$/u,
+  す: /^(?:[話探貸渡戻流残返消押指直出]|落と|動か|起こ|過ご|生か|試|見直)$/u
+};
+
 interface Change {
   from?: Token;
   to: Token;
@@ -231,6 +244,10 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
   }
   const { stem, continuative, irrealis, onbin, potential } = form;
   const writtenPastStem = stem + onbin;
+  if (verb.baseForm.endsWith('う') && verb.conjugationForm === '未然形' && verb.surface === stem + irrealis &&
+      (next.surface === 'た' && isPast(next) || next.surface === 'て' && isTe(next))) {
+    return { to: verb, suggestions: [writtenPastStem], message: 'ワ行五段動詞は「た」「て」の前で促音便になります。' };
+  }
   // 「遊びたさ」「読みたそうな」の願望の「た」が、過去の「た」と解析される場合がある。
   // 連用形と接尾語の組で判別し、撥音便の「読んた」や過去の伝聞とは区別する。
   if (verb.surface === stem + continuative && next.surface === 'た' &&
@@ -247,6 +264,11 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
   // 一段動詞の連用形に余計な促音が付くと、一字だけの非自立動詞に分割される。
   if (verb.conjugation.startsWith('一段') && verb.conjugationForm === '連用形' && verb.surface === stem &&
       /\p{Script=Han}/u.test(stem)) {
+    // 口語の引用「って言う」は残す。次の動作が受身のときに限る。
+    if (next.surface === 'って' && after?.isVerb() && after.conjugationForm === '未然形' &&
+        last?.isVerb() && /^(?:れる|られる)$/u.test(last.baseForm) && !/^(?:言う|聞く|呼ぶ|書く|読む|尋ねる|聞かせる)$/u.test(after.baseForm)) {
+      return { from: next, to: next, suggestions: ['て'], message: '一段動詞の連用形に「て」を続ける場合、促音は入りません。' };
+    }
     if (next.surface === 'っ' && next.posDetail1 === '非自立' &&
         after && (isPast(after) || isTe(after)) && /^[たて]/u.test(after.surface)) {
       return { from: next, to: after, suggestions: [after.surface], message: '一段動詞の連用形には「た」「て」を直接つなげます。' };
@@ -290,6 +312,9 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
     return { to: verb, suggestions: [stem + irrealis], message: '否定の「ず」は連用形ではなく未然形に続けます。' };
   }
   if (verb.surface === verb.baseForm) {
+    if (next.surface === 'なかっ' && next.baseForm === 'ない' && after && isPast(after)) {
+      return { to: verb, suggestions: [stem + irrealis], message: '過去を否定するときは、動詞の未然形に「なかった」を続けます。' };
+    }
     if (next.surface === 'ながら' || /^(?:たい|たく|たかっ|たけれ|すぎ|過ぎ)$/u.test(next.surface)) {
       return { to: verb, suggestions: [stem + continuative], message: '「ながら」「たい」「すぎる」は動詞の連用形に続けます。' };
     }
@@ -304,7 +329,8 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
       next.surface === 'ない' && next.baseForm === 'ない' && /[一-龯]/u.test(stem)) {
     return { to: verb, suggestions: [stem + irrealis], message: '動詞の否定には未然形を用います。' };
   }
-  if (potential && verb.surface === stem + continuative && next.surface === 'れ' && after?.surface === 'ば') {
+  if (potential && (verb.surface === stem + continuative || verb.surface === verb.baseForm) &&
+      next.surface === 'れ' && after?.surface === 'ば') {
     return { to: next, suggestions: [stem + potential], message: '五段動詞の仮定形はエ段に「ば」を続けます。' };
   }
   if (verb.surface === stem + irrealis && onbin === 'っ' && next.surface === 'って') {
@@ -359,6 +385,8 @@ function checkModernConjugation(verb: Token, next: Token, after?: Token, last?: 
   const possibleInvitation = verb.baseForm === 'おく' && verb.surface === 'おい' && next.surface === 'で' && !isTe(previous);
   if (onbin && !possibleInvitation && verb.surface === writtenPastStem && (isPast(next) || isTe(next) || preparatoryAuxiliary) &&
       !hasExpectedVoice(next, form)) {
+    // 仮名の「ぬい」は「脱ぐ」「抜く」どちらの連用形でもある。衣類は contextualInflection で扱う。
+    if (verb.surface === 'ぬい') return undefined;
     const unvoiced = next.surface.replace(/^だ/u, 'た').replace(/^で$/u, 'て');
     const voiced = next.surface.replace(/^た/u, 'だ').replace(/^て$/u, 'で');
     return { from: next, to: next, suggestions: [form.voiced ? voiced : unvoiced], message: '動詞の音便に合わせて、後ろに続く助詞や助動詞の濁りを直します。' };
@@ -407,6 +435,30 @@ function contextualInflection(text: string, token: Token, next: Token, after?: T
   const before = () => text.slice(Math.max(0, token.start - 24), token.start);
   const replaceStem = (replacement: string, message: string): Change =>
     ({ to: token, suggestions: [replacement], message, severity: DiagnosticSeverity.Information });
+  if (/^(?:消し|残し|話し|貸し|渡し|戻し|動かし|探し|出し|直し|流し)$/u.test(token.surface) && next.baseForm === 'ない' &&
+      /を(?:すぐには|まだ|決して|絶対に|もう|当分|しばらく)?$/u.test(before())) {
+    return replaceStem(token.surface.slice(0, -1) + 'さ', 'サ行五段動詞の否定は「さない」を使います。');
+  }
+  if (token.surface === 'えっ' && isPast(next) && /(?:教|覚|考|伝|答|迎|支|与|整|終|見|増|変|越|超|加|抑|訴)$/u.test(before())) {
+    return replaceStem('え', '一段動詞の過去形に「っ」を入れません。');
+  }
+  if (token.surface === 'きっ' && isPast(next) && /(?:ことが|ことも|ように|無事に|準備が|完成が)で$/u.test(before())) {
+    return replaceStem('き', '可能を表す「できる」の過去形は「できた」です。');
+  }
+  if (token.surface === 'しる' && token.isVerb() && /(?:勉強|研究|運動|準備|練習|洗濯|料理|掃除|仕事|訓練|作業|体操|整理|確認|読書|散歩|宿題|検査|手入れ)を(?:毎[日朝晩夜週月回]|いつも|必ず|定期的に|よく)$/u.test(before())) {
+    return replaceStem('する', '行為を実行する意味なら「する」を使います。');
+  }
+  // 「ぬく」も活用としては正しい。衣類が目的語で、間に入るのが場所や様態に限られるときだけ濁音を提案する。
+  if (token.surface === 'ぬい' && token.baseForm === 'ぬく' && /^(?:て|た)$/u.test(next.surface) &&
+      /(?:靴|くつ|ブーツ|履物|下駄|草履|靴下|足袋|服|着物|上着|シャツ|ズボン|コート|帽子|手袋|制服|ジャケット|パジャマ|ユニフォーム)を(?:[一-龯ァ-ヶー]{1,8}で)?(?:そっと|急いで|ゆっくり|すぐに)?$/u.test(before())) {
+    return { from: next, to: next, suggestions: [next.surface === 'て' ? 'で' : 'だ'],
+      severity: DiagnosticSeverity.Information, message: '身に着けた物を外す意味の「ぬぐ」は「ぬいで」「ぬいだ」と活用します。' };
+  }
+  // 「積もる」「見積もる」の語幹を「積む」の意志形の一部と解析する場合がある。
+  if (token.surface.endsWith('積も') && token.conjugationForm === '未然ウ接続' &&
+      (isTe(next) || isPast(next)) && /^[てた]$/u.test(next.surface)) {
+    return replaceStem(token.surface + 'っ', 'ラ行五段動詞の「て」「た」の前には促音が入ります。');
+  }
   if (next.surface === 'ば' && token.conjugationForm === '仮定形') {
     // 雨や雪が「降る」と、人が乗り物から「降りる」は仮定形が異なる。
     if (token.surface === '降りれ' && /(?:雨|雪|雹|霰|みぞれ|あられ|火山灰|灰|砂)が$/u.test(before())) {
@@ -440,6 +492,70 @@ function contextualInflection(text: string, token: Token, next: Token, after?: T
 }
 
 function findChange(token: Token, next: Token, after?: Token, last?: Token, previous?: Token): Change | undefined {
+  if (after?.surface === 'ば' && next.surface.length === 2 && next.surface.endsWith('れ') &&
+      (!previous || previous.pos === '助詞' || previous.pos === '記号' || previous.posDetail1 === '接尾' && previous.posDetail2 === '助数詞') &&
+      SPLIT_GODAN_STEMS[next.surface[0]]?.test(token.surface)) {
+    return { from: next, to: next, suggestions: [GODAN[next.surface[0]][3]], severity: DiagnosticSeverity.Information,
+      message: '五段動詞の仮定形は語尾をエ段にして「ば」を続けます。' };
+  }
+  if (token.isNoun() && /^(?:残|消|貸|渡|戻|動か|探|流)$/u.test(token.surface) && previous?.surface === 'を' &&
+      next.surface === 'し' && next.baseForm === 'する' && after?.baseForm === 'ない') {
+    return { from: next, to: next, suggestions: ['さ'], message: '「ない」の前はサ行五段動詞の未然形にします。' };
+  }
+  if (token.surface === '来る' && next.baseForm === 'ない' && next.pos === '助動詞') {
+    return { to: token, suggestions: ['来'], message: '「来る」の否定には「来ない」を使います。' };
+  }
+  if (token.baseForm === 'する' && token.surface === 'す' && previous?.posDetail1 === 'サ変接続' &&
+      (isPast(next) || isTe(next))) return { to: token, suggestions: ['し'], message: '「する」は「た」「て」の前で「し」に活用します。' };
+  if (token.surface === '磨ぎ' && /^(?:た|て)$/u.test(next.surface)) {
+    return { to: token, suggestions: ['磨い'], message: '「磨く」に「て」「た」を続けるときは「磨い」を使います。' };
+  }
+  if (next.surface === 'り' && after?.baseForm === 'ます' &&
+      (/^(?:始め|終え|続け|決め|集め|進め|認め|調べ|閉め|開け|伝え|教え|答え|見せ|考え)$/u.test(token.surface) ||
+       token.isVerb() && token.conjugation.startsWith('一段') && token.surface === token.baseForm.slice(0, -1))) {
+    return { to: next, suggestions: [token.surface], message: '一段動詞の連用形に直接「ます」を続けます。' };
+  }
+  // 「難し／いく／て」と分かれた場合は、形容詞を扱う側に任せて「いって」との二重指摘を避ける。
+  if (token.surface === 'いく' && next.surface === 'て' && previous) {
+    if (previous.pos === '形容詞' && previous.surface + 'い' === previous.baseForm) return;
+    if (previous.isNoun() && /^(?:高|低|安|強|弱|深|浅|長|短|明る|暖か|温か|冷た|涼し|寒|暑|狭|広|大き|小さ|美し)$/u.test(previous.surface)) {
+      return { to: token, severity: DiagnosticSeverity.Information, message: '形容詞を「て」でつなぐときは語尾を「く」にします。', suggestions: ['く'] };
+    }
+  }
+  if (token.surface === '来る' && next.surface === 'た' && isPast(next)) {
+    return { to: token, suggestions: ['来'], message: '「来る」の過去形は「来た」です。' };
+  }
+  if (token.isVerb() && next.surface === 'ったらしい') {
+    const form = inflect(token);
+    if (form?.onbin === 'っ' && token.surface === form.stem + form.continuative) {
+      return { to: token, suggestions: [form.stem], message: '「らしい」の前の過去形には促音便を使います。' };
+    }
+  }
+  if (token.isVerb() && next.surface === 'なっ' && next.baseForm === 'なる' && isPast(after) &&
+      (token.conjugationForm === '未然形' || token.conjugation.startsWith('一段') && token.conjugationForm === '連用形')) {
+    return { from: next, to: next, suggestions: ['なかっ'], message: '動詞を過去の否定にするときは「なかった」を続けます。' };
+  }
+  if (token.isVerb() && token.conjugationForm === '連用形' && next.surface === 'す' && next.posDetail1 === '接尾' &&
+      (!after || /^[。！？!?]$/u.test(after.surface))) {
+    return { from: next, to: next, suggestions: ['ます'], severity: DiagnosticSeverity.Information,
+      message: '丁寧に言い切る場合は連用形に「ます」を続けます。' };
+  }
+  // 「来る」は連体詞と解析されることもある。直後の語が否定の活用であることを確かめる。
+  if (token.surface === '来る' && next.surface === 'なかっ' && next.baseForm === 'ない' && after && isPast(after)) {
+    return { to: token, suggestions: ['来'], message: '「来る」の過去の否定は「来なかった」と書きます。' };
+  }
+  // 撥音便に誤ったガ行五段の語幹が名詞になり、接続助詞「んで」が独立する場合。
+  if (/^[泳急稼騒漕研嗅継脱塞防担仰注扇]$/u.test(token.surface) && previous?.isParticle() &&
+      (next.surface === 'んで' || (next.surface === 'ん' && after && /^[だで]$/u.test(after.surface)))) {
+    const ending = next.surface === 'んで' ? next : after!;
+    return { to: ending, suggestions: [token.surface + 'い' + ending.surface.slice(-1)], severity: DiagnosticSeverity.Information,
+      message: 'ガ行五段動詞の「ぐ」は「で」「だ」の前でイ音便になります。' };
+  }
+  // 一段動詞＋使役の「せて」や「見せて」に余分な促音が入ると「競る」の活用に分かれる。
+  if (token.isVerb() && token.conjugation.startsWith('一段') && next.surface === 'せっ' && next.baseForm === 'せる' &&
+      after?.surface === 'て' && after.posDetail1 === '接続助詞') {
+    return { from: next, to: next, suggestions: ['せ'], message: '「せて」と続ける場合は促音の「っ」を入れません。' };
+  }
   // 「届く次第発送する」は、事情を説明する「お伝えする次第です」と違い、動作の直後を表す。
   if (next.surface === '次第' && token.isVerb() && token.conjugationForm === '基本形') {
     const following = after && /^[、，]$/u.test(after.surface) ? last : after;
@@ -475,7 +591,8 @@ function findChange(token: Token, next: Token, after?: Token, last?: Token, prev
       message: '一段動詞で意向を表す場合は「ようと」と書きます。' };
   }
   // 連用形が動作を表す名詞や「～よう（方法）」と解析されたときは、前後の接続を限定する。
-  if ((previous?.posDetail1 === '格助詞' || previous?.isAdverb()) && token.pos === '名詞' &&
+  if (previous && (previous.posDetail1 === '格助詞' || previous.isAdverb() || previous.posDetail1 === '副詞化' ||
+      previous.posDetail1 === '係助詞') && token.pos === '名詞' &&
       /^(?:走り|座り|踊り|戻り|動き|届き|歩き|働き|泳ぎ|運び|使い|遊び|読み|書き|休み)$/u.test(token.surface) &&
       (next.surface === 'ない' || next.surface === 'ず') && previous.surface !== 'の') {
     const irrealis: Record<string, string> = { り: 'ら', き: 'か', ぎ: 'が', び: 'ば', い: 'わ', み: 'ま' };
@@ -551,6 +668,17 @@ function findChange(token: Token, next: Token, after?: Token, last?: Token, prev
   return undefined;
 }
 
+// 「漢字（かな）」の読みは、辞書が動詞と助動詞に分割しても活用させない。
+// 括弧全体が仮名だけで、直前の漢字列に見合う長さのときに絞る。
+function insideReading(text: string, start: number, end: number): boolean {
+  const left = /([\p{Script=Han}々]{1,16})([（(])([ぁ-ゖァ-ヺー]{0,48})$/u.exec(text.slice(Math.max(0, start - 82), start));
+  if (!left) return false;
+  const right = /^([ぁ-ゖァ-ヺー]{0,48})([）)])/u.exec(text.slice(end, end + 49));
+  if (!right || (left[2] === '（') !== (right[2] === '）')) return false;
+  const reading = left[3] + text.slice(start, end) + right[1];
+  return /^[ぁ-ゖァ-ヺー]+$/u.test(reading) && reading.length <= Array.from(left[1]).length * 4;
+}
+
 export function checkVerbConjugation(ctx: ProofreadingRuleContext, tokens: readonly Token[]): ProofreadingDiagnostic[] {
   const diagnostics: ProofreadingDiagnostic[] = [];
   for (let index = 0; index + 1 < tokens.length; index++) {
@@ -562,6 +690,10 @@ export function checkVerbConjugation(ctx: ProofreadingRuleContext, tokens: reado
     const after = tokens[index + 2]?.start === next.end ? tokens[index + 2] : undefined;
     const last = after && tokens[index + 3]?.start === after.end ? tokens[index + 3] : undefined;
     const previous = tokens[index - 1]?.end === token.start ? tokens[index - 1] : undefined;
+    // 助詞「につき」に続く「ただし」と、仮名で書いた地名の末尾を過去の助動詞とみなさない。
+    if (next.surface === 'た' &&
+        (token.surface === 'つき' && previous?.surface === 'に' && ctx.text.startsWith('ただし', next.start) ||
+         token.surface === 'たつ' && /^(?:川|山|峠|橋|町|村|駅|神社)$/u.test(after?.surface ?? ''))) continue;
     // 法令で促音を大書する「をもつて」「相まつて」などは、現代文の活用誤りと区別する。
     // 文書内に条文があっても、別の文やマスクした範囲の先には適用しない。
     if (token.surface.endsWith('つ') && next.surface === 'て' && token.isVerb()) {
@@ -571,7 +703,8 @@ export function checkVerbConjugation(ctx: ProofreadingRuleContext, tokens: reado
     }
     const change = findChange(token, next, after, last, previous) ?? contextualInflection(ctx.text, token, next, after);
     const start = change?.from ?? token;
-    if (!change || (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(start.start, ctx.bracketRanges))) {
+    if (!change || (!ctx.checkInBrackets && ctx.bracketDetector.isInsideBracket(start.start, ctx.bracketRanges)) ||
+        insideReading(ctx.text, start.start, change.to.end)) {
       continue;
     }
     diagnostics.push({

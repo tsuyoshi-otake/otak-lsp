@@ -7,7 +7,7 @@
 
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { detectHonorificCompositions } from './honorificComposition';
-import { detectHonorificDirectionPatterns } from './honorificDirectionPatterns';
+import { detectHonorificDirectionPatterns, humbleAction } from './honorificDirectionPatterns';
 import { isTypoInsideBracket, typoBracketRanges } from './typoBracketScope';
 import {
   AdvancedGrammarRule,
@@ -19,8 +19,9 @@ import {
 
 // 「お／ご〜になる」として使う語幹。接頭辞だけを条件にすると「ご病気になる」も含まれる。
 const NARU_HONORIFIC_STEMS = [
-  'ご覧', 'お見え', 'お越し', 'お帰り', 'お戻り', 'お召し上がり',
+  'ご覧', 'お見え', 'お越し', 'おいで', 'お帰り', 'お戻り', 'お召し上がり',
   'お読み', 'お書き', 'お聞き', 'お入り', 'お出かけ', 'お待ち', 'お休み',
+  'お尋ね', 'おたずね', 'お訊き', 'お見せ', 'お伝え', 'お教え', 'お貸し', 'お借り', 'ご紹介',
   'お立ち', 'お座り', 'お掛け', 'おかけ', 'お乗り', 'お降り', 'お使い', 'お選び', 'お会い',
   'お受け取り', 'お申し込み', 'お話し', 'お答え', 'お呼び', 'お集まり', 'お買い', 'お持ち',
   'お決め', 'お考え', 'お渡し', 'お付け', 'お出し', 'お受け', 'お取り', 'お泊まり', 'ご出発',
@@ -63,7 +64,7 @@ const INFLECTIONS: Inflection[] = [
 ];
 
 const FIRST_PERSON = new Set(['私', 'わたし', 'わたくし', '僕', 'ぼく', '私ども']);
-const VISIT_HONORIFICS = new Set(['お越し', 'お見え']);
+const VISIT_HONORIFICS = new Set(['お越し', 'お見え', 'おいで']);
 const RECIPIENT_HONORIFICS = new Set(['お聞き', 'お会い', 'お話し', 'お答え', 'ご説明', 'ご案内', 'ご相談', 'ご連絡']);
 const PERSONAL_ACTIONS = new Set(['お書き', 'お読み', 'お選び', 'お使い', 'お買い', 'お決め', 'お考え']);
 const REQUEST_AUXILIARIES = new Set(['いただく', '頂く', 'もらう', '貰う', 'くださる', '下さる', 'ほしい', '欲しい']);
@@ -130,7 +131,7 @@ export class HonorificErrorRule implements AdvancedGrammarRule {
       // 「私が来週、先生に〜」のように時を示す名詞の直後の読点では主語を保つ。
       const timeComma = token.posDetail1 === '読点' && previous?.pos === '名詞' && previous.posDetail1 === '副詞可能';
       if ((token.pos === '記号' && !timeComma) || (previous && previous.end !== token.start)) firstPersonSubject = false;
-      if (token.pos === '助詞' && (token.surface === 'は' || token.surface === 'が') &&
+      if (token.pos === '助詞' && (token.surface === 'は' || token.surface === 'が' || token.surface === 'も') &&
           previous?.pos === '名詞' && previous.end === token.start) {
         const root = tokens[index - 2];
         firstPersonSubject = FIRST_PERSON.has(previous.surface) ||
@@ -171,10 +172,11 @@ export class HonorificErrorRule implements AdvancedGrammarRule {
     if (/^(?:と(?:[答思尋言聞]|いう)|って|か(?:[？?。]|と|$))/u.test(text.slice(end, end + 4))) return undefined;
     // 自分だけの動作は普通の連用形に戻す。面会相手が明示された丁寧な申し出には専用の謙譲語を使う。
     const meeting = stem === 'お会い' && verb.surface === 'なり' && text[start - 1] === 'に';
-    const base = personal ? stem.slice(1) : meeting ? 'お目にかかり' : visit ? form.visit : stem + form.suru;
+    const specific = verb.surface === 'なり' ? humbleAction(stem, text.slice(Math.max(0, start - 50), start)) : undefined;
+    const base = specific ?? (personal ? stem.slice(1) : meeting ? 'お目にかかり' : visit ? form.visit : stem + form.suru);
     return {
       expression: text.slice(start, end),
-      errorType: personal || meeting ? 'inconsistent' : 'misuse',
+      errorType: personal || meeting || specific ? 'inconsistent' : 'misuse',
       correction: base + ending,
       range: { start: { line: 0, character: start }, end: { line: 0, character: end } }
     };

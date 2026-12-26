@@ -1,8 +1,12 @@
 import { definitionConcept, definitionTerms } from './technicalDefinitions';
-import { relationConcept, relationTerms } from './technicalRelations';
+import { explainsRole, relationConcept, relationTerms } from './technicalRelations';
 import { calculationContrasts } from './technicalCalculations';
 import { bindingContrasts } from './technicalBindings';
+import { identifierContrasts } from './technicalIdentifiers';
 import { trendConcept, trendTerms } from './technicalTrends';
+import { storageUnitConcept, storageUnits } from './technicalQuantities';
+import { glossaryContrasts } from './technicalGlossary';
+import { purposeConcept, purposeTerms } from './technicalPurposes';
 
 // 定義の特徴と混同しやすい用語の対応。対象語自体の正誤を断定しない。
 // 一つの特徴で複数の語を区別できるようにし、説明が曖昧なら候補を返さない。
@@ -11,8 +15,6 @@ const distinctions: Distinction[] = [
   ['比較', '代入', /値.{0,6}(?:等し|一致|大小).{0,8}(?:判定|比較|調べ|確認)/u],
   ['代入', '比較', /変数に.{0,10}(?:値|結果|数値)を(?:格納|入れ|書き込|セット)/u],
   ['剰余', '除算', /(?:割り算|除算|割った).{0,5}(?:余り|あまり)/u],
-  ['論理積', '論理和|排他的論理和', /(?:両方|ともに|全て|すべて).{0,3}(?:真|true).{0,5}(?:のみ|だけ).{0,2}(?:真|true)/u],
-  ['排他的論理和', '論理和|論理積', /(?:片方|一方|一つ)だけ.{0,3}(?:真|true).{0,5}(?:真|true)/u],
   ['昇順', '降順', /(?:小さい|古い|少ない)(?:値|数|順|もの|データ|日時|日付).{0,4}(?:先|順|から)/u],
   ['降順', '昇順', /(?:大きい|新しい|最新)(?:の)?(?:値|数|順|もの|記事|データ|日時|日付).{0,4}(?:先|順|から)/u],
   ['集合', '配列|リスト', /順序.{0,5}(?:問わず|区別せず|関係なく).{0,5}重複.{0,3}許さ/u],
@@ -38,8 +40,6 @@ const distinctions: Distinction[] = [
   ['ping', 'nslookup', /エコー応答.{0,6}(?:到達|疎通|接続)/u],
   ['レスポンス', 'リクエスト', /(?:リクエスト|要求).{0,7}返す(?:データ|内容|メッセージ|応答)/u],
   ['リクエスト', 'レスポンス', /(?:ブラウザー?|クライアント)から.{0,11}(?:送る|送信する).{0,4}要求/u],
-  ['アップロード', 'ダウンロード', /(?:手元|端末|ローカル).{0,10}(?:クラウド|サーバー?)(?:に|へ)$/u],
-  ['ダウンロード', 'アップロード', /(?:サイト|サーバー?|クラウド)から.{0,6}(?:端末|ローカル|パソコン)(?:に|へ).{0,6}を$/u],
   ['ブロードキャスト', 'ユニキャスト|マルチキャスト', /(?:全端末|全ての端末|全ノード|全ホスト).{0,5}一斉(?:に)?送信/u],
   ['ユニキャスト', 'マルチキャスト|ブロードキャスト', /(?:一対一|1対1|１対１)の(?:通信|送信)/u],
   ['スループット', 'レイテンシ', /(?:秒|分|単位時間)(?:当たり|あたり).{0,8}(?:転送|処理).{0,6}(?:データ量|データの量|件数|バイト数)/u],
@@ -101,9 +101,10 @@ for (const distinction of distinctions) {
   }
 }
 // 一文ごとに全定義を走査せず、取り違えの候補語から対応する定義のみを引く。
-const terms = new RegExp([...new Set([...byTerm.keys(), ...definitionTerms, ...relationTerms, ...trendTerms])].sort((a, b) => b.length - a.length).join('|'), 'gu');
+const terms = new RegExp([...new Set([...byTerm.keys(), ...definitionTerms, ...relationTerms, ...trendTerms, ...storageUnits, ...purposeTerms])].sort((a, b) => b.length - a.length).join('|'), 'gu');
 
 export function* technicalContrasts(text: string) {
+  yield* identifierContrasts(text);
   yield* calculationContrasts(text);
   yield* bindingContrasts(text);
   for (const match of text.matchAll(terms)) {
@@ -111,29 +112,46 @@ export function* technicalContrasts(text: string) {
     const start = match.index!;
     const end = start + word.length;
     // 欄名と数値範囲の引用は一まとまりとして扱い、別の引用や除外範囲まで越えない。
-    const prefix = text.slice(Math.max(0, start - 48), start);
-    const suffix = text.slice(end, end + 48);
+    const prefix = text.slice(Math.max(0, start - 96), start);
+    const suffix = text.slice(end, end + 96);
     const quoted = /「(?:[0-9０-９一二三四五六七八九十以上]+)?$/u.test(prefix) && suffix.startsWith('」') ||
       prefix.endsWith('『') && suffix.startsWith('』');
     const left = (quoted ? prefix.replace(/[「『]([^「」『』]*)$/u, '$1') : prefix).split(/[。！？\r\n「」『』\x60]|[ \t]{2,}/u).pop() ?? '';
     const right = (quoted ? suffix.slice(1) : suffix).split(/[。！？\r\n「」『』\x60]|[ \t]{2,}/u)[0];
     // 長い複合語の一部、識別子、並列・否定・比較を伴う記述は根拠が弱い。
     if (/[ァ-ヺー]$/u.test(left) && /^[ァ-ヺー]/u.test(word)) continue;
-    if (/[ァ-ヺー]$/u.test(word) && /^[ァ-ヺー]/u.test(right)) continue;
+    if (/[ァ-ヺー]$/u.test(word) && /^[ァ-ヺー]/u.test(right) && !/^(?:ボタン|メニュー|コマンド)(?![ァ-ヺー])/u.test(right)) continue;
     if (/^[a-zA-Z]/u.test(word) && (/[\w.\/@-]$/u.test(left) || /^[\w\/@-]/u.test(right))) continue;
     if (/(?:非|反|不|未|無|誤って|誤っても|でなく|との違い|とは異なり|ではなく|や|より)$/u.test(left)) continue;
+    if (/(?:と|または|や|・)$/u.test(left) && /^(?:処理|方式|項目)?(?:の違い|の比較|について|を比べ|の区別)/u.test(right)) continue;
     if (/^(?:ではな|ではありま|でなく|と(?:は違|は異|区別|比較|呼ばな)|じゃな|以外|や|といった|を(?:避け|使わ|用いな|禁止|やめ|除|行わ))/u.test(right)) continue;
-    if (/(?:とは呼ば|ではな|と呼ぶのは誤|と呼ぶべきでな|とは言えな|とは限ら|にあらず|に該当しな|にならな|ません)/u.test(right)) continue;
-    if (/^(?:という(?:名|商品|製品|ツール|アプリ|会社|例|語の例)|と名付けた|を例に|の一例|に似た|を使った(?:例|用例|製品)|として(?:利用|使用|格納|渡|登録|指定|与え|使))/u.test(right)) continue;
-    const reversed = /^(?:とは|というのは|という語は|の定義は|の意味は|が意味するのは|[：:＝=]|は、?.{1,40}(?:のこと|を指す|を意味|(?:仕組み|方式|処理|操作|動作|方法|値|構造|単位|機能|技術|手法)(?:です|である)))/u.test(right);
+    if (/(?:とは呼ば|ではな|と呼ぶのは誤|と呼ぶべきでな|とは言えな|とは限ら|にあらず|に該当しな|にならな|と(?:仮定|誤解|勘違い)|という(?:誤り|誤解))/u.test(right)) continue;
+    // 操作が失敗した報告や、入力を省略できないという制約は用語の否定とは区別する。
+    if (right.includes('ません') && !/^(?:アップロード|ダウンロード|必須|任意)$/u.test(word)) continue;
+    if (/(?:最[大小頻]値|平均値|中央値)/u.test(word) && /除い|除外|を除く|以外|含めず|無視し/u.test(left)) continue;
+    if (/^(?:という(?:名(?!称)|商品|製品|ツール|アプリ|会社|例|語の例)|と名付けた|を例に|に似た|を使った(?:例|用例|製品)|として(?:利用|使用|格納|渡|登録|指定|与え|使))/u.test(right)) continue;
+    const purpose = purposeConcept(word, left.trimEnd(), right.trimStart());
+    if (purpose) {
+      if (purpose !== word) yield {
+        start, end, replacement: purpose,
+        scopeStart: start - left.length - Number(quoted), scopeEnd: end + right.length + Number(quoted)
+      };
+      continue;
+    }
+    const reversed = explainsRole(word, right) ||
+      /^(?:とは|というのは|という語は|の定義は|の意味は|が意味するのは|[：:＝=]|は、?.{1,40}(?:のこと|を指す|を意味|(?:仕組み|方式|処理|操作|動作|方法|値|構造|単位|機能|技術|手法)(?:です|である)))/u.test(right);
     const definition = reversed ? right : left;
-    if (!definition || /(?:とは異な|ではな|と違|比較(?!し(?:て|、))|区別(?!せず)|の代わり|に対して|と呼ばな|ではありま)/u.test(definition)) continue;
+    if (!definition && !/^(?:昇順|降順|圧縮|展開)$/u.test(word)) continue;
+    if (/(?:とは異な|ではな|と違|比較(?!し(?:て|、))|区別(?!せず)|の代わり|に対して(?!返す|応答|返信)|と呼ばな|ではありま)/u.test(definition)) continue;
     if (/(?:たとえば|例えば|の例として|実例として|仮に|という名の|と呼ぶのは誤り)/u.test(definition)) continue;
     const trend = trendConcept(word, left, right);
-    const inferred = trend ?? definitionConcept(word, left, right, reversed) ??
+    const unit = storageUnitConcept(word, left, right);
+    const inferred = trend ?? unit ?? definitionConcept(word, left, right, reversed) ??
       relationConcept(word, left, right, reversed);
     if (inferred) {
-      if (inferred !== word && (trend || !definition.includes(inferred))) {
+      // 「縦一列」のような並び方の表現は列と行を比較する列挙ではない。
+      const evidence = inferred === '列' ? definition.replace(/縦[1１一]列/u, '') : definition;
+      if (inferred !== word && (trend || unit || !evidence.includes(inferred))) {
         yield {
           start, end, replacement: inferred,
           scopeStart: start - left.length - Number(quoted), scopeEnd: end + right.length + Number(quoted)
@@ -156,4 +174,6 @@ export function* technicalContrasts(text: string) {
       scopeEnd: reversed ? end + right.length : end
     };
   }
+  // 位置と意味が確定した既存の候補を優先し、定義に未登録の用語も補う。
+  yield* glossaryContrasts(text);
 }

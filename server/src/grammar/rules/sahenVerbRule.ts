@@ -58,6 +58,13 @@ export class SahenVerbRule implements AdvancedGrammarRule {
     for (const [pattern, suggestion] of SAHEN_VERB_PATTERNS) {
       let index = text.indexOf(pattern);
       while (index !== -1) {
+        // 「いろいろな練習をする」「家の仕事をする」の修飾語は名詞に掛かる。
+        // 「を」を外すと修飾先が失われるため、簡潔化を勧めない。
+        const before = text.slice(Math.max(0, index - 12), index);
+        if (/(?:の|な|という|こうした|そうした|[一-龯]し?い)$/u.test(before)) {
+          index = text.indexOf(pattern, index + pattern.length);
+          continue;
+        }
         results.push({
           pattern,
           unnecessaryParticle: 'を',

@@ -97,6 +97,19 @@ describe('DashTildeNormalizationRule', () => {
   });
 
   describe('Various range patterns', () => {
+    it.each([
+      '通達の８-３に規定する場合を除く。', '別紙 12-4の記載を参照する。',
+      '7-3の定めに従い、同項を読み替える。', '規則12-35第２条に掲げるもの。',
+      '資料Aの項目1-4-9及び図3-7を示す。',
+    ])('番号の区切りに使うハイフンを保つ %s', text => {
+      expect(rule.findRangeExpressions(text)).toEqual([]);
+    });
+
+    it('番号と通常の数値範囲を区別する', () => {
+      const text = '📚図3-2から図3-4の補足は第4-6章、資料10-15ページに掲載。';
+      expect(rule.findRangeExpressions(text).map(r => r.text)).toEqual(['4-6', '10-15']);
+    });
+
     it.each(['8,200～12,300', '３，１００．２～５，９００', '45.2～87.3'])('桁区切りと小数部を保持する %s', value => {
       const text = '😀' + value + '件';
       expect(rule.findRangeExpressions(text)).toEqual([

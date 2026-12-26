@@ -8,6 +8,10 @@
 
 クライアントの入口は `client/src/extension.ts`、言語サーバーの入口は `server/src/main.ts`、共通型は `shared/src/` にあります。VSIX を作成するには `npm run package` を実行します。
 
+## 校正ルールを反復して確認する
+
+`npm run check:proofreading-change -- --list` で変更に関連するテストを確認し、`npm run check:proofreading-change` で実行できます。ファイルを指定した短い確認と大規模な測定の再開手順は[校正の開発ガイド](docs/proofreading-development.md)を参照してください。
+
 ## ドキュメントの更新
 
 | ドキュメント | 参照元 | 生成 | 検証 |

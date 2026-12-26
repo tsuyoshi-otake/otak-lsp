@@ -172,6 +172,44 @@ describe('OkuriganaVariantRule', () => {
   });
 
   describe('送り仮名の表記方針', () => {
+    const analyzer = new MeCabAnalyzer();
+
+    it.each([
+      '電話でお問い合わせください。',
+      '先週お問い合わせいただいた件です。',
+      '詳細は事務局にお問い合わせ願います。',
+      'お申し込みいただけます。',
+      '青い車両にお乗り換えになりました。',
+      '期限までにお届け出ください。',
+      '申込先に問い合わせてください。',
+    ])('告示でも敬語の動作に名詞の省略形を提案しない %s', async text => {
+      expect(rule.check(await analyzer.analyze(text), createContext(text, 'public-text-honkoku'))).toEqual([]);
+    });
+
+    it.each([
+      ['お問い合わせ先を記入する。', '問合せ'],
+      ['お問い合わせを受け付ける。', '問合せ'],
+      ['お問い合わせに対して回答する。', '問合せ'],
+      ['お申し込みをお願いします。', '申込み'],
+      ['お飲み物ください。', '飲物'],
+      ['御問い合わせ下さい。', 'ください'],
+    ])('名詞と補助動詞自身の表記は検査する %s', async (text, replacement) => {
+      const hits = rule.check(await analyzer.analyze(text), createContext(text, 'public-text-honkoku'));
+      expect(hits.map(d => d.suggestions)).toEqual([['「' + replacement + '」に変更する']]);
+    });
+
+    it('解説では動詞の「お問い合わせ」を名詞の表記揺れの根拠にしない', async () => {
+      const text = '問合せの際は窓口にお問い合わせください。';
+      expect(rule.check(await analyzer.analyze(text), createContext(text, 'public-text'))).toEqual([]);
+    });
+
+    it('サ変名詞の最後の「落」と、独立した動詞・複合動詞の「落し」を区別する', async () => {
+      const text = '記号が脱落する。作業が一段落した。鍵を落した。誤記を見落した。';
+      const hits = rule.check(await analyzer.analyze(text), createContext(text));
+      expect(hits.map(d => d.range.start.character)).toEqual([text.indexOf('落した', text.indexOf('鍵')), text.lastIndexOf('落した')]);
+      expect(hits.map(d => d.suggestions)).toEqual([['「落とし」に変更する'], ['「落とし」に変更する']]);
+    });
+
     it('公用文（解説・広報）では対象の送り仮名を両方許容し、他の許容形への情報診断は残す', () => {
       const text = '申込み・申し込み・取扱い・取り扱い・売上げ・贈物・買物・届出・行なう';
       const diagnostics = rule.check([], createContext(text, 'public-text'));

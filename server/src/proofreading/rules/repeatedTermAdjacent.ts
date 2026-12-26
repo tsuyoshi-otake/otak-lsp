@@ -32,6 +32,16 @@ function phraseFits(tokens: readonly Token[], first: number, mid: number, last: 
   if (next && /^(?:と|って|[！？!?])$/u.test(next.surface)) return false;
   const size = mid - first;
   const length = tail.end - head.start;
+  // 依頼の補助動詞は一度目だけ連用形や自立動詞になる場合がある。
+  // 「水をください」のような単独の呼び掛けは反復の意図を区別できない。
+  if (size === 1 && head.baseForm === 'くださる' && tokens[last].baseForm === head.baseForm &&
+      tokens[last].conjugationForm.startsWith('命令')) {
+    const prev = tokens[first - 1], prefix = tokens[first - 2];
+    return prev?.end === head.start &&
+      (prev.posDetail1 === '接続助詞' && /^[てで]$/u.test(prev.surface) ||
+       /^[おご御]/u.test(prev.surface) ||
+       prefix?.end === prev.start && prefix.pos === '接頭詞' && /^[おご御]$/u.test(prefix.surface));
+  }
   if (head.posDetail1 === '代名詞' && size < 3 &&
       !(tail.posDetail1 === '格助詞' && /^(?:[こそあ](?:ちら|れ)|ここ|そこ|あそこ)$/u.test(head.surface))) return false;
   // 「～すれば」「～したら」「～すると」。二度目の後ろにある主節が助詞の解析を変えることがある。
@@ -62,6 +72,11 @@ function phraseFits(tokens: readonly Token[], first: number, mid: number, last: 
         (next?.pos === '動詞' || next?.posDetail1 === 'サ変接続')) return true;
     // 呼び掛けや「走って走ってゴールした」のような強調を避ける。
     if (/^[てで]$/u.test(tail.surface)) {
+      // 目的語に続く「～てから」は次の動作との順序を示す。
+      const object = tokens[first - 1];
+      if (next?.surface === 'から' && next.start === tokens[last].end &&
+          object?.end === head.start && object.surface === 'を' && object.isParticle() &&
+          tail.posDetail1 === '接続助詞' && tokens[last].posDetail1 === '接続助詞') return true;
       return !!next && (next.posDetail1 === '非自立' || next.pos === '副詞' ||
         (next.pos === '動詞' && /^[ぁ-ん]+$/u.test(next.surface)));
     }
@@ -138,7 +153,7 @@ function joinedCompound(text: string, tokens: readonly Token[], i: number): Repe
 function repeatedPhrase(text: string, tokens: readonly Token[], i: number): Repetition | undefined {
   const head = tokens[i];
   if (!/^(?:名詞|動詞|副詞|接頭詞|連体詞|形容詞)$/u.test(head.pos) ||
-      /^(?:接尾|非自立|数)$/u.test(head.posDetail1)) return;
+      /^(?:接尾|非自立|数)$/u.test(head.posDetail1) && head.baseForm !== 'くださる') return;
   const start = head.start;
   // 未登録の外来語や英字名は、二回分が一語になる。短い擬音や識別子単体は扱わない。
   const next = tokens[i + 1];
@@ -188,6 +203,94 @@ function repeatedPhrase(text: string, tokens: readonly Token[], i: number): Repe
 function repeatedCharacter(tokens: readonly Token[], i: number): Repetition | undefined {
   const prev = tokens[i - 1], a = tokens[i], b = tokens[i + 1], next = tokens[i + 2];
   if (!b || a.end !== b.start) return;
+  if (next?.start === b.end) {
+    // 名詞とその格助詞の間で末尾が一字余る。地名・集団を表す語や、畳語は対象外。
+    if (next.isParticle() && /^[をのがにはへでも]$/u.test(next.surface) && b.surface.length === 1 &&
+        a.surface.endsWith(b.surface) && a.isNoun() && a.posDetail1 === '一般' &&
+        (/[ぁ-ゖ][一-龯]$/u.test(a.surface) && b.posDetail1 === '接尾' ||
+          /^[一-龯]{1,4}[ぁ-ゖ]*[みりれきしげ]$/u.test(a.surface) ||
+          a.surface.length === 1 && prev?.end === a.start && prev.surface === 'の' &&
+          /^[色声跡幅席札形姿足話靴角机本傷柿癖袋]$/u.test(a.surface))) {
+      return { last: i + 1, replacement: a.surface };
+    }
+    if (a.surface === 'だ' && b.surface === 'だ' && a.pos === '助動詞' && b.pos === '助動詞' &&
+        prev?.end === a.start && prev.conjugationForm === '連用タ接続' && prev.surface.endsWith('ん') &&
+        /^[。．]$/u.test(next.surface)) return { last: i + 1, replacement: a.surface };
+    // 連用形を使った名詞と「する」の間、または「お〜します」の連用形の末尾。
+    if (a.surface.length >= 2 && a.surface.endsWith(b.surface) && /^[いきぎしちにびみりえけげせぜねべめれ]$/u.test(b.surface) &&
+        next.baseForm === 'する' && (a.posDetail1 === 'サ変接続' ||
+          a.isVerb() && a.conjugationForm === '連用形' && prev?.surface === 'お' && prev.end === a.start)) {
+      return { last: i + 1, replacement: a.surface };
+    }
+    if (a.isVerb() && a.conjugationForm === '未然形' && a.surface.endsWith(b.surface) &&
+        /^[かがさたなばまらわ]$/u.test(b.surface) && next.surface === 'ず' && next.pos === '助動詞') {
+      return { last: i + 1, replacement: a.surface };
+    }
+    if (b.surface === 'っ' && /^[たて]$/u.test(next.surface) &&
+        (a.isAdjective() && a.surface.endsWith('かっ') ||
+         a.isVerb() && a.conjugationForm === '連用タ接続' && a.surface.endsWith('い'))) {
+      return { last: i + 1, replacement: a.surface };
+    }
+    if (a.surface === 'た' && a.pos === '助動詞' && b.surface === 'た' &&
+        (/^(?:より|ので|のに|あと|後|なら)$/u.test(next.surface) ||
+         b.pos === '助動詞' && /^[。．]$/u.test(next.surface) && prev?.end === a.start &&
+          prev.isVerb() && /^(?:連用形|連用タ接続)$/u.test(prev.conjugationForm))) {
+      return { last: i + 1, replacement: 'た' };
+    }
+    if (a.surface === 'だ' && b.surface === 'だっ' && next.surface === 'た' && prev?.isNoun() && prev.end === a.start) {
+      return { last: i + 1, replacement: b.surface };
+    }
+    if (a.isNoun() && b.surface.length === 1 && a.surface.endsWith(b.surface) && /^[ァ-ヶー]{3,}$/u.test(next.surface) &&
+        a.posDetail1 === 'サ変接続' && !/^[一二三四五六七八九十大小]$/u.test(b.surface)) {
+      return { last: i + 1, replacement: a.surface };
+    }
+    // 送り仮名が単独の助動詞・接尾辞として解析された場合に、続く助詞で名詞の境界を確認する。
+    if (b.surface.length === 1 && a.surface.endsWith(b.surface) && next.isParticle() &&
+        (a.isNoun() && /^(?:一般|形容動詞語幹)$/u.test(a.posDetail1) && a.surface.length > 1 &&
+          /^[ぁ-ゖ]$/u.test(b.surface) && (b.pos === '助動詞' || b.posDetail1 === '接尾') ||
+         a.pos === '助動詞' && a.surface === 'なり' && next.surface === 'に' ||
+         a.posDetail1 === '接尾' && b.posDetail1 === '接尾' && prev?.end === a.start &&
+           /[ぁ-ゖ]$/u.test(prev.surface) && /^[器機品剤具紙券料]$/u.test(b.surface))) {
+      return { last: i + 1, replacement: a.surface };
+    }
+    if (a.posDetail1 === 'サ変接続' && b.surface === 'すする' && /^[。．、，]$/u.test(next.surface)) {
+      return { last: i + 1, replacement: a.surface + 'する' };
+    }
+    if (a.isVerb() && a.conjugationForm === '基本形' && a.surface.length > 1 &&
+        a.surface.endsWith(b.surface) && /^[うくぐすつぬぶむる]$/u.test(b.surface) && /^[。．]$/u.test(next.surface)) {
+      return { last: i + 1, replacement: a.surface };
+    }
+    if (a.surface === 'で' && a.posDetail1 === '接続助詞' && b.surface === 'で' && b.pos === '助動詞' &&
+        prev?.end === a.start && prev.conjugationForm === '連用タ接続' &&
+        (next.isVerb() || next.posDetail1 === 'サ変接続')) {
+      return { last: i + 1, replacement: a.surface };
+    }
+    if (a.surface === 'て' && b.surface === 'てき' && next.surface === 'た' &&
+        prev?.end === a.start && prev.conjugationForm === '連用タ接続') {
+      return { last: i + 1, replacement: b.surface };
+    }
+    // サ変名詞の直後に「し」が続けて二回あり、同じ語幹の後に接続助詞や丁寧語尾がある。
+    if (prev?.end === a.start && prev.posDetail1 === 'サ変接続' && a.surface === 'し' && b.surface === 'し' &&
+        a.baseForm === 'する' && b.baseForm === 'する' && /^(?:て|た|ます|まし|ませ|たい)$/u.test(next.surface)) {
+      return { last: i + 1, replacement: a.surface };
+    }
+    // 「三週間週間延ばす」など。後ろが「時間割」「時間帯」のような複合語なら残す。
+    if (prev?.end === a.start && prev.posDetail1 === '数' && a.posDetail1 === '接尾' &&
+        a.surface === b.surface && /^(?:時間|分間|年間|週間|日間|か月|ヶ月|箇月)$/u.test(a.surface) &&
+        (next.isVerb() || next.isAdjective() || next.isParticle())) {
+      return { last: i + 1, replacement: a.surface };
+    }
+    // 終止形の語尾一字と、次の形式名詞の間に同じ仮名が余った場合。
+    if (a.isVerb() && a.conjugationForm === '基本形' && a.surface.length >= 2 &&
+        b.surface === a.surface.slice(-1) && /^[うくぐすつぬぶむる]$/u.test(b.surface) &&
+        /^(?:ため|こと|もの|よう|前|時|とき|際|場合|方法|予定|必要)$/u.test(next.surface)) {
+      return { last: i + 1, replacement: a.surface };
+    }
+    if (b.surface === 'つつ' && next.isVerb() && a.isNoun() &&
+        /^(?:ひと|ふた|みっ|よっ|いつ|むっ|なな|やっ|ここの)$/u.test(a.surface)) {
+      return { last: i + 1, replacement: a.surface + 'つ' };
+    }
+  }
   const boundary = a.surface.endsWith(b.surface[0]);
   if (!boundary && !/^(?:つつ|りり)$/u.test(b.surface)) return;
   const merged = a.surface + b.surface.slice(1);
@@ -253,6 +356,27 @@ function repeatedCharacter(tokens: readonly Token[], i: number): Repetition | un
   return undefined;
 }
 
+// 二拍以上の畳語で前半か後半の一字だけを二度打ちした場合を比較する。
+// 後ろに「と」や動作が続く形に限り、擬音の繰り返し自体は消さない。
+function repeatedMora(text: string, token: Token) {
+  if (token.isParticle() || token.posDetail1 === '固有名詞' || !/^[ぁ-ゖ]/u.test(token.surface)) return;
+  const start = token.start;
+  for (const size of [3, 2]) {
+    const end = start + size * 2 + 1;
+    const input = text.slice(start, end);
+    if (input.length !== size * 2 + 1 || !/^[ぁ-ゖ]+$/u.test(input) ||
+        !/^(?:と|し[たてま]|する|\p{Script=Han})/u.test(text.slice(end, end + 3))) continue;
+    for (let i = 1; i < input.length; i++) {
+      if (input[i] !== input[i - 1]) continue;
+      const restored = input.slice(0, i) + input.slice(i + 1);
+      if (restored.slice(0, size) !== restored.slice(size) || /^(.)\1+$/u.test(restored)) continue;
+      if (i === 1 && token.surface.length === 1 || text.startsWith(restored.slice(0, size), end)) continue;
+      return { end, replacement: restored };
+    }
+  }
+  return;
+}
+
 export function checkAdjacentRepetitions(
   ctx: ProofreadingRuleContext, tokens: readonly Token[], diagnosed: Set<number>
 ): ProofreadingDiagnostic[] {
@@ -265,16 +389,18 @@ export function checkAdjacentRepetitions(
     const start = tokens[i].start;
     if (diagnosed.has(start)) continue;
     const match = repeatedPhrase(ctx.text, tokens, i) ?? repeatedCharacter(tokens, i);
-    if (!match || ctx.bracketDetector.isInsideBracket(start, excluded)) continue;
-    const end = tokens[match.last].end;
+    const issue = match ? { end: tokens[match.last].end, replacement: match.replacement } : repeatedMora(ctx.text, tokens[i]);
+    if (!issue || ctx.bracketDetector.isInsideBracket(start, excluded)) continue;
+    const { end, replacement } = issue;
     diagnosed.add(start);
     issues.push({
       code: 'kana-usage', severity: DiagnosticSeverity.Information,
       message: '文字や語句を重ねて入力していないか確認してください。',
       range: { start: ctx.offsetToPosition(start), end: ctx.offsetToPosition(end) },
-      suggestions: [match.replacement]
+      suggestions: [replacement]
     });
-    i = match.last;
+    if (match) i = match.last;
+    else while (tokens[i + 1]?.start < end) i++;
   }
   return issues;
 }

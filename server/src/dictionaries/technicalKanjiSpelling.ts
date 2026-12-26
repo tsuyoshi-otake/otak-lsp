@@ -14,10 +14,13 @@ const headwords = new Set(`
   開発 設計 運用 本番 環境 構築 方法 改善 対応 資料 資源 文書 製品 品質 制作 提供 一時 常時
   初期 低温 高温 製造 受付 顔認証 互換性 拡張子 解凍 記憶 番号 配列 帯域 周波数
   警告 異常 正常 自動的 手動 手順書 仕様書 倍率 直後 直前 日時 応答 照合 精度 解析
+  頻度 比率 効率 圧縮率 使用率 利用率 稼働率 占有率 成功率 失敗率 変換率
+  正規表現 論理式 数式 条件式 計算式 代入式 演算式
+  主記憶 補助記憶 冷却 加熱 放熱 増幅 増幅器 変換器 測定器 検出器 計測器
 `.trim().split(/\s+/u));
 
 // 字形や部首を取り違える組み合わせ。実在する語や複数候補がある場合は判定を保留する。
-const confusions = [
+export const kanjiConfusions = [
   '示時', '除徐余', '棄器', '認忍', '録緑', '索素', '定低走', '加化', '入人', '更便', '消悄',
   '字宇', '白自', '順願頂純', '動働乍', '始姶', '了子', '機幾', '理埋', '果菓', '開聞', '続読',
   '信倌', '度変', '延廷', '配敗', '限眼艮', '路露', '権催', '子予', '有右', '歴暦', '域城',
@@ -27,10 +30,11 @@ const confusions = [
   '設没', '下卞', '発登', '検険', '管官', '報幸', '積績', '再両', '性姓', '許計', '証症正',
   '存在', '定亭', '害外', '集拾', '索策', '力カ', '張帳', '送装', '凍東', '止上',
   '了量', '信進伸真', '号呉', '化花', '性牲', '境鏡', '憶億', '測則', '像象', '量最',
-  '元源', '常賞', '告古', '的敵', '書所', '様用', '列烈'
+  '元源', '常賞', '告古', '的敵', '書所', '様用', '列烈',
+  '率律', '頻瀕', '限減', '現見', '式識', '域或戎', '置直値', '器期', '幅副'
 ];
 // 技術語とは別の意味を持つ語は、単独でも接辞を伴う場合でも候補の生成対象から外す。
-const accepted = new Set([...headwords, '製作', '発信', '性質', '収録', '計画',
+const accepted = new Set([...headwords, '製作', '発信', '性質', '収録', '収拾', '計画',
   '人力', '入刀', '度数', '両生', '回教', '正明', '失配']);
 const variants = new Map<string, string | null>();
 for (const term of headwords) {
@@ -38,7 +42,7 @@ for (const term of headwords) {
     const head = term.slice(0, i);
     const tail = term.slice(i + 1);
     const candidates = [head + term[i] + term[i] + tail];
-    for (const group of confusions) {
+    for (const group of kanjiConfusions) {
       if (group.includes(term[i])) for (const other of group) candidates.push(head + other + tail);
     }
     for (const candidate of candidates) {
@@ -56,16 +60,29 @@ const suffixes = new Set(['時', '後', '前', '中', '先', '元', '時刻', '�
 export function technicalKanjiSpelling(text: string, start: number, word: string): string | undefined {
   if (word.length > 6 || /[\w./@-]/.test(text[start - 1] ?? '') ||
       /[\w/@-]/.test(text[start + word.length] ?? '') || accepted.has(word)) return;
-  // 実在する名称・他分野の用語に衝突し得る語には、同じ節の操作・対象の根拠を求める。
-  if (/転装|復源|初期花|異賞|解東/u.test(word)) {
-    const before = text.slice(Math.max(0, start - 28), start).split(/[。！？\r\n「」\x60]|[ \t]{2,}/u).pop() ?? '';
-    const after = text.slice(start + word.length, start + word.length + 28).split(/[。！？\r\n「」\x60]|[ \t]{2,}/u)[0];
-    if (!/ファイル|データ|画像|メール|通信|回線|圧縮|保存|領域|復旧|設定|記録|変数|電圧|温度|検知|装置|端末|バックアップ|アーカイブ|フォルダ/u.test(before + ' ' + word + ' ' + after)) return;
-  }
   // 漢字列の先頭は語頭とは限らない。「き電＋電流」のような混ぜ書きでは、
   // 直前が仮名で助詞による区切りも確認できなければ、重複入力と判定しない。
   const previous = text[start - 1] ?? '';
   if (word[0] === word[1] && /[ぁ-んァ-ヺー]/u.test(previous) && !/[はがをのにへとでもや]/u.test(previous)) return;
+  const candidate = lookup(word);
+  if (!candidate) return;
+  // 実在する名称・他分野の用語に衝突し得る語には、同じ節の操作・対象の根拠を求める。
+  // 「期」は時期の意味にもなるので、機器を指すと判別できる場合に限り「器」を勧める。
+  const device = word.length === candidate.length && word.includes('期') &&
+    [...word].some((char, i) => char === '期' && candidate[i] === '器');
+  if (device || /転装|復源|初期花|異賞|解東/u.test(word)) {
+    const boundary = /[。！？\r\n「」\x60]|[ \t]{2,}/u;
+    const before = text.slice(Math.max(0, start - 28), start).split(boundary).pop() ?? '';
+    const after = text.slice(start + word.length, start + word.length + 28).split(boundary)[0];
+    const evidence = device
+      ? /端子|配線|接続|回路|信号|出力|電源|電流|電圧|取り付け|取り外|設置|ケーブル/u
+      : /ファイル|データ|画像|メール|通信|回線|圧縮|保存|領域|復旧|設定|記録|変数|電圧|温度|検知|装置|端末|バックアップ|アーカイブ|フォルダ/u;
+    if (!evidence.test(before + ' ' + word + ' ' + after)) return;
+  }
+  return candidate;
+}
+
+function lookup(word: string): string | undefined {
   if (variants.has(word)) return variants.get(word) ?? undefined;
   let result: string | undefined;
   for (let i = 1; i < word.length; i++) {

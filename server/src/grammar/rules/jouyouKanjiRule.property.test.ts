@@ -8,6 +8,7 @@
 
 import * as fc from 'fast-check';
 import { JouyouKanjiRule } from './jouyouKanjiRule';
+import { MeCabAnalyzer } from '../../mecab/analyzer';
 import { Token } from '../../../../shared/src/types';
 import {
   DEFAULT_ADVANCED_RULES_CONFIG,
@@ -83,6 +84,66 @@ describe('Property-Based Tests: JouyouKanjiRule', () => {
   });
 
   describe('語の読みの提案', () => {
+    it.each([
+      ['三峯城（北野市）を見た。', '峯'],
+      ['東峯山（ひがしみねやま）に登る。', '峯'],
+      ['蓮川や霞川などの河川がある。', '蓮'],
+      ['旧蓮湖（新田川）を眺める。', '蓮'],
+    ])('地域の説明に使う地名の内側だけを保つ %s', (title, char) => {
+      const text = '🚶' + title + char;
+      const tokens = [text.indexOf(char), text.lastIndexOf(char)].map(start => createToken(char, '名詞', '一般', start));
+      const check = (excludePlaceNames: boolean) => rule.findNonJouyouKanji(text, tokens, {
+        excludePlaceNames, excludeProperNouns: false, excludeJinmeiKanji: false
+      }).map(match => match.position);
+      expect(check(true)).toEqual([text.length - 1]);
+      expect(check(false)).toHaveLength(2);
+    });
+
+    it.each([
+      ['1689（元禄二）年に始まった。', '禄'],
+      ['1689(元禄2)年の資料。', '禄'],
+      ['罹患証明書の提出を求める。', '罹'],
+      ['土塁や竪堀などの遺構が残る。', '竪'],
+    ])('由来を示す年次、公式の証書、遺構の名称を保つ %s', (text, char) => {
+      const tokens = [createToken(char, '名詞', '一般', text.indexOf(char))];
+      const check = (excludeProperNouns: boolean) => rule.findNonJouyouKanji(text, tokens, {
+        excludeProperNouns, excludePlaceNames: false, excludeJinmeiKanji: false
+      });
+      expect(check(true)).toEqual([]);
+      expect(check(false)).toHaveLength(1);
+    });
+    it.each([
+      '🏮青葉神社麹祭りの展示で麹を見た。', '🏮『月見麹音頭』の展示で麹を見た。', '🏮北国三大麹祭りの展示で麹を見た。',
+      '花麹神社の参詣客に麹を贈る。', '雪の麹は古くから親しまれている銘菓です。麹を買う。',
+    ])('祭礼、社寺、銘菓を示す名称の内側だけを固有名詞として扱う %s', text => {
+        const tokens = [text.indexOf('麹'), text.lastIndexOf('麹')].map(start => createToken('麹', '名詞', '一般', start));
+        const find = (excludeProperNouns: boolean) => rule.findNonJouyouKanji(text, tokens, {
+          excludeProperNouns, excludeJinmeiKanji: false, excludePlaceNames: false
+        }).map(m => m.position);
+        expect(find(true)).toEqual([text.lastIndexOf('麹')]);
+        expect(find(false)).toHaveLength(2);
+      });
+
+    it.each([
+      ['水が溜まった。', '溜まった', 'たまった'],
+      ['水が溜まったり流れたりする。', '溜まったり', 'たまったり'],
+      ['手すりを掴んで歩く。', '掴んで', 'つかんで'],
+      ['紙を繋ぐ。', '繋ぐ', 'つなぐ'],
+    ])('読みの注記を入れず活用を保つ %s', async (text, word, kana) => {
+      const tokens = await new MeCabAnalyzer().analyze(text);
+      const result = rule.check(tokens, createContext(text, []));
+      expect(result).toHaveLength(1);
+      expect(result[0].suggestions).toEqual(['「' + kana + '」に変更する']);
+      const { start, end } = result[0].range;
+      expect(text.slice(start.character, end.character)).toBe(word);
+    });
+
+    it('送り仮名と読みを確定できない単字には括弧付きの候補を出さない', () => {
+      const text = '溜';
+      const [hit] = rule.check([createToken(text, '名詞', '一般', 0)], createContext(text, []));
+      expect(hit.suggestions).toEqual(['ひらがな表記に変更する']);
+      expect(hit.message).not.toContain('た（まる）');
+    });
     it.each(['第十二条後段（瑕疵）を準用する。', '指定建築物瑕疵担保責任の履行を求める。'])(
       '条項の見出しと責任名の中だけ固有名詞設定を適用する %s', title => {
         const text = title + '資料に瑕疵がある。';
@@ -103,6 +164,54 @@ describe('Property-Based Tests: JouyouKanjiRule', () => {
       ).map(m => m.position);
       expect(positions(true)).toEqual([4]);
       expect(positions(false)).toEqual([1, 4]);
+    });
+    it.each([
+      '月杜村役場では申請を受け付ける。',
+      '北汐野市規則第12号を改める。',
+      '南蓮郷町条例第十七条に定める。',
+      '神奈川県南蓮郷町役場に相談する。',
+      '東汐丘町防災対策本部が発表した。',
+      '西蓮丘村教育委員会から届いた。',
+      '北汐野市産業振興課に相談する。',
+      '東汐野町の住民に聞く。',
+      '北汐野市に住んでいる。'
+    ])('役場や規則と地名の一部が一語になっても、自治体名の範囲だけを守る %s', async title => {
+      const text = title + '📄汐と蓮を調べる。';
+      const tokens = await new MeCabAnalyzer().analyze(text);
+      const positions = (excludePlaceNames: boolean) => rule.findNonJouyouKanji(
+        text, tokens, { excludeProperNouns: false, excludePlaceNames, excludeJinmeiKanji: false }
+      ).map(match => match.position);
+      const ordinary = [text.lastIndexOf('汐'), text.lastIndexOf('蓮')];
+      expect(positions(false)).toEqual([title.search(/[杜汐蓮]/u), ...ordinary]);
+      expect(positions(true)).toEqual(ordinary);
+    });
+
+    it('機関の設置者と種別を確認し、自治体名と機関名の設定を独立して扱う', async () => {
+      const text = '北汐野市立月杜小学校で噂を聞いた。';
+      const tokens = await new MeCabAnalyzer().analyze(text);
+      const found = (excludePlaceNames: boolean, excludeProperNouns: boolean) => rule.findNonJouyouKanji(
+        text, tokens, { excludeProperNouns, excludePlaceNames, excludeJinmeiKanji: false }
+      ).map(match => match.kanji).join('');
+      expect(found(false, false)).toBe('汐杜噂');
+      expect(found(true, false)).toBe('杜噂');
+      expect(found(false, true)).toBe('汐噂');
+      expect(found(true, true)).toBe('噂');
+    });
+
+    it.each([
+      ['市立汐波図書館に行く。', ''],
+      ['公益財団法人月杜文化協会と契約する。', ''],
+      ['府立北蓮中学校に蓮を届けた。', '蓮'],
+      ['公園の麹工業研究所に相談する。', '麹'],
+      ['海外麹市場調査課で調べる。', '麹'],
+      ['麹市場の取引規則第十二条を調べる。', '麹'],
+      ['北汐野市役所の杜撰な管理。', '杜撰'],
+    ])('機関名と市を含む一般語を区別する %s', async (text, expected) => {
+      const tokens = await new MeCabAnalyzer().analyze(text);
+      const found = rule.findNonJouyouKanji(
+        text, tokens, { excludeProperNouns: true, excludePlaceNames: true, excludeJinmeiKanji: false }
+      );
+      expect(found.map(match => match.kanji).join('')).toBe(expected);
     });
     it.each(['地域強靱化基本計画を策定する。', '物流網強靱化に関する施策を公表する。'])(
       '施策名の一部と通常の表現を固有名詞設定に従って分ける %s', title => {
@@ -407,6 +516,41 @@ describe('Property-Based Tests: JouyouKanjiRule', () => {
    * 検証: 要件 3.4
    */
   describe('Property 4: 固有名詞除外オプションの動作', () => {
+    it.each([
+      ['偕楽園は、天保13年に開園した庭園です。', '偕'],
+      ['弘道館は修業の場、偕楽園は休養の場という対の施設です。', '弘偕'],
+      ['趣旨は、石碑である偕楽園記碑(天保10年建碑)に記されています。', '偕'],
+      ['偕楽園の語源は、偕楽園記に記された「衆と偕に楽しむ」に求められる。', '偕偕偕'],
+      ['偕楽園記には、庭園の理念が記されています。', '偕'],
+      ['春蓮館の由来は、春蓮館誌から引用した『蓮の花』にある。', '蓮蓮蓮'],
+      ['元禄年間から文政年間にかけての記録。', '禄'],
+      ['慶應元年から慶應三年にかけての記録。', '應應'],
+      ['慶應4(1868)年に出版した。', '應']
+    ])('名称・元号・出典のある引用だけを固有名詞の設定に従って保護する %s', async (title, chars) => {
+      const text = title + '📜噂話をする。';
+      const tokens = await new MeCabAnalyzer().analyze(text);
+      const positions = (excludeProperNounsFromJouyouKanji: boolean) =>
+        rule.check(tokens, createContext(text, [], { excludeProperNounsFromJouyouKanji }))
+          .map(({ range }) => range.start.character);
+      expect(positions(false).map(i => text[i]).join('')).toBe(chars + '噂');
+      expect(positions(true)).toEqual([text.indexOf('噂')]);
+    });
+
+    it.each([
+      '庭園で蓮が咲いた。',
+      '庭園記に記された「花」を眺めて噂話をした。',
+      '庭園記に記された「噂話』を読む。',
+      '「噂話をしない」と決める。',
+      '年間の俸禄を調べる。',
+      '俸禄三年分を調べる。',
+      '俸禄年間支給額を示す。',
+      '過去三年間に俸禄を受けた。'
+    ])('名称や引用の外にある表外字には警告を残す %s', async text => {
+      const tokens = await new MeCabAnalyzer().analyze(text);
+      const found = rule.check(tokens, createContext(text, [], { excludeProperNounsFromJouyouKanji: true }));
+      expect(found.map(({ range }) => text[range.start.character])).toEqual([text.match(/[蓮噂禄]/u)![0]]);
+    });
+
     it('固有名詞除外オプションが有効な場合、固有名詞の常用漢字外は警告されない', () => {
       fc.assert(
         fc.property(

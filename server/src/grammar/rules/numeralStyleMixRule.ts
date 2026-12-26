@@ -15,6 +15,8 @@ import {
 } from '../../../../shared/src/advancedTypes';
 import { isEmpty } from '../../utils/arrayUtils';
 import { isKanjiNumeral, kanjiToArabic } from '../../utils/kanjiNumeral';
+import { inBranchedReference, inCulturalName, inNumberedPrinciple, inReferencedTitle, overlapsDocumentNumber } from '../documentReferences';
+import { inQuantileName } from './nounChainCompounds';
 
 /**
  * 漢数字のパターン
@@ -53,6 +55,28 @@ function isRadixExpression(text: string, start: number, end: number): boolean {
 // 「二種類」「三種の資料」のように実際に数を表す場合は比較対象に残す。
 function isDesignation(text: string, start: number, end: number): boolean {
   const tail = text.slice(end, end + 16);
+  if (inReferencedTitle(text, start, end) || inBranchedReference(text, start, end)) return true;
+  if (inQuantileName(text, start, end) || /^乗(?:和|根|平均|誤差|項|値|ノルム|損失|法)/u.test(tail)) return true;
+  const before = text.slice(Math.max(0, start - 48), start);
+  // 輪数が車種名を作る場合に限る。「三輪の花」や車両の台数とは区別する。
+  if (/^[一二三四]$/u.test(text.slice(start, end)) && tail.startsWith('輪') &&
+      (/^輪(?:小型|大型|普通|軽|電動)?(?:車|自動車|自転車|バイク|駆動)/u.test(tail) ||
+       (/(?:軽|小型|大型|普通|電動|原付)$/u.test(before) && /^輪(?:[・、。「」のはがをにとや]|及び|又は|$)/u.test(tail)))) return true;
+  // 駅名等の先頭が数詞＋助数詞に分割されても、後ろに施設名が直結する。
+  // 日時・人数等の計量単位を挟む場合や、単純な個数は対象に残す。
+  if (/^[一二三四五六七八九十百千]{1,3}$/u.test(text.slice(start, end)) &&
+      !/^(?:人|名|年|月|日|時間?|分|秒|個|件|回|箇所|か所|つ|台|枚|歳児|歳以)/u.test(tail) &&
+      /^[\p{Script=Han}々ヶヵァ-ヺー]{1,5}(?:空港|飛行場|停留所|駅|公園|公民館|競技場|高等学校|中学校|小学校)(?=[のはがをにでへと、。）」]|から|まで|$)/u.test(tail)) return true;
+  // 数詞一字と地形を表す一字だけでは断定せず、連体詞・場所の格・移動の動詞を求める。
+  if (/^[一二三四五六七八九十百千]$/u.test(text.slice(start, end)) && /(?:この|その|あの|同じ)$/u.test(before)
+      && /^[山川池谷島原岡丘森浦浜崎沢峰里郷][にへで]/u.test(tail)
+      && /赴任|着任|転居|移住|移転|移動|訪れ|滞在|到着|引っ越|向か[いうっ]|住[むんみ]|渡[るりっ]/u.test(text.slice(end + 2, end + 80).split(/[。！？\r\n]/u)[0])) return true;
+  // 「第」を先頭だけに付け、項・号等も省いた列挙。末尾に数量の単位がある場合は除外しない。
+  if (/第(?:[〇一二三四五六七八九十百千0-9０-９]{1,8}(?:[、，]|及び|又は|並びに|若しくは)){0,8}$/u.test(before) &&
+      /^(?:(?:[、，]|及び|又は|並びに|若しくは)[〇一二三四五六七八九十百千0-9０-９]{1,8}){0,8}(?:[条項号編章節款目]|の|に(?:定め|掲げ|規定|示す|よる|より))/u.test(text.slice(end, end + 56))) return true;
+  // 数詞に続く「ツ・ヶ」と地形・史跡等の種別がそろう場合は地名の一部。
+  if (/^[ツヶケッ][\p{Script=Han}々]{0,8}(?:山|岳|丘|峰|城跡?|池|島|谷|峠|浜|橋|滝|沢|塚|古墳|遺跡|神社|公園|駅|地区)(?=[のがはにをでと、。）」]|$)/u.test(tail)) return true;
+  if (inNumberedPrinciple(text, start, end) || inCulturalName(text, start, end)) return true;
   if (end === start + 1 && text[start] === '一' &&
       (/[同統均唯単画]/u.test(text[start - 1] ?? '') || /^の\p{Script=Han}/u.test(tail))) return true;
   return /^(?:種|等|級|類)(?!類)[\p{Script=Han}ァ-ヺー]{0,8}(?:免許|資格|登録|許可|認定|検定|技能|技師|士|職|事業|施設|区域|建築|設備)/u.test(tail);
@@ -95,13 +119,16 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
       // 一文字は数詞として独立したトークンだけを対象にする。
       // 慣用表記、複合語の接頭辞、住所の丁目と「第」に続く序数は除外する。
       const next = match.index + match[0].length;
+      if (token?.posDetail1 === '固有名詞' && token.end > next && token.surface === text.slice(token.start, token.end)) continue;
       if (isRadixExpression(text, match.index, next)) continue;
       if (preceding === '第' && /^[条項号編章節款目]/u.test(text[next] ?? '')) continue;
-      if (isAnnexNumber(text, match.index, next) || isDesignation(text, match.index, next)) continue;
+      if (isAnnexNumber(text, match.index, next) || isDesignation(text, match.index, next) ||
+          overlapsDocumentNumber(text, match.index, next)) continue;
       // 異なる階層を示す漢数字と枝番号は、それぞれの表記を維持する。
       if (/^の[0-9０-９]+(?:の|[をがはにでと、。）」]|$)/u.test(text.slice(next, next + 12)) &&
           (!preceding || /[第、。\s（「]/u.test(preceding))) continue;
-      const fixedExpression = (match[0] === '一' && ['人', 'つ', '度'].includes(text[next])) ||
+      // 「一定数」「当該一定量」では「一／定数」「一／定量」と数詞に分かれることがある。
+      const fixedExpression = (match[0] === '一' && ['人', 'つ', '度', '定'].includes(text[next])) ||
         (match[0] === '二' && (text.startsWith('重', next) || text.startsWith('点リーダ', next))) ||
         text.startsWith('丁目', next) || isRateUnit(text, match.index, next);
       const singleNumber = match[0].length === 1 && token?.surface === match[0] &&
@@ -122,6 +149,7 @@ export class NumeralStyleMixRule implements AdvancedGrammarRule {
       // 表の「１の一、二」などは、項とその中の区分を異なる数字で参照する。
       const end = match.index + match[0].length;
       if (isRadixExpression(text, match.index, end)) continue;
+      if (isDesignation(text, match.index, end) || overlapsDocumentNumber(text, match.index, end)) continue;
       // 「別表第十（３）」や「（３）の欄」は他の項目と照合するための符号。
       // 括弧付きの数量（定員（３）名など）まで一律に除外しない。
       if (/[（(]$/u.test(before) && /^[）)]/u.test(after) &&

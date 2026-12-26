@@ -208,6 +208,8 @@ const figurativeExpressions = `
 底抜けに明るい 管を巻く くだを巻く 酒に飲まれる 酒に溺れる 空手形を切る 水際で食い止める 機微に触れる 不問に付す 一言居士
 `;
 
+export const IDIOM_PROVERBIAL_PHRASES: readonly string[] = proverbialPhrases.trim().split(/\s+/u);
+
 export const IDIOM_STANDARD_EXPRESSIONS: readonly string[] = [
   bodyExpressions, proverbialPhrases, classicalCompounds, figurativeExpressions,
 ].flatMap(group => group.trim().split(/\s+/u));

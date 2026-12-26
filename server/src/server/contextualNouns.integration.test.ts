@@ -37,6 +37,13 @@ describe('全文解析での名詞の文脈判定', () => {
     check.mockReset().mockResolvedValue([]);
   });
 
+  it('発出記号内の名詞は候補にせず、同一文の本文の同じ名詞は推論に渡す', async () => {
+    const text = '📚令和九年二月七日付け研資料発０２０７第２号を基に資料を整理する。';
+    await analyze(markdown(text));
+    const candidates = words(check.mock.calls[0][1]).filter(t => t.surface === '資料');
+    expect(candidates.map(c => c.a)).toEqual([text.lastIndexOf('資料')]);
+  });
+
   it('既定で読みと文内のUTF-16位置を渡し、原文の範囲と版に候補を返す。一括修正はしない', async () => {
     const text = '東京へ行く。\r\n😀資料を読む。説明を書く。';
     const doc = markdown(text);

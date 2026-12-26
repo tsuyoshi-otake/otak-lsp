@@ -1,3 +1,13 @@
+import type { Token } from '../../../shared/src/types';
+
+// 「水をいれず」は「いる＋れる」とも解析される。目的語があるときは他動詞
+// 「入れる」の活用と解釈でき、格の誤りにも、可能形の「ら」抜きにもならない。
+export function isTransitiveIreru(particle: Token | undefined, verb: Token, suffix?: Token): boolean {
+  return particle?.surface === 'を' && particle.pos === '助詞' &&
+    verb.surface === 'い' && verb.baseForm === 'いる' && suffix?.start === verb.end &&
+    suffix.baseForm === 'れる' && suffix.posDetail1 === '接尾';
+}
+
 // 名詞句の末尾と述語の組。異なる格を取り得る場合は対象や相手を絞り込む。
 // 「で」だけでは道具・場所・理由を区別できないので、動詞のみでは判定しない。
 interface ArgumentFrame {
@@ -62,7 +72,7 @@ const RELOCATION_GOAL = /(?:内|外|隣|部屋|室|倉庫|庭|棚|場所|車庫|
 // 連体節では「本を到着した日に読む」のように「を」が主節の目的語にもなる。
 // 自動詞であっても、連体節まで含める場合は名詞の意味から格を裏付ける。
 const INDIRECT_OBJECTS: readonly [RegExp, RegExp][] = [
-  [/^(?:参加|出席|参列|所属|加入|入会|合流)$/u, /(?:班|部|団|群|隊|課|局|組|室|会|式|祭|組織|連盟|学科|学校|団体|集団|チーム|サークル|クラブ|行事|研修|催し|大会|試合|訓練|実習|イベント|活動|講座|プロジェクト|会議|競技|集会|選挙)$/u],
+  [/^(?:参加|出席|参列|所属|加入|入会|合流)$/u, /(?:班|部|団|群|隊|課|局|組|室|会|式|祭り?|まつり|フェスティバル|組織|連盟|学科|学校|団体|集団|チーム|サークル|クラブ|行事|研修|催し物?|大会|試合|訓練|実習|イベント|活動|講座|プロジェクト|会議|競技|集会|選挙)$/u],
   [/^(?:到着|到達|着く|着陸|集合|集結)$/u, /(?:港|駅|停留所|停留場|バス停|目的地|現地|終点|地点|場所|広場|会場|集合地|宿舎|自宅|会館|学校|空港|ホテル|会社|山頂|頂上|終着点|ゴール|中継所|入口|入り口)$/u],
   [/^(?:合格|受かる)$/u, /(?:試験|テスト|選考|審査|検査|検定|入試|予選|本選|オーディション|選抜)$/u],
   [/^(?:陥る|おちいる)$/u, /(?:難|状態|不振|不調|危機|混乱|窮地|循環|堂々巡り|赤字|不足|停滞|不安|事態|錯覚|低迷|状況|危険)$/u],
@@ -96,7 +106,7 @@ function doubleObject({ head, verb, argument }: CaseFrame): CaseChoice | undefin
   if (/(?:便|速達|郵送|書留|メール|宅配|輸送機|トラック)$/u.test(head) && /^(?:送る|届ける|配送|送付|運ぶ)$/u.test(verb)) {
     return { replacement: 'で', reason: '配送や送付の手段は「で」で示します。' };
   }
-  if (RECEIVER.test(head)) {
+  if (RECEIVER.test(head) || /(?:図書館|資料館|分館|図書室|センター|事業所|営業所|支店|支所|店舗|倉庫)$/u.test(head)) {
     if (/^(?:受け取る|受取る|受けとる|受領|借りる|譲り受ける|預かる|受ける|もらう|教わる)$/u.test(verb)) {
       return { replacement: 'から', reason: '品物や情報を受け取る相手は「から」で示します。' };
     }
@@ -144,7 +154,8 @@ export function expectedCase(frame: CaseFrame): CaseChoice | undefined {
       verb === '漂う' && /(?:香り|匂い|におい|臭い|気配|雰囲気)$/u.test(head))) {
     return { replacement: 'が', reason: '状態が変化するものや現象の主体を「が」で示します。' };
   }
-  if (marker === 'に' && /^(?:再会|対戦|対決|口論|対立)$/u.test(verb)) {
+  // 「友人に再会する」「友人と再会する」はどちらの格も取る。
+  if (marker === 'に' && /^(?:対戦|対決|口論|対立)$/u.test(verb)) {
     return { replacement: 'と', reason: '行動の相手を表す場合は「と」を使います。' };
   }
   if (marker === 'に' && verb === '働く' && (SITE.test(head) || /(?:空港|会社|病院|店舗|事務所)$/u.test(head))) {

@@ -14,11 +14,13 @@ import {
   NounChain
 } from '../../../../shared/src/advancedTypes';
 import { isBlank } from '../../utils/stringUtils';
-import { isDefinedTerm, isNamedCompound, isQuantity, isQuotedPolicyTitle } from './nounChainCompounds';
+import { enclosingReference, inBranchedReference, inCulturalName, inReferencedTitle, overlapsDocumentNumber } from '../documentReferences';
+import { hasMultipleProcedures, inQuantileName, isDefinedTerm, isNamedCompound, isQuantity, isQuotedPolicyTitle } from './nounChainCompounds';
 import { isSplitNarabini } from './officialConjunctions';
 
 // 算用数字と漢数字を含む日付、法令番号、発出文書の定型を扱う。
 const ERA = '(?:明治|大正|昭和|平成|令和)';
+const ERA_LIMIT = new RegExp('^' + ERA + '以[降前後]$', 'u');
 const NUMBER = '[0-9０-９〇零一二三四五六七八九十百千万]';
 const YEAR = `(?:${ERA}?(?:元|${NUMBER}{1,8})|同|翌|前|毎|本|当)年`;
 const DURATION = `${NUMBER}{1,8}(?:年|[か箇ヶ]?月|日|週|時|分|秒)間?`;
@@ -27,10 +29,12 @@ const MONTH = `${YEAR}(?:${NUMBER}{1,3}|同)月`;
 const DATE = `${MONTH}${NUMBER}{1,3}日`;
 const TIME = `(?:午前|午後)?${NUMBER}{1,3}時(?:半|${NUMBER}{1,3}分(?:${NUMBER}{1,3}秒)?)?(?:頃|ごろ|現在)?`;
 const DATED_EXPRESSION = new RegExp(
+  `^${YEAR}代(?:前半|後半|初頭|中頃|末期)?$|` +
   `^(?:${DATE}${TIME}|${TIME}|\\p{Script=Han}{2,4}後${DURATION}|${YEAR}度予算|${MONTH}末日|${YEAR}度?(?:総人口|人口|世帯数|出生数|死亡数)|` +
   `(?:${YEAR}度?|${MONTH})分[\\p{Script=Han}\\p{Script=Katakana}]{1,8}(?:料|費|金|額|税)|` +
   `${DATE}(?:\\p{Script=Han}{1,5}議会?|委員会)(?:決定|決議|了解)|` +
-  `(?:${YEAR}度?(?:末|初|中|当初|末日|初日)?|${MONTH}(?:末|初|中|末日|初日|[上中下]旬)?|${DATE}|(?:${NUMBER}{1,3}|同)月${NUMBER}{1,3}日)` +
+  `${YEAR}度(?:策定|制定|実施|公表|作成)|` +
+  `(?:${YEAR}度?(?:末|初|中|当初|末日|初日)?|${MONTH}(?:末|初|中|末日|初日|[初上中下]旬)?|${DATE}|(?:${NUMBER}{1,3}|同)月${NUMBER}{1,3}日)` +
   `(?:分?以(?:前|後|降)(?:適用|最初|最後|\\p{Script=Han}{2}分)?|前後?|後|頃|ごろ|現在|時点|分|号|` +
   `付け?(?:通達|通知|告示|公告|決定)?|発行|刊行|施行|公布|改正|限り|当時|当日|翌日)?)$`, 'u'
 );
@@ -47,7 +51,10 @@ const NUMBERED_REFERENCE = new RegExp(
 const AUTHORITY = '[\\p{Script=Han}]{1,32}(?:省|庁|都|道|府|県|市|区|町|村)';
 const ISSUER = `${AUTHORITY}[\\p{Script=Han}]{0,32}`;
 const DATED_CREDIT = new RegExp(
-  `^${DATE}${AUTHORITY}(?:\\p{Script=Han}{1,16}(?:局|部|課|室|委員会))?(?:取りまとめ|とりまとめ|決定|公表|発表|策定|作成|調査|集計)$`, 'u'
+  `^${DATE}(?:${AUTHORITY}(?:\\p{Script=Han}{1,16}(?:局|部|課|室|委員会))?|` +
+  `[\\p{Script=Han}々ァ-ヺー]{1,24}(?:[・･][\\p{Script=Han}々ァ-ヺー]{1,16}){0,3}` +
+  '(?:本部|委員会|協議会|会議|審議会|総会|議会|大臣|長官|知事|市長|町長|村長|局長|委員長))' +
+  '(?:取りまとめ|とりまとめ|決定|決議|了承|公表|発表|策定|作成|調査|集計|裁定|認可|答申)$', 'u'
 );
 const DOCUMENT_KIND = '(?:法律|政令|勅令|(?:[\\p{Script=Han}]{1,24})?(?:省令|府令|規則|条例|告示|訓令))';
 const REFERENCE_YEAR = `${ERA}(?:元|${NUMBER}{1,4})年`;
@@ -57,8 +64,17 @@ const STATUTE_REFERENCE = new RegExp(
 const DATED_NOTICE = new RegExp(
   `^(?:${REFERENCE_YEAR}${DOCUMENT_KIND}|${DATE}付け?${ISSUER}(?:長|官|知事)通知)$`, 'u'
 );
+// 年月だけを記した共同発表や、括弧に入れずに記した答申・決議も文書の種別まで照合する。
+const DATED_SOURCE = new RegExp(
+  '^' + MONTH + '(?:' + NUMBER + '{1,3}日)?(?:' +
+  AUTHORITY + '(?:[・･]' + AUTHORITY + '){0,3}(?:告示|通知|通達|発表|策定|公表|作成)|' +
+  '[\\p{Script=Han}ァ-ヺー]{1,28}(?:委員会|審議会|協議会|総会|会議|議会)(?:答申|決定|決議|報告|意見書))', 'u'
+);
+const DATED_CODE = new RegExp(
+  '^' + DATE + '(?:付け?)?\\p{Script=Han}{1,8}[０-９0-9]{1,6}[-―‐－−][０-９0-9]{1,6}(?:号)?(?=[）)」』、，。])', 'u'
+);
 const NUMBERED_NOTICE = new RegExp(
-  `(?:${DATE}(?:付け?)?\\p{Script=Han}{1,12}|${REFERENCE_YEAR}\\p{Script=Han}{1,12}発)` +
+  `(?:${DATE}(?:付け?)?[０-９0-9]{0,4}\\p{Script=Han}{1,12}|${REFERENCE_YEAR}\\p{Script=Han}{1,12}発)` +
   `[０-９0-9]{0,8}第(?:${NUMBER}|[ \\t　]){1,20}号(?:${ISSUER}(?:・\\p{Script=Han}{1,24}){0,2}(?:長|官|知事)通知)?`, 'u'
 );
 const ZONING_CATEGORY = new RegExp(
@@ -68,18 +84,33 @@ const ZONING_CATEGORY = new RegExp(
 // 参照先の名称や発出番号の途中に助詞を挿入すると、原典と照合できなくなる。
 function isFormalReference(document: string, start: number, end: number): boolean {
   const text = document.slice(start, end);
+  if (text.length <= 64 && !hasMultipleProcedures(text) &&
+      (inCulturalName(document, start, end) || inReferencedTitle(document, start, end) ||
+       inBranchedReference(document, start, end))) return true;
+  // 「第」で分かれる発出記号の前半と、番号に役職・通知が直結する後半。
+  // 番号の一部と重なるだけで後ろの長い作業列を除外しない。
+  if (text.length <= 48 && overlapsDocumentNumber(document, start, start + 1) && !hasMultipleProcedures(text) &&
+      (overlapsDocumentNumber(document, end - 1, end) ||
+       /^[0-9０-９〇一二三四五六七八九十百千万]{1,14}号\p{Script=Han}{1,24}(?:長|官|知事)通知$/u.test(text))) return true;
   // 「第」は接頭詞に分割されるため、判定時だけ名詞列の直前を含める。
   const numberedText = start > 0 && document[start - 1] === '第' ? `第${text}` : text;
+  // 「第○次」と行政区画を冠する計画名。計画の後に続く作業名は含めない。
+  if (/^第[0-9０-９一二三四五六七八九十百]{1,4}次[\p{Script=Han}々ヶァ-ヺー]{1,12}[都道府県市区町村][\p{Script=Han}ァ-ヺー]{0,16}(?:計画|構想|戦略|大綱)$/u.test(numberedText) &&
+      !hasMultipleProcedures(text)) return true;
   if (NUMBERED_REFERENCE.test(numberedText) || ZONING_CATEGORY.test(numberedText) || DATED_NOTICE.test(text)) return true;
   // 出典の括弧書きは、日付・発出元・公表等の行為がそろう場合に限る。
-  if (((document[start - 1] === '（' && document[end] === '）') ||
-       (document[start - 1] === '(' && document[end] === ')')) && DATED_CREDIT.test(text)) return true;
+  const note = enclosingReference(document, start, end, 'note');
+  if (note && DATED_CREDIT.test(note.value) && !hasMultipleProcedures(note.value)) return true;
   const after = document.slice(end, end + 160);
+  if (!hasMultipleProcedures(text) && text.length <= 60) {
+    const source = DATED_SOURCE.exec(text + after) ?? DATED_CODE.exec(text + after);
+    if (source && source[0].length >= text.length) return true;
+  }
   if (/(?:規則|条例|令)別(?:記|紙)$/u.test(text) && /^第[0-9０-９一二三四五六七八九十百]+号/u.test(after)) return true;
   if (/(?:法|令|条例|規則)$/u.test(text) && /^[（(](?:次|前|本)[条項号章節]において「[^「」。\r\n]+」という/u.test(after)) return true;
   if (/(?:法|法律|令|条例|規則|基準|規程|要綱)$/u.test(text) && STATUTE_REFERENCE.test(after)) return true;
   if (/(?:法|法律|計画|基準|指針)等?$/u.test(text) &&
-      /^(?:の(?:相当規定|規定|施行|改正|適用|附則|一部を改正)|に(?:基づ|定め|規定)|を(?:改正|公布|施行|策定))/u.test(after)) return true;
+      /^(?:の(?:相当規定|規定|施行|改正|適用|附則|一部を改正|定めるところ)|に(?:基づ|定め|規定)|を(?:改正|公布|施行|策定))/u.test(after)) return true;
   if (/(?:法|法律|政令|条例|規則)(?:施行日(?:以?[前後]|以降)|施行細則|施行令附則)$/u.test(text)) return true;
   if (/(?:法|法律|政令|省令|府令|条例|規則|規程|条約|協定|号)附則$/u.test(text)) return true;
   if (/(?:政令|省令|府令|施行令|規則|条例|規程|勅令|年法律)(?:等|別表|(?:別紙|別記)?様式)?$/u.test(text)) return true;
@@ -95,6 +126,12 @@ function isFormalReference(document: string, start: number, end: number): boolea
     const title = opening[2] + text + closing[1];
     // 題名の末尾まで続く名詞列だけが対象。題名の途中で切れた作業列は残す。
     if (!closing[1] && isQuotedPolicyTitle(title)) return true;
+    if (/(?:条約|協定|覚書|協定書|契約書)$/u.test(title) && !hasMultipleProcedures(title) &&
+        /^[」』]を(?:結[んぶび]|締結|調印|改定|更新)/u.test(after)) return true;
+    // 条例名に「の」や平仮名の事業名を含むと、名詞列は題名の途中で終わる。
+    if (title.length <= 64 && /^[\p{L}\p{N}々ー]{2,}(?:条例|規則|要綱|規程)$/u.test(title) &&
+        !hasMultipleProcedures(title) && /^(?:を(?:制定|公布|改正|施行|廃止)|に(?:基づ|定め|規定)|の(?:施行|改正|制定|規定))/u.test(
+          after.slice(closing[0].length))) return true;
     if (/^第[0-9０-９一二三四五六七八九十百]+[条項号]改正[前後].+(?:法|令|条例|規則)$/u.test(title) &&
         /^[」』]という/u.test(after)) return true;
     if (!opening[2] && !closing[1] && (/^[」』]とは[、，]?[^。！？\r\n]*をいう/u.test(after) ||
@@ -132,8 +169,8 @@ export class NounChainRule implements AdvancedGrammarRule {
   description = '名詞の連続による読みにくさを検出します';
 
   private hasWordChars(text: string): boolean {
-    // 全角数字も名詞列に含め、日付や文書番号の途中で分割しない。
-    return /[0-9０-９A-Za-z〇\u3040-\u30FF\u3400-\u9FFF]/.test(text);
+    // 全角英数字も名詞列に含め、日付・文書番号・分類記号の途中で分割しない。
+    return /[0-9０-９A-Za-zＡ-Ｚａ-ｚ〇\u3040-\u30FF\u3400-\u9FFF]/.test(text);
   }
 
   private isSymbolLikeNounToken(token: Token): boolean {
@@ -309,6 +346,16 @@ export class NounChainRule implements AdvancedGrammarRule {
       }
       // 除外区間や空白をまたいで別の名詞列を連結しない。
       if (consecutiveNouns.length && consecutiveNouns[consecutiveNouns.length - 1].end !== token.start) flush();
+      // 日付の境界で区切り、後ろに続く代名詞や作業の説明は別に数える。
+      if (consecutiveNouns.length && token.posDetail1 === '代名詞' &&
+          /^以[降前後]$/u.test(consecutiveNouns[consecutiveNouns.length - 1].surface) &&
+          DATED_EXPRESSION.test(text.slice(consecutiveNouns[0].start, token.start))) flush();
+      // 「税法上経済的な」の「上」は法令の適用範囲を示し、後ろの修飾語とは別の句になる。
+      if (token.surface === '上' && token.posDetail2 === '副詞可能' &&
+          /(?:法|法律|条例|政令|規則)$/u.test(consecutiveNouns[consecutiveNouns.length - 1]?.surface ?? '')) {
+        flush();
+        continue;
+      }
       // 旧表記「行つた」「持つた」が名詞二語に分かれる場合は、被修飾語から数え直す。
       if (token.surface === 'つた' && consecutiveNouns.length === 1 &&
           /^\p{Script=Han}$/u.test(consecutiveNouns[0].surface) && tokens[index - 2]?.pos === '助詞') {
@@ -317,6 +364,15 @@ export class NounChainRule implements AdvancedGrammarRule {
       }
       if (!/[・･、，]/u.test(token.surface)) {
         consecutiveNouns.push(token);
+        // 年代の後に続く名詞句と、地域を続けて数える「十ヶ町四門前」の二項を分ける。
+        if ((/^以[降前後]$/u.test(token.surface) && token.end - consecutiveNouns[0].start === 4 &&
+             ERA_LIMIT.test(text.slice(consecutiveNouns[0].start, token.end))) ||
+            (token.posDetail2 === '地域' && token.posDetail1 === '接尾' && consecutiveNouns.length >= 3 &&
+             /^[か箇ヶケ]$/u.test(tokens[index - 1].surface) && tokens[index - 2].posDetail1 === '数' &&
+             tokens[index + 1]?.posDetail1 === '数' && tokens[index + 1].start === token.end)) {
+          flush();
+          continue;
+        }
         // 「三日以上機械を動かす」では期間と目的語は別の句。
         // 期間の後ろの長い名詞列は改めて閾値を判定する。
         if (/^(?:以上|以内|以下|未満)$/u.test(token.surface) &&
@@ -361,11 +417,13 @@ export class NounChainRule implements AdvancedGrammarRule {
       const after = context.documentText.slice(endOffset, endOffset + 112);
       // 「…日以後開始する」等では直後のサ変動詞の語幹も名詞として解析される。
       const last = error.nouns[error.nouns.length - 1];
-      const dateWithVerb = last.posDetail1 === 'サ変接続' && /^(?:する|すべき|し[たてまな]|され)/u.test(after) &&
+      const dateWithPredicate = (last.posDetail1 === 'サ変接続' && /^(?:する|すべき|し[たてまな]|され)/u.test(after) ||
+        last.posDetail1 === '形容動詞語幹' && after.startsWith('に')) &&
         DATED_EXPRESSION.test(date.slice(0, -last.surface.length));
       if (isDefinedTerm(chain, before, after)) definedTerms.add(chain);
       if (definedTerms.has(chain) || (definedTerms.size && definedTerms.has(chain.replace(/^当該/u, '').replace(/等$/u, ''))) ||
-          DATED_EXPRESSION.test(date) || dateWithVerb || isQuantity(chain, after, error.nouns) ||
+          DATED_EXPRESSION.test(date) || dateWithPredicate || isQuantity(chain, after, error.nouns) ||
+          inQuantileName(context.documentText, startOffset, endOffset) ||
           isNamedCompound(error.nouns, chain, after, before) ||
           isFormalReference(context.documentText, startOffset, endOffset)) {
         continue;

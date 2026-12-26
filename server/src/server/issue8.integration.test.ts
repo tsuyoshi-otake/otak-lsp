@@ -358,6 +358,16 @@ describe('Issue #8: 文書別の校正辞書', () => {
       .toEqual(['ngnix', 'kubernates', 'reasearch']);
   }, 20000);
 
+  it('分野ごとの仕様名やコマンドは受理し、似た誤記は通常どおり検出する', async () => {
+    const text = 'Flexbox Webhook rebase worktree cgroups proto syscall webhookks reasearch';
+    const document = TextDocument.create(pathToFileURL(path.join(directory, 'spell-terms.txt')).href, 'plaintext', 1, text);
+    const config = resolveConfiguration({ proofreading: { spell: { enable: true, checkUppercase: true } } });
+    const result = await analyzer.analyze(document, config.config, config.advancedConfig, false, undefined, undefined, config.proofreadingConfig);
+    expect(result.status).toBe('completed');
+    expect(result.diagnostics.filter(d => d.code === 'spell-unknown-word').map(d => document.getText(d.range)))
+      .toEqual(['webhookks', 'reasearch']);
+  }, 20000);
+
   it('技術名と操作名をスペル候補の先頭に出し、別の文脈の候補と混同しない', async () => {
     const text = 'cler は未知語。入力を消す cler ボタン。Grafnaa の設定。Grafana と Ansible を使う。';
     const document = TextDocument.create(pathToFileURL(path.join(directory, 'suggestions.txt')).href, 'plaintext', 1, text);

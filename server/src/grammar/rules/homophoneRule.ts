@@ -7,6 +7,7 @@
 
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { isTypoInsideBracket, typoBracketRanges } from './typoBracketScope';
+import { overlapsDocumentNumber } from '../documentReferences';
 import {
   CONTEXTUAL_HOMOPHONE_PATTERNS,
   HOMOPHONE_CONTEXT_LIMIT as CONTEXT_LIMIT,
@@ -300,6 +301,7 @@ export class HomophoneRule implements AdvancedGrammarRule {
 
     for (const error of errors) {
       if (isTypoInsideBracket(error.range.start.character, brackets) ||
+          overlapsDocumentNumber(context.documentText, error.range.start.character, error.range.end.character) ||
           mentionsSpelling(context.documentText, error.range.start.character, error.range.end.character)) continue;
       diagnostics.push(new AdvancedDiagnostic({
         range: error.range,

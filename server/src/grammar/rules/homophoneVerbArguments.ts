@@ -18,7 +18,7 @@ const FAMILIES: readonly VerbFamily[] = [
     alternatives: ['直す', '治す'],
     senses: [
       ['治す', /(?:病気|風邪|虫歯|けが|怪我|骨折|傷口|持病|腰痛|頭痛|症状|炎症|疾患|ねんざ|捻挫|花粉症|咳|痛み|腹痛|関節痛|歯痛|打撲|発疹|湿疹|火傷|やけど|不眠症|アレルギー|かゆみ|鼻炎|胃炎|口内炎)を$/u],
-      ['直す', /(?:誤り|誤字|脱字|誤植|間違い|誤解|表記|文法|文面|書き方|姿勢|曲がり|癖|故障|機械|時計|自転車|パソコン|傘|扉|屋根|網戸|水漏れ|不具合|バグ)を$/u],
+      ['直す', /(?:誤り|誤字|脱字|誤植|間違い|誤解|表記|文法|文面|書き方|姿勢|曲がり|癖|故障|機械|時計|自転車|パソコン|傘|扉|屋根|網戸|水漏れ|不具合|バグ|棚|家具|パンク|袖口|縫い目|ほつれ)を$/u],
     ],
   },
   {
@@ -41,7 +41,7 @@ const FAMILIES: readonly VerbFamily[] = [
   {
     alternatives: ['乗る', '載る'],
     senses: [
-      ['載る', /(?:新聞|広報誌|雑誌|週刊誌|会報|名簿|辞書|教科書|ウェブサイト|ホームページ|地図|パンフレット|カタログ|時刻表|チラシ)に$/u],
+      ['載る', /(?:新聞|広報誌|雑誌|週刊誌|会報|名簿|辞書|教科書|ウェブサイト|ホームページ|地図|パンフレット|カタログ|時刻表|チラシ|表紙|誌面|紙面|案内書|ガイドブック)に$/u],
       ['乗る', /(?:新幹線|列車|電車|客船|船|飛行機|自転車|バス|フェリー|タクシー|路面電車|バイク|ボート|エレベーター|観覧車|ロープウェイ|モノレール|馬|相談|誘い|調子)に$/u],
     ],
   },
@@ -103,7 +103,7 @@ const FAMILIES: readonly VerbFamily[] = [
     senses: [
       ['効く', /(?:薬|薬剤|痛み止め|風邪薬|解熱剤|鎮痛剤|麻酔|注射|治療|特効薬|抗生物質|抗菌剤|ワクチン|予防策|防止策|湿布|治療法|漢方|殺虫剤|洗剤|除草剤|ブレーキ|冷房|暖房|エアコン|空調|スパイス|香辛料|冷却|カフェイン)が$/u],
       ['利く', /(?:^気|機転|融通|見通し|小回り|鼻)が$/u],
-      ['聞く', /(?:噂|うわさ|道順|行き方|行き先|道案内|場所|理由|都合|名前)を$/u],
+      ['聞く', /(?:噂|うわさ|道順|行き方|行き先|道案内|場所|理由|事情|経緯|都合|名前)を$/u],
     ],
   },
   {
@@ -137,7 +137,7 @@ const FAMILIES: readonly VerbFamily[] = [
   {
     alternatives: ['書く', '描く', '欠く', '掻く'],
     senses: [
-      ['書く', /(?:氏名|住所|名前|電話番号|郵便番号|手紙|便り|書簡|日記|作文|履歴書|申請書|宛名|日付|漢字|文字|答案|報告書)を$/u],
+      ['書く', /(?:氏名|住所|名前|電話番号|郵便番号|手紙|便り|書簡|日記|作文|小説|論文|原稿|履歴書|申請書|宛名|日付|漢字|文字|答案|報告書)を$/u],
       ['描く', /(?:絵画|絵|肖像画|風景画|自画像|水彩画|油彩画|水墨画|油絵|挿絵|似顔絵|デッサン|イラスト|曲線|直線|円弧|放物線|軌跡|理想像|将来像)を$/u],
       ['欠く', /(?:配慮|礼儀|常識|公平性|正確性|信頼性|一貫性|整合性|具体性)を$/u],
     ],
@@ -179,7 +179,7 @@ const FAMILIES: readonly VerbFamily[] = [
   {
     alternatives: ['飼う', '買う'],
     senses: [
-      ['買う', /(?:切符|乗車券|入場券|航空券|商品|服|靴|野菜|家電|自動車|家具|書籍|住宅|マンション|反感|ひんしゅく|恨み)を$/u],
+      ['買う', /(?:切符|乗車券|入場券|航空券|商品|服|靴|野菜|家電|自動車|家具|机|椅子|土産|みやげ|パン|食材|書籍|住宅|マンション|反感|ひんしゅく|恨み)を$/u],
     ],
   },
   {
@@ -197,7 +197,7 @@ const FAMILIES: readonly VerbFamily[] = [
     alternatives: ['解く', '溶く', '説く'],
     senses: [
       ['溶く', /(?:卵|玉子|卵黄|卵白|みそ|味噌|絵の具|絵具|片栗粉|小麦粉|粉末)を$/u],
-      ['解く', /(?:問題|難問|全問|設問|例題|練習題|謎|暗号|方程式|不等式|数式|パズル|クイズ|数独|誤解|緊張|結び目|封印|警戒|制限)を$/u],
+      ['解く', /(?:問題|難問|全問|設問|例題|練習題|文章題|計算題|応用題|謎|暗号|方程式|不等式|数式|パズル|クイズ|数独|誤解|緊張|結び目|封印|警戒|制限)を$/u],
       ['説く', /(?:重要性|必要性|教え|心得|利点|意義|道理)を$/u],
     ],
   },
@@ -348,7 +348,7 @@ function argumentBefore(tokens: readonly Token[], index: number, text: string): 
   const preceding = caseBeforeQuantity(tokens, index);
   let cursor = sharedObjectCase(tokens, index, preceding);
   if (tokens[cursor]?.surface === 'に' && tokens[cursor - 1]?.pos === '副詞' &&
-      tokens[cursor - 2]?.surface === 'を' && tokens[index].baseForm === '咲く') cursor -= 2;
+      tokens[cursor - 2]?.surface === 'を' && /^(?:咲く|着る)$/u.test(tokens[index].baseForm)) cursor -= 2;
   const instrument = cursor === preceding - 2 && tokens[preceding]?.surface === 'て' &&
     /^(?:使う|用いる)$/u.test(tokens[preceding - 1]?.baseForm);
   const marker = instrument ? { ...tokens[cursor], surface: 'で' } : tokens[cursor];
@@ -431,6 +431,13 @@ function argumentBefore(tokens: readonly Token[], index: number, text: string): 
 // 名詞単体では意味の広い語を、格がそろった場合に限って候補にする。
 function coupledSense(base: string, near: Argument, far: Argument | undefined): string | undefined {
   const object = far?.phrase ?? '';
+  if (base === '解ける' && far) {
+    const solute = /(?:塩|糖|粉末|粉|結晶|顆粒|錠剤|薬剤|染料)[がは]$/u;
+    const solvent = /(?:水|湯|茶|液|油|牛乳|溶媒|アルコール)に$/u;
+    if ((solute.test(object) && solvent.test(near.phrase)) || (solute.test(near.phrase) && solvent.test(object))) return '溶ける';
+  }
+  if (base === '就く' && /(?:港|駅|停留所|空港|岸|終点|乗り場)に$/u.test(object) &&
+      /(?:船|便|列車|電車|バス|飛行機|フェリー)[がは]$/u.test(near.phrase)) return '着く';
   // 媒体と掲載物、鏡と映る物にはそれぞれ異なる格が付く。語順はどちらでもよい。
   if (base === '乗る' && far) {
     const media = /(?:新聞|誌|紙|会報|広報|公報|冊子|カタログ|パンフレット|雑誌|機関誌|年鑑|名簿|図鑑|教科書|辞典|ホームページ|ウェブサイト|サイト|ページ|ブログ|掲示板|ポスター|チラシ|メールマガジン|ニュースレター)に$/u;
@@ -463,6 +470,9 @@ function coupledSense(base: string, near: Argument, far: Argument | undefined): 
 }
 
 function contextualSense(base: string, near: Argument, following: string): string | undefined {
+  if (base === '会う' && (/(?:大きさ|厚さ|長さ|太さ|高さ|丈|服|生地|靴|帽子)に$|(?:都合|予定|時間|日程)が$/u.test(near.phrase) ||
+      /^(?:気|気質|性格|趣味|話|息|意見|考え方|波長|好み|相性|呼吸)が$/u.test(near.phrase))) return '合う';
+  if (base === '就く' && /^(?:家|我が家|わが家|実家|宿|旅館)に$/u.test(near.phrase)) return '着く';
   // 「友人に合う服」「先生に合った教材」は適合の意味。出会いの明確な文脈だけを扱う。
   if (base === '合う' && /(?:友人|友達|友だち|知人|恩師|先生|親友|同僚|同級生|旧友|先輩|後輩|親戚|祖母|祖父|両親)に$/u.test(near.phrase) &&
       /^(?:た(?:時(?!期|間|代|刻)|とき|日(?!程)|翌日|頃|ころ|ので|ところ|ことがあ|ばかり)|て(?:話|挨拶)|たい)/u.test(following)) return '会う';
@@ -478,7 +488,7 @@ function contextualSense(base: string, near: Argument, following: string): strin
   if (base === '直す' &&
       /(?:指|腕|足|手|脚|爪|肩|肘|膝|ひざ|頭|顔|頬|皮膚|背中|体|身体|胸|口元|唇|鼻|耳|腹)の(?:傷|きず)を$/u.test(near.phrase)) return '治す';
   // 「測る」「計る」のどちらも許容される測定には相互の置換を提案しない。
-  if (base === '図る' && /(?:距離|水深|深さ|長さ|高さ|標高|身長|座高|幅|面積|角度|気温|気圧|湿度|温度|体温|血圧|風速|速度|寸法|直径|半径|厚さ|水位)を$/u.test(near.phrase)) return '測る';
+  if (/^(?:図る|諮る)$/u.test(base) && /(?:距離|水深|深さ|長さ|高さ|標高|身長|座高|幅|面積|角度|気温|気圧|湿度|温度|体温|血圧|風速|速度|寸法|直径|半径|厚さ|水位|奥行き)を$/u.test(near.phrase)) return '測る';
   if (base === '図る' && /(?:時間|秒数|分数|日数|タイム|時刻|持ち時間)を$/u.test(near.phrase)) return '計る';
   if (base === '聞く' && /(?:痛|痛み|風邪|かぜ|頭痛|炎症|病気|便秘|不眠|咳|せき|症状|花粉症|肩こり|冷え性|発熱|アレルギー)に$/u.test(near.phrase)) return '効く';
   return;
@@ -608,7 +618,8 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
     const specialSense = /^(?:住む|履く|鳴く|誤る|負う)$/u.test(token.baseForm);
     if ((!senses && !frame && token.baseForm !== '帰る' && !specialSense) || text.slice(token.start, token.end) !== token.surface) continue;
     // 「取り寄せる」など、直後の別動詞と結び付く複合動詞は対象外。
-    if (next?.pos === '動詞' && next.start === token.end && next.posDetail1 === '自立' && !ASPECT.test(next.baseForm)) continue;
+    if (next?.pos === '動詞' && next.start === token.end && next.posDetail1 === '自立' && !ASPECT.test(next.baseForm) &&
+        !(token.conjugationForm === '基本形' && next.surface === 'こ' && text.startsWith('こつ', next.start))) continue;
     if (specialSense) {
       const special = nonNominalSense(token, text);
       if (special) {
@@ -640,6 +651,9 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
       }
     }
     if (!near) continue;
+    // 「動物が姿を現す」と「将来の姿を表す」を区別する。後者は図や象徴の表現を含む。
+    if (base === '表す' && near.phrase.endsWith('姿を') &&
+        /(?:の|目指す|あるべき|望ましい|理想的な|象徴する|描いた|将来|未来)姿を$/u.test(text.slice(Math.max(0, token.start - 16), token.start))) continue;
     // 候補や具体例を列挙する「挙げる」では、目的語が料理名でも正用となる。
     if (base === '挙げる' && /(?:候補|好物|例|一つ|ひとつ|名物|好きな食べ物|代表|献立|選択肢|料理)(?:として|に|には|なら)/u
       .test(text.slice(Math.max(0, token.start - 32), token.start).split(/[。！？、\s「」]/u).pop() ?? '')) continue;
@@ -647,7 +661,8 @@ export function* verbArgumentHomophones(tokens: readonly Token[], text: string) 
     const coupled = coupledSense(base, near, object);
     const governing = object && ((object.marker === 'を' && /^(?:で|から|に|へ)$/u.test(near.marker) &&
       !senses?.some(([, required]) => required.test(near.phrase))) ||
-      (near.marker === 'まで' && token.baseForm === '渇く')) ? object : near;
+      (near.marker === 'まで' && (token.baseForm === '渇く' ||
+        (base === '効く' && object.marker === 'を' && /(?:最後|終わり|終盤|途中)まで$/u.test(near.phrase))))) ? object : near;
     const argument = coupled && object ? object.phrase + near.phrase : governing.phrase;
     const candidates = senses?.filter(([, required]) => required.test(governing.phrase)) ?? [];
     const target = coupled ?? contextualSense(base, governing, text.slice(token.end, token.end + 8)) ??

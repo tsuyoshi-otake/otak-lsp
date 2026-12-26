@@ -257,6 +257,21 @@ function precedesCoordinatedVerb(tokens: readonly Token[], position: number): bo
   return adjacent() && head.pos === '動詞' && !hasNominalParticle(tokens, index, head.end);
 }
 
+// 「お＋連用形＋ください」などでは、辞書が連用形を名詞と解析する場合がある。
+// 「お問い合わせ先」「お問い合わせを」や、物を求める「お飲み物ください」と区別する。
+function isHonorificAction(tokens: readonly Token[], start: number, last: number, spelling: string): boolean {
+  const prefix = tokens[start - 1];
+  const next = tokens[last + 1];
+  if (prefix?.end !== tokens[start].start || prefix.pos !== '接頭詞' || !/^[お御]$/u.test(prefix.surface) ||
+      next?.start !== tokens[last].end || !/[いきぎしじちにびみりえけげせぜてでねべめれ出]$/u.test(spelling)) return false;
+  if (next.isVerb()) {
+    return /^(?:くださる|下さる|いただく|いただける|頂く|頂ける|願う|なさる|いたす|致す|する)$/u.test(next.baseForm);
+  }
+  const verb = tokens[last + 2];
+  return next.isParticle() && next.surface === 'に' && verb?.start === next.end &&
+    verb.isVerb() && verb.baseForm === 'なる';
+}
+
 function detectHonkokuNouns(text: string, tokens: readonly Token[], includeCompounds = false): OkuriganaVariant[] {
   const results: OkuriganaVariant[] = [];
   for (let start = 0; start < tokens.length; start++) {
@@ -280,7 +295,8 @@ function detectHonkokuNouns(text: string, tokens: readonly Token[], includeCompo
         (includeCompounds && start < position && token.pos === '名詞' ? NOTICE_COMPOUNDS.get(spelling) : undefined);
       if (standard) {
         // 表の語を辞書が動詞と解析しても、直後の助詞から名詞用法を判定する。
-        if ((token.pos === '名詞' && !precedesCoordinatedVerb(tokens, position)) ||
+        if ((token.pos === '名詞' && !precedesCoordinatedVerb(tokens, position) &&
+             !isHonorificAction(tokens, start, position, spelling)) ||
             hasNominalParticle(tokens, position, end)) {
           match = { variant: spelling, standard, index };
           matchEnd = position;
@@ -537,6 +553,8 @@ export class OkuriganaVariantRule implements AdvancedGrammarRule {
       // 「一致し」の一部を補助動詞「致し」として置換しない。
       if (item.variant.startsWith('致') && tokens.length > 0 &&
           token?.baseForm !== '致す') continue;
+      // 「一段落／し」「脱落／する」で語境界をまたぐ。複合動詞の「見落した」は残す。
+      if (/^落[すし]$/u.test(item.variant) && tokensByStart.get(item.index + 1)?.baseForm === 'する') continue;
       const isHonkokuNoun = honkoku && HONKOKU_NOUN_FORMS.has(item.variant);
       const isAcceptedForm = mixed.get(item.index) === item ||
         (ACCEPTED_FORMS.has(item.variant) && !(honkoku && token?.baseForm === '取扱う')) ||

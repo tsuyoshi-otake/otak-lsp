@@ -62,6 +62,45 @@ describe('NumberWidthMixRule', () => {
   });
 
   describe('Unified notation non-detection', () => {
+    it.each([
+      '施行日は平成25年９月７日とする。',
+      '第５条第１項から第31条までを参照する。',
+      '管内の４市12町に６つの拠点を置く。',
+      '〈1〉地理、〈2〉歴史という２つの講座がある。',
+      '2020年3月1日付、下記第２、第５及び第９－１を改める。',
+      '通知第４の第１項及び規則１３―４第２項の３、同項第１号ハ(4)を参照。',
+      '平成24年の要領第6条により別紙１「申請様式」と別紙２「申請要領」を改正。',
+      '🚉県路第３５号・市都発第0620号連名通知を引用する。',
+      '４月３日、『街の歴史―2022年の発掘―』を刊行した。',
+    ])('日付・引用番号・統計の一貫した組版を保つ %s', text => {
+      const context = createContext(text);
+      context.config = { ...context.config, proofreadingPreferredNumeral: 'half' };
+      expect(rule.check([], context)).toEqual([]);
+    });
+
+    it('参照番号と地の文を別々に比較し、同じ階層の不統一だけを元の順で示す', () => {
+      const text = '🍵第５条では１２件、第6条では24件を超えるもの。';
+      const context = createContext(text);
+      context.config = { ...context.config, proofreadingPreferredNumeral: 'half' };
+      expect(rule.check([], context).map(d => text.slice(d.range.start.character, d.range.end.character)))
+        .toEqual(['５', '１２']);
+    });
+
+    it.each([
+      '0４月と11月', '１３日と2日', '第１条と第2条', '平成３年から平成4年',
+      '別添１と別添2を参照する。', '県総務第２号・県総務第3号通知を引用する。',
+      '都市発第２0号・道総発第1122号連名通知を引用する。', '住民は「昨日は５人、今日は6人」と語った。',
+    ])('同じ種類の不統一を残す %s', text => {
+      expect(rule.check([], createContext(text))).not.toHaveLength(0);
+    });
+
+    it('連名通知の発出番号を除外しても本文内の数量の幅を比較する', () => {
+      const text = '🦆県路第３５号・市都発第0620号連名通知に従い１２名が12校を巡った。';
+      const context = createContext(text);
+      context.config = { ...context.config, proofreadingPreferredNumeral: 'half' };
+      expect(rule.check([], context).map(d => text.slice(d.range.start.character, d.range.end.character))).toEqual(['１２']);
+    });
+
     // **Property 41: Unified fullwidth/halfwidth non-detection**
     // Test: Task 16.3
 

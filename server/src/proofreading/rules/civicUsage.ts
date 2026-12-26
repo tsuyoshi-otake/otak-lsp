@@ -1,6 +1,8 @@
 import { DiagnosticSeverity, Token } from '../../../../shared/src/types';
 import { escapeRegex, ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 import { checkCivicFigures } from './civicFigures';
+import { civicTerms } from './civicTerms';
+import { readingCompounds } from './compoundSpelling';
 
 interface Usage {
   word: string;
@@ -150,7 +152,7 @@ const TERMS: readonly Usage[] = [
   // 「委任上の問題」などの観点を示す「上」は残し、書類の提出・添付を求める場合だけ扱う。
   ...['委任', '紹介', '推薦', '依頼', '招待', '催告', '督促', '案内'].map(head => ({
     word: head + '上', suggestion: head + '状', before: ANY_PREFIX,
-    after: new RegExp(DOCUMENT_ACTION.source + '|^(?:が(?:必要|要り|要る|届)|を(?:必要|要す|添え|受け取|持参|お持ち)|の(?:提出|添付|交付|送付))', 'u')
+    after: new RegExp(DOCUMENT_ACTION.source + '|^(?:が(?:必要|要り|要る|届)|を(?:必要|要す|添え|受け取|持参|お持ち)|の(?:提出|添付|交付|送付|[一-龥]{1,10}欄)|は[、，]?[^、，]{0,18}(?:配布|交付|発行))', 'u')
   })),
   { word: '記人', suggestion: '記入', before: /(?:を|に|へ|ご|御|未|再|漏れなく|正しく|必ず)$/u, after: /^(?:の[上う]|し[てたまな]|す[るべ]|され|用紙|欄|例|漏れ|事項|方法|を(?:求め|お願い)|くださ|願い)/u },
   { word: '消員', suggestion: '消印', before: /(?:当日|郵便|郵送|郵便局|締切日?|日の|日付の|当日付の)(?:の|までの)?$/u, after: /^(?:有効|が(?:あ|押)|[をに](?:もって|よる|有効|確認)|の日付)/u },
@@ -218,10 +220,26 @@ const TERM_PATTERN = new RegExp([...termsByWord.keys()]
 // 口語の「～てて」（「～ていて」）や、動詞「ならう」の活用は対象にしない。
 const END = /(?=$|[。．！？!?」』）\r\n])/u.source;
 const POLITE_TYPO = [
+  // 「当日消印有効」のような簡略表記には補わず、主格を取る文でだけ助詞を補う。
+  { pattern: /当日(?=消印が(?:ある|あ[っり]|押され|付い))/gu, suggestion: '当日の', before: /(?:日|期限|締切|締め切り)$/u },
+  { pattern: /ため(?=に)/gu, suggestion: 'のため', before: /(?:^|[、がはをでも])(?:私|僕|あなた|彼女|彼|自分)(?:たち|達|自身)?$/u },
+  { pattern: /一緒(?=に(?:ご?参加|出席|出場|応募|申込|申し込|お越し|来場|見学|利用|楽し))/gu, suggestion: 'と一緒', before: /(?:お子さん|お子様|お子さま|ご友人|お友達|ご近所の方|お孫さん|保護者の方)$/u },
+  { pattern: /のの(?=(?:約|およそ|ほぼ|全体の)?[〇一二三四五六七八九十百千万0-9０-９]+(?:割|％|%|人|件|分の))/gu, suggestion: 'の', before: /(?:[一-龯ァ-ヶー]|ごみ|子ども|世帯|申し込み)$/u },
+  // 法令の発効、連絡の媒体、通路の構造を示す語句から一字の脱落を推定する。
+  { pattern: /施(?=し(?:ます|ました|ない|て|た)|する)/gu, suggestion: '施行', before: /(?:公布|告示|公示|公告|公布の日|公示の日|告示の日|公告の日)から$/u },
+  { pattern: /書(?=で(?:通知|連絡|報告|回答|案内|交付|提出|お知らせ))/gu, suggestion: '書面', before: /(?:[にへ]は?|[にへ]対し(?:て)?[、，]?)$/u },
+  { pattern: /通(?=が(?:あ[りるっ]|設け|整備)|を(?:確保|整備|設け))/gu, suggestion: '通路', before: /(?:広い|狭い|幅のある|歩きやすい|通りやすい|段差のない)$/u },
+  { pattern: /厚め(?=て|る|た|ま[すしせ]|られ|よう)/gu, suggestion: '集め', before: /(?:食品|食料|資料|情報|物資|寄付|署名|意見|希望者|参加者|資金|寄贈品|古紙|資源|ごみ|データ|回答|作品)を$/u },
+  { pattern: /無料金(?=で(?:入場|入館|入園|利用|参加|観覧|見学|乗車|受講|体験|貸し出))/gu, suggestion: '無料', before: /(?:^|[はもがをにで、，])/u },
+  // 開始と終了の時刻・日付がそろう案内で、範囲の「まで」の濁点を確認する。
+  { pattern: /まて(?=です|と(?:する|し[まて])|に(?:提出|申請|登録|送付|連絡)|[。、，])/gu, suggestion: 'まで',
+    before: /[0-9０-９一二三四五六七八九十百]+(?:年|月|日|時|分|秒|時半)から(?:午前|午後)?(?:[0-9０-９一二三四五六七八九十百]+(?:年|月|日|時|分|秒|時半)){1,3}$/u },
   // 対象・移転先・条件といった前置きの格。場所を起点とする「自宅から利用」は残す。
   { pattern: /から(?=利用する(?:日|時|際|とき|場合|方|者))/gu, suggestion: 'を', before: /(?:初めて|はじめて)(?:当該|この|本)?[一-龥ァ-ヶー]{0,12}(?:施設|設備|会場|会館|ホール|運動場|体育館|図書館|サービス|講座)$/u },
   { pattern: /の(?=伴い[、，])/gu, suggestion: 'に', before: /[一-龥ァ-ヶー]{2,}$/u },
   { pattern: /へに(?=[一-龥ァ-ヶー]|[ごお][一-龥])/gu, suggestion: 'に', before: /(?:[一-龥ァ-ヶー]|まで)$/u },
+  { pattern: /てて(?=(?:[ごお御]?[一-龥]{1,8}(?:らせ|し[まてた]|する|いたし|ください|[をに])))/gu,
+    suggestion: 'て', before: /(?:を通じ|を通し|におい|に関し|につい|に対し|に応じ|によっ|に基づい)$/u },
   { pattern: /([にで]は)を(?=[、，。])/gu, suggestion: (surface: string) => surface.slice(0, -1), before: /(?:[一-龥ァ-ヶー]|とき|ところ|ため|うち|こと|もの)$/u },
   { pattern: /を(?=限り[、，])/gu, suggestion: 'に', before: /(?:場合|とき|申込者|対象者|参加者|該当者|居住者|登録者|[るた]方)$/u },
   // 降車とその後の移動方法が矛盾する場合。別の乗り物や「乗ってから降りる」はまたがない。
@@ -273,7 +291,7 @@ const POLITE_TYPO = [
   { pattern: /ことこと(?=が(?:可能|必要|でき|出来|あ(?:る|り|っ)|ありま)|を(?:求め|確認|禁じ|前提|証明)|とする)/gu, suggestion: 'こと', before: /[るうくぐすつぬぶむた]$/u },
   { pattern: /にてて(?=[\p{Script=Han}\p{Script=Katakana}]|[おご]\p{Script=Han})/gu, suggestion: 'にて', before: /(?:場|館|所|室|窓口|入口|席|階|棟|受付|駅|門|庁|店|前|裏|内|頭)$/u },
   { pattern: /実(?=し(?:て|た|ます|まし|ない|なけれ)|する)/gu, suggestion: '実施', before: /(?:訓練|演習|試験|検査|調査|審査|講習|研修|投票|点検|検診|健診|実習|相談|面談)を$/u },
-  { pattern: /募(?=し(?:て|た|ます|まし|ない|なけれ)|する)/gu, suggestion: '募集', before: /(?:職員|会員|参加者|希望者|担当者|人材|人員|委員|監督|生徒|学生|小学生|中学生|高校生|大学生|ボランティア|アルバイト|選手|入居者|出店者|利用者|助っ人|申し込み|申込|申し出|応募|意見|寄付|作品|愛称|名称|標語|提案|写真|原稿)を$/u },
+  { pattern: /募(?=し(?:て|た|ます|まし|ない|なけれ)|する)/gu, suggestion: '募集', before: /(?:職員|会員|参加者|希望者|担当者|人材|人員|委員|監督|生徒|学生|小学生|中学生|高校生|大学生|ボランティア|アルバイト|選手|入居者|出店者|利用者|助っ人|申し込み|申込|申し出|応募|意見|寄付|作品|愛称|名称|標語|提案|写真|原稿)を(?:(?:次|以下|下記|別紙)の(?:とおり|通り)|随時|新たに|広く)?$/u },
 ] as const;
 
 const CONTEXT_LIMIT = 56;
@@ -321,18 +339,51 @@ function noticeParticle(text: string, tokens: readonly Token[], index: number):
   const token = tokens[index];
   const prev = tokens[index - 1];
   const next = tokens[index + 1];
-  if (!prev?.isNoun() || prev.end !== token.start || next?.start !== token.end) return undefined;
+  if (!prev || prev.end !== token.start || next?.start !== token.end) return undefined;
+  // 「申込み」「植え付け」など名詞用法の連用形も含む。並列の「仕事と育児とに」や
+  // 「もに」で始まる別語はそのままにし、格を取る述語まで連続することを確かめる。
+  if (/^[をもがとへ]$/u.test(token.surface) && next.isParticle() && next.surface.startsWith('に') &&
+      (prev.isNoun() || prev.isVerb() && prev.conjugationForm.startsWith('連用') && /[一-龥]/u.test(prev.surface)) &&
+      (token.surface !== 'へ' || !/[一-龥ァ-ヶー]$/u.test(prev.surface)) &&
+      /^に(?:参加|出席|出場|応募|登録|加入|必要|使用|利用|関す|関し|係る|申し?込|該当|適用|要す|基づ|伴[いうっ])/u.test(text.slice(token.end, token.end + 10)) &&
+      (token.surface !== 'と' || (token.posDetail1 !== '格助詞' &&
+        !/(?:と|及び|および|並びに|ならびに|・|、)/u.test(nearby(text, token.start, -1))))) {
+    return { end: token.end + 1, suggestion: 'に', message: '後ろの動作や内容につながる助詞「に」の前に、余分な助詞がないか確認してください。' };
+  }
+  if (!prev.isNoun()) return undefined;
+  if (token.surface === 'に' && next.surface === 'を' && next.isParticle() &&
+      /を[^、，を]{1,18}$/u.test(nearby(text, token.start, -1)) &&
+      /^(?:掲載|掲示|記載|追加|登録|入力|添付|設置|配置|表示|提出|送付|公表)/u.test(text.slice(next.end, next.end + 4))) {
+    return { end: next.end, suggestion: 'に', message: '対象を示す「を」が前にあります。ここは動作の向かう先を「に」で示します。' };
+  }
+  if (token.surface === 'に' && next.surface === 'スタート' &&
+      /(?:駅|庁舎|広場|公園|会場|体育館|競技場|運動場|学校|橋|入口|交差点|役所|役場|会館)(?:前|付近)?$/u.test(nearby(text, token.start, -1)) &&
+      /^し[、て，][^。！？\s]{1,24}(?:を目指|へ向か|に到着|でゴール)/u.test(text.slice(next.end, next.end + 32))) {
+    return { end: token.end, suggestion: 'を', message: '移動を始める場所は「を」で示します。' };
+  }
+  if (token.surface === 'か' && next.baseForm === '始まる' && /(?:準備|作業|工事|受付|募集|練習|訓練|[一-龯][きしりみ])$/u.test(prev.surface) &&
+      /(?:備えて|向けて|に伴い|いよいよ|ついに|から|[春夏秋冬]の)$/u.test(nearby(text, prev.start, -1))) {
+    return { end: token.end, suggestion: 'が', message: '始まる活動を主語として示す場合は「が」を使います。' };
+  }
   if (token.surface === 'に' && next.surface === 'を' && next.isParticle() &&
       /(?:順番|順|一斉|同時|一列|時間|時刻|指定日|期日)$/u.test(text.slice(Math.max(0, token.start - 4), token.start)) &&
       tokens[index + 2]?.start === next.end && (tokens[index + 2].isVerb() || tokens[index + 2].posDetail1 === 'サ変接続')) {
     return { end: next.end, suggestion: 'に', message: '順序や時点を示す「に」に目的語の「を」が重なっています。' };
   }
   if (token.surface !== 'を') return undefined;
+  if (/(?:金融機関|銀行|郵便局|信用金庫|窓口|コンビニ|コンビニエンスストア|券売機|売店|店舗)$/u.test(nearby(text, token.start, -1)) &&
+      /^(?:お?支払[いうわっえ]|お?払[い込]|(?:納付|決済)(?:す[るれ]|し[またて]|くださ))(?!先|方法|場所|窓口|機関|の)/u.test(text.slice(token.end, token.end + 12))) {
+    return { end: token.end, suggestion: 'で', message: '支払いを行う場所は「で」で示します。' };
+  }
   const listing = next.isParticle() && next.surface === 'と';
-  if (!listing && !/(?:者|員|人|住民|市民|生徒|学生|団体|事業所|世帯|世帯主|会長|担当課|機関)$/u.test(prev.surface)) return undefined;
+  const destination = /(?:館|窓口|学校|事務所|受付|店舗|店|センター|事務局|会社|役所|役場)$/u.test(prev.surface);
+  if (!listing && !destination && !/(?:者|員|人|住民|市民|生徒|学生|団体|事業所|世帯|世帯主|会長|担当課|機関)$/u.test(prev.surface)) return undefined;
   const object = objectAfter(tokens, listing ? index + 1 : index);
   if (object === undefined) return undefined;
   const predicate = text.slice(tokens[object].end, tokens[object].end + 44);
+  if (!listing && destination && /^(?:返しに|返却[しす]|返[すし]|届けに|提出しに|持参しに)/u.test(predicate)) {
+    return { end: token.end, suggestion: 'に', message: '返す物や届ける物には「を」、その届け先には「に」を使います。' };
+  }
   if (listing) {
     // 並列した二つの欄や書類には末尾の「を」を残す。「一言をと手を挙げる」といった引用は除く。
     if (/^(?:記入|記載|登録|明記|併記|表示|照合|比較|確認|提示|提出|添付|送付|入力|選択|用意|準備|報告|通知|申告)(?:す[るべ]|し[てまたな、]|され)/u.test(predicate)) {
@@ -364,6 +415,7 @@ export function checkCivicUsage(ctx: ProofreadingRuleContext, tokens: readonly T
 
   // 複合語の末端の読みだけが一致した場合や、形態素上で固有名詞となる範囲は保護する。
   let tokenIndex = 0;
+  const matched = new Set<number>();
   for (const match of text.matchAll(TERM_PATTERN)) {
     const word = match[0];
     const start = match.index!;
@@ -384,6 +436,18 @@ export function checkCivicUsage(ctx: ProofreadingRuleContext, tokens: readonly T
     if (token && token.start <= start && token.end >= right && token.posDetail1 === '固有名詞' &&
         !(entry.standaloneProperNoun && token.start === start && token.end === right)) continue;
     emit(start, word.length, entry.suggestion, true);
+    for (let p = start; p < right; p++) matched.add(p);
+  }
+
+  // 具体的な語義が確定した箇所に字形から推測した候補を重ねない。
+  for (const { start, end, suggestion, changed } of civicTerms(text, tokens, nearby)) {
+    if (!matched.has(changed)) {
+      emit(start, end - start, suggestion, true);
+      matched.add(changed);
+    }
+  }
+  for (const { start, length, preferred } of readingCompounds(text, tokens, matched)) {
+    emit(start, length, preferred, true, '語を構成する漢字の字音や字形を確認してください。');
   }
 
   for (const entry of POLITE_TYPO) {
@@ -396,7 +460,7 @@ export function checkCivicUsage(ctx: ProofreadingRuleContext, tokens: readonly T
   }
 
   for (const [index, token] of tokens.entries()) {
-    if (token.isParticle() && (token.surface === 'を' || token.surface === 'に')) {
+    if (token.isParticle() && /^[をにもがとへか]$/u.test(token.surface)) {
       const change = noticeParticle(text, tokens, index);
       if (change) emit(token.start, change.end - token.start, change.suggestion, true, change.message);
       continue;
@@ -406,6 +470,12 @@ export function checkCivicUsage(ctx: ProofreadingRuleContext, tokens: readonly T
     if (!token.isVerb() || !token.conjugationForm.startsWith('連用') ||
         text.slice(token.start, token.end) !== token.surface) continue;
     const following = text.slice(token.end, token.end + 6);
+    // 後半の動詞を仮名で打ち始め、その一字を残して漢字に変換した場合。
+    if (/^(?:受け|取り|引き|申し|届け|貸し|送り|書き|組み|買い|据え|貼り|備え)$/u.test(token.surface) &&
+        /^つ付け(?:る|た|て|ま|な|れ)/u.test(following)) {
+      emit(token.end, 3, '付け');
+      continue;
+    }
     if (token.surface === 'し' && token.baseForm === 'する' && /^(?:くだ|下)さい/u.test(following)) {
       const nominal = tokens[index - 1];
       const prefix = tokens[index - 2];

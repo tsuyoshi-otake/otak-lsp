@@ -207,6 +207,102 @@ test('第20回は両製品の新規測定を使い、改善に使っていない
   }
 });
 
+test('第23回は第22回の原文と比較対象を固定し、追加試験と混ぜない', () => {
+  const read = (n, name) => readFileSync(path.join(__dirname, 'round' + n, name + '.jsonl'), 'utf8')
+    .trimEnd().split('\n').map(JSON.parse);
+  for (const name of ['pairs', 'public']) {
+    const parent = read(22, name);
+    const latest = read(23, name);
+    assert(latest.every(r => !('jr' in r)));
+    const joined = attachResults(parent, latest, name === 'public', true);
+    assert.deepEqual(joined.map(r => r.jr), parent.map(r => r.jr));
+    if (name === 'public') {
+      const changed = joined.filter((r, i) => r.otak.diagnosticHash !== parent[i].otak.diagnosticHash);
+      assert.equal(changed.length, 38);
+      assert(changed.every(r => r.otak.status === 'なし' || r.otak.status === '参考'));
+      assert.equal(joined.filter(r => r.otak.status === '参考').length, 125);
+    }
+  }
+  const output = execFileSync(process.execPath, [require.resolve('./score.cjs'), '--round23'],
+    { encoding: 'utf8', timeout: 15000, windowsHide: true });
+  assert.match(output, /第22回の実測値を使用/);
+  assert.match(output, /全体 3000 \[ 2942, 2941, 44 \] \[ 1072, 357, 294 \]/);
+  assert.match(output, /誤字脱字 500 \[ 483, 483, 6 \] \[ 279, 0, 59 \]/);
+  assert.match(output, /公用文 未出 290 53 \[ 283, 283, 5 \] \[ 138, 25, 35 \]/);
+  assert.match(output, /技術用語 未出 40 8 \[ 40, 40, 0 \] \[ 0, 0, 2 \]/);
+  assert.match(output, /otak 公文書 300 指摘・誤・保留 125 0 0/);
+  assert.match(output, /jr 公文書 300 指摘・誤・保留 129 36 18/);
+});
+
+test('第30回は第22回と同じ両側の文と原文ハッシュに配布版の測定だけを対応させる', () => {
+  const read = name => readFileSync(path.join(__dirname, name + '.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  const rows = attachResults(read('round22/pairs'), read('round30/pairs'), false, true);
+  assert.equal(rows.length, 3000);
+  for (const r of rows) assert.match(r.otak.diagnosticHash, /^[a-f0-9]{64}$/u, r.id);
+  const output = execFileSync(process.execPath, [require.resolve('./score.cjs'), '--round30'],
+    { encoding: 'utf8', timeout: 30000, windowsHide: true });
+  assert.match(output, /第22回の実測値を使用/);
+  assert.match(output, /全体 3000 \[ 2965, 2962, 43 \] \[ 1072, 357, 294 \]/);
+  assert.match(output, /otak 公文書 300 指摘・誤・保留 123 1 0/);
+  assert.match(output, /jr 公文書 300 指摘・誤・保留 129 36 18/);
+});
+
+test('第23回の追加試験では調整した組と別の担当が作った組を区別する', () => {
+  const { score } = require('./round23/holdout.cjs');
+  const first = score();
+  assert.deepEqual(first['全体'], [160, [57, 55, 7], [59, 57, 7]]);
+  assert.deepEqual(first['技術文書（同じ訂正なし）'], [19, [0, 0, 2], [0, 0, 2]]);
+  const retest = score('retest');
+  assert.deepEqual(retest['全体'], [160, [57, 55, 7], [151, 151, 6]]);
+  assert.deepEqual(retest['別作の公用文への指摘'], [40, 5, 3]);
+  const fresh = score('fresh');
+  assert.deepEqual(fresh['全体'], [160, [51, 44, 9], [59, 52, 9]]);
+  assert.deepEqual(fresh['過去に同じ訂正なし'], [68, [13, 9, 5], [15, 11, 5]]);
+  assert.deepEqual(fresh['技術文書（同じ訂正なし）'], [16, [1, 0, 1], [1, 0, 1]]);
+  assert.deepEqual(fresh['別作の公用文への指摘'], [40, 0, 0]);
+});
+
+test('第22回は両製品の実測を集計し、第20回と第21回の訂正も既出として扱う', () => {
+  const output = execFileSync(process.execPath, [require.resolve('./score.cjs'), '--round22'],
+    { encoding: 'utf8', timeout: 15000, windowsHide: true });
+  assert.match(output, /全体 3000 \[ 1219, 1163, 81 \] \[ 1072, 357, 294 \]/);
+  assert.match(output, /全体 未出 1328 260 \[ 354, 344, 36 \] \[ 511, 140, 130 \]/);
+  assert.match(output, /技術用語 未出 40 8 \[ 0, 0, 0 \] \[ 0, 0, 2 \]/);
+  assert.match(output, /otak 公文書 300 指摘・誤・保留 141 32 6/);
+  assert.match(output, /jr 公文書 300 指摘・誤・保留 129 36 18/);
+});
+
+test('第22回の正誤文・原典・抜粋は過去の直接比較と重複せず、公文書の判定には根拠がある', () => {
+  const read = (n, name) => readFileSync(path.join(__dirname, 'round' + n, name + '.jsonl'), 'utf8')
+    .trimEnd().split('\n').map(JSON.parse);
+  const sources = n => require('./round' + n + '/sources.json');
+  const normalize = s => s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+  const history = [10, 12, 18, 20];
+  const prior = [...history.flatMap(n => read(n, 'pairs')), ...require('./round17/holdout.cjs'),
+    ...read(19, 'holdout'), ...read(19, 'sealed'), ...read(21, 'holdout')];
+  const texts = new Set(prior.flatMap(r => [normalize(r.bad), normalize(r.good)]));
+  for (const r of read(22, 'pairs')) {
+    for (const s of [normalize(r.bad), normalize(r.good)]) {
+      assert(s && !texts.has(s), r.id);
+      texts.add(s);
+    }
+  }
+  const oldSources = history.flatMap(sources);
+  for (const s of sources(22)) {
+    assert(!oldSources.some(p => p.url === s.url || p.sha256 === s.sha256), s.source);
+  }
+  const hashes = new Set(history.flatMap(n => read(n, 'public').map(r => r.sha256)));
+  for (const [i, r] of read(22, 'public').entries()) {
+    assert(!hashes.has(r.sha256), r.id);
+    assert.equal(r.source, 1 + Math.floor(i / 6), r.id);
+    assert.equal(r.id, 'R' + String(i + 1).padStart(4, '0'));
+    for (const product of [r.otak, r.jr]) {
+      assert.equal(product.status === '保留', Boolean(product.note), r.id);
+      assert.equal(product.status === '誤', product.reason.length > 0, r.id);
+    }
+  }
+});
+
 test('未出の差分では共通の文字を二度消費せず、既出との合計が全件と一致する', () => {
   const { change, splitChanges } = require('./round20/changes.cjs');
   assert.equal(change({ bad: '駅でで会う', good: '駅で会う' }), JSON.stringify(['で', '']));

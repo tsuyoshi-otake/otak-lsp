@@ -1,0 +1,2602 @@
+{
+  "200 OK": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "201 Created": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "202 Accepted": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "204 No Content": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "206 Partial Content": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "301 Moved Permanently": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "302 Found": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "304 Not Modified": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "307 Temporary Redirect": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "308 Permanent Redirect": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "404 Not Found": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "405 Method Not Allowed": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "406 Not Acceptable": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "409 Conflict": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "410 Gone": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "415 Unsupported Media Type": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "416 Range Not Satisfiable": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "503 Service Unavailable": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "504 Gateway Timeout": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "AAC": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ADPCM": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "AIFF": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "APNG": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "AVIF": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "BMP": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "Base64": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "CMYK": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "CSV": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "DNG": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "DOCX": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "EPS": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "EXIF": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "FLAC": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "GIF": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "HSL": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "HSV": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "ICCプロファイル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ICO": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "JPEG": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "JPG": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "JSON Lines": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "JSON配列": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "MIDI": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "MP3": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ODS": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ODT": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "Opus": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "PCM": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "PDF": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "PD制御": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "PID制御": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "PI制御": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "PNG": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "PPTX": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "PSD": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "PWM": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "Parquet": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "RACI表": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "RAW": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "RGB": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "SVG": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "TIFF": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "TSV": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "UTF-16": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "UTF-32": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "WAV": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "WBS": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "WebP": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "XLSX": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "XML": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "YCbCr": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ZIP": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "borderプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "bzip2": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "font-sizeプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "font-weightプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "gzip": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "heightプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "k平均法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "k近傍法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "letter-spacingプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "line-heightプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "marginプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "max-widthプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "min-widthプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "opacityプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "outlineプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "paddingプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "tar": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "text-alignプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "vertical-alignプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "visibilityプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "widthプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "word-spacingプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "z-indexプロパティ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "いちょう切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "かつらむき": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "くし形切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "さいの目切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ささがき": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "せん切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "そぎ切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "なぜなぜ分析": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "のり付け": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "のり抜き": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "はずみ車": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "ひさし": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ぶつ切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ぶら下げインデント": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "みじん切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ろうけつ染め": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "アダプターパターン": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "アルファチャンネル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "アンペア": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "アール": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "イテレーターパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "インクカートリッジ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "インチ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "インデックスカラー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ウェーバ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "エーカー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "オブザーバーパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "オンライン学習": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "オーム": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "カットスルー方式": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "カンデラ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "カーソル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ガロン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ガントチャート": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ガンマ補正": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "キャッチライト": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "キログラム": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "キロメートル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "キーライト": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "クリップ処理": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "クリティカルパス法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "クリーニングブレード": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "クレセント錠": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "クロマサブサンプリング": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "クーロン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "コマンドパターン": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "コンポジットパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "サイドライト": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "サウンドホール": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "サドル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "シュリンク包装": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ショットピーニング": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "シリンダー錠": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "シルエット": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "シングルトンパターン": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "ジオコーディング": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ジュール": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ジーメンス": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "スタッキング": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "スター型": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ステップ応答試験": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ステレオ収録": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ステートパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ストアアンドフォワード方式": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ストラテジーパターン": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "ストレッチ包装": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ストレートアルファ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "セクション区切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "タブリーダー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ダイカスト": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ツリー型": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "テスラ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "テープ封かん": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ディエッサー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ディゾルブ処理": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "デコレーターパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "デシベル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "デッドバンド": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "データリーク": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "トップダウン見積もり": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "トップライト": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "トナーカートリッジ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "トリガー": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "トン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ドアクローザー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ドアストッパー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ナット": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "ニュートン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ネットワーク工程図": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ノイズゲート": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ノット": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ハイキー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "バイキュービック補間": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "バイリニア補間": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "バインディング": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "バウンス光": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "バギング": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "バス型": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "バッチ学習": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "バッファー解析": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "パケット交換": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "パスカル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "パレート図": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ヒステリシス": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ヒストグラム均等化": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ヒートマップ": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "ヒール": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ビジターパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ビルダーパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ピロー包装": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ピーク正規化": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ファサードパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ファラド": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "フィルライト": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "フィート": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "フィードバック制御": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "フィードフォワード制御": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "フットコントローラー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "フルカラー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "フルメッシュ型": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "フレア": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "フレット": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ブックマーク": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ブリッジ": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "ブリッジパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ブースティング": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "プリマルチプライドアルファ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "プロキシパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "プロトタイプパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ヘクタール": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ヘッド": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ヘルツ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ヘンリー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ベッド": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ホーニング": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ボトムアップ見積もり": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ボビン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ボビンケース": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ボルト": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "ボロノイ分割": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ポンド": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "マイル毎時": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "マテリアライズドビュー": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "ミシン目加工": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "メメントパターン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "メルカトル図法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "モノラル収録": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ヤード": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ラウドネス正規化": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ラジアン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ラッピング": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ランダムフォレスト": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "ランプ応答試験": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "リスクマトリクス": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "リットル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "リバーブ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "リミッター": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "リムライト": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "リング型": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ルクス": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ルビ機能": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ルーメン": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "レジストローラー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "レートリミッター": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ロストワックス法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "ロゼッタ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ローキー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "ワット": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "一対一の関連": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "一対多の関連": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "丁番": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "三つ爪チャック": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "三点見積もり": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "上三角行列": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "下三角行列": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "下線": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "両面印刷": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "両面搬送路": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "中ぐりバイト": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "中央値フィルター": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "中央揃え": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "中間テーブル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "主軸台": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "乱切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "二位置制御": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "二値化": {
+    "lexicon": true,
+    "usage": true,
+    "corpus": false
+  },
+  "二重露光": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "交差結合": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "代理キー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "住所正規化": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "側板": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "先染め": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "全二重通信": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "全件インデックス": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "内積": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "内装": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "内部結合": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "冷間鍛造": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "刃物台": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "分離パッド": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "切削": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "列ベクトル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "力木": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "動的経路制御": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "千切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "半二重通信": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "半教師あり学習": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "半月切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "単一主キー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "単一決定木": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "単位ベクトル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "単位行列": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "単向通信": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "単純インデックス": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "単純平均": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "原稿カバー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "原稿台ガラス": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "反対称行列": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "取り消し線": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "右外部結合": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "周波数分割多重": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "四つ爪単動チャック": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "回線交換": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "回転センター": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "固定センター": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "固定振れ止め": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "圧延": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "地獄底組み": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "均等割り付け": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "型押し": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "型染め": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "増し刷り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "変更履歴": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "外積": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "外装": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "多対多の関連": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "天びん": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "字下げ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "学習不足": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "学習率減衰": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "完全外部結合": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "定着ヒーター": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "定着ローラー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "対称行列": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "対角行列": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "小口切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "属性結合": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "左外部結合": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "差し込み印刷": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "差し込み式封かん": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "帯電ローラー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "幅出し": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "平方キロメートル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "平行なベクトル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "平行移動": {
+    "lexicon": true,
+    "usage": true,
+    "corpus": true
+  },
+  "度": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "座標変換": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "廃トナーボックス": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "引抜き加工": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "強化学習": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "往復台": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "後染め": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "微分制御": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "微分動作": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "心押し台": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "悲観的排他制御": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "感光ドラム": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "戸車": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "手動改ページ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "手差しトレイ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "打抜き加工": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "投票法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "折り加工": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "抜き加工": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "抜染": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "押さえ上げレバー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "押さえ棒": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "押さえ金": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "押出し加工": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "拍子木切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "指板": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "振幅制限器": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "捺染": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "排気口": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "排水トラップ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "排水栓": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "排紙トレイ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "排紙ローラー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "排紙口": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "換気扇": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "改ページ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "改行": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "教師なし学習": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "散布図": {
+    "lexicon": false,
+    "usage": true,
+    "corpus": true
+  },
+  "早期終了": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "時分割多重": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "最近傍補間": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "柔らかい光": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "棹": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "楽観的排他制御": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "標高段彩図": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "横送り台": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "欠損補完": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "止水栓": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "正方行列": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "正積図法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "正距方位図法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "段区切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "比例制御": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "比例記号図": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "毛焼き": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "水切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "水切り板": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "決定木": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "波長分割多重": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "流線図": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "海里": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "浸染": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "深絞り加工": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "熱間鍛造": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "版下修正": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "特性要因図": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "現像ローラー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "白髪ねぎ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "直交するベクトル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "直交行列": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "直射光": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "相互参照": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "真空包装": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "短冊切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "砂型鋳造": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "研削": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "硬い光": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "移動平均フィルター": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "移動平均法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "移動振れ止め": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "積分制御": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "空押し": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "空間結合": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "空間補間": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "突っ切りバイト": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "立方メートル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "等価結合": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "等時間圏解析": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "等高線生成": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "箔転写": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "糸取りばね": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "糸巻き": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "糸巻き装置": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "糸立て棒": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "糸調子皿": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "系統図法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "組織図": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "組織的ディザ法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "経路探索": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "結束": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "絞り染め": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "給気口": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "給紙カセット": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "給紙ローラー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "網戸": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "網掛け": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "線形回帰": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "緩衝包装": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "縦どい": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "縫製": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "罫線加工": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "背景照明": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "胴": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "脚注機能": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "脚注番号": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "自動原稿送り装置": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "自動底貼り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "自己教師あり学習": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "自己結合": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "自然キー": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "行ベクトル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "行頭インデント": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "表面板": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "裁断": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "裏ごし": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "裏板": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "複合主キー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "親ねじ": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "親和図法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "角分": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "角秒": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "誤差拡散法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "責任分担表": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "起毛": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "軒どい": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "転写ローラー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "転移学習": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "転造": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "輝度チャンネル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "輪切り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "返し縫いレバー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "送り歯": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "送り軸": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "逆ジオコーディング": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "逆光": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "通常のビュー": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "通気管": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "連関図法": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "過学習": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "部分インデックス": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "金型鋳造": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "針板": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "針棒": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "針留め": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "関数インデックス": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": true
+  },
+  "防染": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "陰影起伏図": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "陸マイル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "階級区分図": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "集計テーブル": {
+    "lexicon": true,
+    "usage": false,
+    "corpus": false
+  },
+  "雨戸": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "零ベクトル": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "零行列": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "電解研磨": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": true
+  },
+  "静的経路制御": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "面取り": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "順光": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "類推見積もり": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  },
+  "駒": {
+    "lexicon": false,
+    "usage": false,
+    "corpus": false
+  }
+}

@@ -37,6 +37,18 @@ describe('Issue #29: Markdown文書の診断', () => {
     return result.diagnostics.filter(d => d.code === code);
   }
 
+  it('格助詞から仮名の「入れる」と可能の「いられる」を区別する', async () => {
+    const text = '添加物をいれずに仕上げる。休憩をいれずに進む。';
+    expect(await diagnostics(text, 'ra-nuki')).toHaveLength(0);
+    expect(await diagnostics(text, 'verb-particle-mismatch')).toHaveLength(0);
+    expect(await diagnostics('静かな室内にいれず外へ出た。', 'ra-nuki')).toHaveLength(1);
+  });
+
+  it('水域を泳ぐ経路と再会する相手を許容する', async () => {
+    const text = '魚が汽水域を泳いだ。小さな水槽を泳ぐ魚だ。故郷で恩師に再会した。';
+    expect(await diagnostics(text, 'verb-particle-mismatch')).toHaveLength(0);
+  });
+
   it('移動経路や起点の「を」と不自然な目的地の「を」を区別する', async () => {
     const text = [
       '私は公園を歩きます。彼は川沿いを走った。空を飛ぶ鳥を見た。海を泳いだ。',
@@ -337,6 +349,9 @@ describe('Issue #29: Markdown文書の診断', () => {
     expect(await diagnostics('[![画像](https://example.com/icon)](https://example.com/)', 'space-after-question-exclamation')).toHaveLength(0);
     expect(await diagnostics('驚いた！次の文です。', 'space-after-question-exclamation')).toHaveLength(1);
     expect(await diagnostics('驚いた!次の文です。', 'space-after-question-exclamation')).toHaveLength(1);
+    expect(await diagnostics('SPRING MARKET!!（市主催）を開催した。', 'space-after-question-exclamation')).toHaveLength(0);
+    expect(await diagnostics('夏のFEST !として開いた。', 'space-after-question-exclamation')).toHaveLength(0);
+    expect(await diagnostics('STOP!走らないで。', 'space-after-question-exclamation')).toHaveLength(1);
   });
 
   it('HTMLコメントの開始記号を感嘆符とせず、本文の感嘆符は検出する', async () => {
@@ -360,6 +375,7 @@ describe('Issue #29: Markdown文書の診断', () => {
   });
 
   it.each(['kanji-opening', 'orthography-variant'])('%s は時点を指す「時」と形式名詞を区別する', async (code) => {
+    expect(await diagnostics('契約成立の時をいう。検査の時に記録した濃度である。', code)).toHaveLength(0);
     const lines = [
       'あの時の写真はどこにあるのだろう…。',
       'その時の記録とこの時の映像を確認する。',
@@ -379,6 +395,12 @@ describe('Issue #29: Markdown文書の診断', () => {
       end: { line, character: lines[line].indexOf('時') + 1 },
       candidate: true
     })));
+  });
+
+  it.each(['kanji-opening', 'orthography-variant'])('%s は動詞と複合語の中の「訳」を保つ', async code => {
+    const text = '詩を現代語に訳せる。言い訳も訳した。日当たりのよい所に住む。';
+    expect(await diagnostics(text, code)).toHaveLength(0);
+    expect(await diagnostics('承諾した訳ではない。', code)).toHaveLength(1);
   });
 
   it('正しい「答えた」を同じ表記へ変更するよう提案せず、異なる送り仮名は検出する', async () => {

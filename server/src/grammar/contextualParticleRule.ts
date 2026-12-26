@@ -1,5 +1,6 @@
 import { DiagnosticSeverity, Token } from '../../../shared/src/types';
 import { expectedCase, requiresDative } from './caseParticleFrames';
+import { relatedCase } from './caseParticleRelations';
 
 export interface ParticleTokenContext {
   tokens: readonly Token[];
@@ -190,16 +191,21 @@ function phraseTail(context: ParticleTokenContext, next: number): string {
 function connectiveCase(context: ParticleTokenContext, token: Token, head: string, next: number): ParticleFinding | undefined {
   const { tokens, index } = context;
   const prefix = token.surface;
-  if (prefix !== 'にとって' && !/^(?:つい|対し|通じ|除い|伴い|問わ|比べ|よっ|わたっ)/u.test(tokens[next].surface)) return;
+  if (prefix !== 'にとって' && !/^(?:つい|対し|通じ|除い|伴い|問わ|比べ|よっ|わたっ|基|加え)/u.test(tokens[next].surface)) return;
   const tail = phraseTail(context, next);
   const change = (replacement: string, form: string) =>
     fix(token, replacement, `前後の語の関係を「${form}」で表すか確認してください。`, true);
   if (prefix === 'が' && /^対して/u.test(tail)) return change('に', 'に対して');
+  if (prefix === 'が' && /^加え(?:[一-龠ァ-ヶ０-９0-9]{1,8})(?:も|まで|が)/u.test(tail) &&
+      !PERSON.test(head) && tokens[next].baseForm === '加える') return change('に', 'に加え');
   if (prefix === 'が' && /^よって(?![いきく]|来|行|み|たか)/u.test(tail)) return change('に', 'によって');
   if (prefix === 'に') {
+    if (/^基に(?:し[たて]|す[るれ]|[一-龠ァ-ヶ])/u.test(tail) && !/^(?:元|基|もと)$/u.test(head)) return change('を', 'を基に');
     if (/^問わず/u.test(tail) && !PERSON.test(head)) return change('を', 'を問わず');
     if (/^除いて(?![いおくも]|下さ)/u.test(tail)) return change('を', 'を除いて');
     if (/^通じて(?![いおきく]|来|行[かきくけこっ]|み|も|は|の|る|な)/u.test(tail) && tail.length > 3) return change('を', 'を通じて');
+    if (/^通じた(?:周知|広報|連絡|情報発信|発信|告知|宣伝|募集|案内|通知)/u.test(tail) &&
+        /(?:報|新聞|雑誌|放送|テレビ|ラジオ|サイト|メール|広報誌|媒体)$/u.test(head)) return change('を', 'を通じた');
   }
   if (prefix === 'にとって' && !PERSON.test(head) && /(?:争っ|争う|対立|論争|意見が分かれ|議論が続)/u.test(tail) &&
       !/(?:住民|団体|会社|政府|企業|国|地域|市民|学校|家庭|家族|人|側|私|我々)$/u.test(head)) return change('をめぐって', 'をめぐって');
@@ -216,44 +222,181 @@ function connectiveCase(context: ParticleTokenContext, token: Token, head: strin
 
 // 主体になりにくい物や現象と、経路になりにくい目的物を区別する。
 // 「窓を係員が閉めた」のような倒置、「機械が壊した部品」のような連体節は保つ。
-const VOICE_PAIRS: readonly [string, RegExp, string, string, string][] = [
-  ['が', /(?:機|器|端末|装置|機械|時計|家具|机|椅子|屋根|窓|扉|設備|自転車|カメラ|パソコン)$/u, '壊す', '壊し', '壊れ'],
-  ['が', /(?:戸|扉|ドア|窓|門|窓口|改札|出入口|入口|シャッター|遮断機|ふた|蓋)$/u, '閉める', '閉め', '閉まっ'],
-  ['が', /(?:音|声|拍手|歓声|雨|雪|風|雷|天気|猛暑|寒さ|暑さ|渋滞|停滞|混乱|混雑|遅れ|遅延|不足|不振|障害|不調|低迷|停電|断水)$/u, '続ける', '続け', '続い'],
-  ['を', /(?:明かり|灯り|光|照明|電灯|ライト|電気|火|炎|文字|記録|映像|動画|番組|音声|データ|履歴|画像|ファイル|書き込み|メモ|写真)$/u, '消える', '消え', '消し'],
-  ['を', /(?:財布|鍵|金|硬貨|小銭|紙幣|札|帽子|眼鏡|手袋|鞄|携帯|スマホ|端末|石|瓶|卵|荷物|荷|本|筆|鉛筆|ペン|皿|缶|指輪|切符|定期券)$/u, '落ちる', '落ち', '落とし']
+const OPENING = /(?:戸|扉|ドア|窓|門|窓口|改札|出入口|入口|シャッター|遮断機|ふた|蓋)$/u;
+const VOICE_PAIRS: readonly [marker: string, nouns: RegExp, verb: string, replacement: string][] = [
+  ['が', /(?:機|器|端末|装置|機械|時計|家具|机|椅子|屋根|窓|扉|設備|車|模型|ラジコン|ラジオ|テレビ|カメラ|パソコン|鍵|玩具|おもちゃ)$/u, '壊す', '壊れる'],
+  ['が', OPENING, '閉める', '閉まる'],
+  ['が', OPENING, '開ける', '開く'],
+  ['が', /(?:音|声|拍手|歓声|雨|雪|風|雷|霧|天気|猛暑|寒さ|暑さ|渋滞|停滞|混乱|混雑|遅れ|遅延|不足|不振|障害|不調|低迷|停電|断水)$/u, '続ける', '続く'],
+  ['が', /(?:時計|アラーム|心臓|呼吸|出血|鼻血|エンジン|モーター|車|音楽|放送|水道|電気|ガス|流れ|振動|機械)$/u, '止める', '止まる'],
+  ['が', /(?:作品|寄付金?|募金|会費|資金|署名|意見|感想|要望|質問|回答|資料|情報|票|注目|視線)$/u, '集める', '集まる'],
+  ['が', /(?:日程|住所|予算|仕事|公演日|日時|日取り|予定|方針|会場|行き先|目的地|価格|金額|費用|開催日|期日|期限|配属先)$/u, '決める', '決まる'],
+  ['が', /(?:野菜|肉|魚|人参|にんじん|大根|豆|芋|じゃがいも|かぼちゃ|具材|根菜|里芋|煮物)$/u, '煮る', '煮える'],
+  ['が', /(?:問題|難問|疑問|謎|方程式|暗号|設問|課題)$/u, '解く', '解ける'],
+  ['が', /(?:雪|氷|砂糖|塩|薬|粉|チョコレート|バター|ろう|蝋)$/u, '溶かす', '溶ける'],
+  ['が', /(?:棒|枝|骨|竿|傘|針|鉛筆|柱|芯|アンテナ|バット)$/u, '折る', '折れる'],
+  ['が', /(?:板|窓|ガラス|皿|瓶|花瓶|器|鏡|コップ|茶碗|画面|氷)$/u, '割る', '割れる'],
+  ['が', /(?:容器|箱|瓶|鉢|皿|本|棚|荷物|財布|鍵|石|蓋|帽子|看板|部品|額縁)$/u, '落とす', '落ちる'],
+  ['が', /(?:残高|残量|所持金|貯金|人口|数量|人数|件数|収入|体重|在庫|水量|売上|売上高)$/u, '減らす', '減る'],
+  ['が', /(?:住宅|店舗|建物|利用者数|台数|人口|数量|人数|件数|収入|体重|在庫|水量|売上|売上高)$/u, '増やす', '増える'],
+  ['が', /(?:講演|会議|公演|授業|講義|演奏会|試合|放送|工事|作業|式典|行事|上映|訓練)$/u, '始める', '始まる'],
+  ['が', /(?:明かり|灯り|光|照明|電灯|ライト|電気|火|炎|音|文字|記録|映像|データ|画像|ファイル)$/u, '消す', '消える'],
+  ['が', /(?:板|棒|柱|軸|針|パイプ|釘|金具|車輪|レール|フレーム)$/u, '曲げる', '曲がる'],
+  ['が', /(?:金具|留め具|部品|蓋|ふた|ボタン|ベルト|ねじ|ネジ|鎖|チェーン|車輪|扉)$/u, '外す', '外れる'],
+  ['が', /(?:小包|郵便物|荷物|手紙|封筒|はがき|商品|書類|通知|メール|招待状|贈り物)$/u, '届ける', '届く'],
+  ['が', /(?:茶|水|ジュース|ビール|酒|飲み物|料理|スープ|部屋|庫内|体|足先)$/u, '冷やす', '冷える'],
+  ['が', /(?:布団|洗濯物|衣類|シャツ|タオル|靴|髪|床|塗料|土|泥|インク)$/u, '乾かす', '乾く'],
+  ['が', /(?:窓|壁|床|ガラス|靴|服|上着|布団|手|シャツ|机|車体|画面)$/u, '汚す', '汚れる'],
+  ['が', /(?:電車|列車|バス|便|飛行機|出発|到着|開始|開演|納期|配送)$/u, '遅らせる', '遅れる'],
+  ['が', /(?:故障|不具合|不調|異常|誤り|間違い|欠陥|時計|機械|端末|車)$/u, '直す', '直る'],
+  ['が', /(?:鍵|財布|手帳|携帯|スマホ|眼鏡|指輪|荷物|落とし物|書類|資料|本|原因|解決策|証拠)$/u, '見つける', '見つかる'],
+  ['が', /(?:温度|気温|室温|湿度|水位|数値|血圧|価格|料金|物価|気圧|速度|音量|濃度)$/u, '上げる', '上がる'],
+  ['が', /(?:温度|気温|室温|湿度|水位|数値|血圧|価格|料金|物価|気圧|速度|音量|濃度)$/u, '下げる', '下がる'],
+  ['が', /(?:紙|袋|布|膜|シート|幕|障子|服|封筒|網|靴下)$/u, '破る', '破れる'],
+  ['が', /(?:車|バイク|ボール|船|荷物|箱|石|台車|自転車)$/u, 'ぶつける', 'ぶつかる'],
+  ['が', /(?:パン|肉|魚|餅|クッキー|ケーキ|生地|ピザ|芋|野菜|菓子)$/u, '焼く', '焼ける'],
+  ['を', OPENING, '閉まる', '閉める'],
+  ['を', /(?:本|帳|冊子|ノート|日記|教科書|辞書|ファイル|新聞|雑誌|画面)$/u, '閉まる', '閉じる'],
+  ['を', /(?:弟|妹|息子|娘|両親|家族|子ども|子供|赤ちゃん|友人|同僚|兄|姉|父|母|夫|妻)$/u, '起きる', '起こす'],
+  ['を', /(?:野菜|肉|魚|人参|にんじん|大根|豆|芋|じゃがいも|かぼちゃ|具材|根菜|里芋|煮物)$/u, '煮える', '煮る'],
+  ['を', /(?:砂糖|塩|氷|薬|錠剤|粉|粉末|バター|チョコレート|金属|絵の具)$/u, '溶ける', '溶かす'],
+  ['を', /(?:機|器|端末|装置|機械|時計|家具|机|椅子|窓|扉|車|模型|ラジオ|テレビ|カメラ|パソコン|鍵|玩具|おもちゃ)$/u, '壊れる', '壊す'],
+  ['を', /(?:日時|日程|予定|方針|会場|行き先|目的地|価格|金額|開催日|期日|期限|順番|順序|役割|計画|内容|方法)$/u, '決まる', '決める'],
+  ['を', /(?:寄付金?|募金|会費|資金|署名|意見|回答|資料|試料|標本|情報|証拠|切手|写真|本|作品|票|注目|視線)$/u, '集まる', '集める'],
+  ['を', /(?:時計|アラーム|エンジン|モーター|車|音楽|放送|水道|電気|ガス|機械|扇風機|装置|作業|運転)$/u, '止まる', '止める'],
+  ['を', /(?:無駄|むだ|費用|支出|経費|予算|在庫|量|数|負担|時間|体重|人員|損失)$/u, '減る', '減らす'],
+  ['を', /(?:活動|事業|作業|調査|仕事|練習|準備|勉強|営業|工事|授業|演奏|会議|試合|研究|運動)$/u, '始まる', '始める'],
+  ['を', /(?:活動|事業|作業|調査|仕事|練習|補修|勉強|営業|工事|研究|運動)$/u, '続く', '続ける'],
+  ['を', /(?:板|棒|柱|針|パイプ|釘|金具|針金|線|腕|膝|腰|肘)$/u, '曲がる', '曲げる'],
+  ['を', /(?:金具|留め具|部品|蓋|ふた|ボタン|ベルト|ねじ|ネジ|眼鏡|メガネ|帽子|手袋|マスク|指輪)$/u, '外れる', '外す'],
+  ['を', /(?:小包|郵便物|荷物|手紙|封筒|商品|書類|通知|本|弁当|贈り物|資料|花束)$/u, '届く', '届ける'],
+  ['を', /(?:茶|水|ジュース|ビール|酒|飲み物|料理|スープ|スイカ|すいか|果物|体|頭)$/u, '冷える', '冷やす'],
+  ['を', /(?:布団|洗濯物|衣類|シャツ|タオル|靴|髪|床|塗料|インク)$/u, '乾く', '乾かす'],
+  ['を', /(?:窓|壁|床|靴|服|上着|布団|手|シャツ|机|車体|画面)$/u, '汚れる', '汚す'],
+  ['を', /(?:出発|到着|開始|開演|納期|予定|時刻|時間|日程|提出|発送|締切)$/u, '遅れる', '遅らせる'],
+  ['を', /(?:故障|不具合|不調|異常|誤り|間違い|欠陥|時計|機械|端末|車|癖|姿勢)$/u, '直る', '直す'],
+  ['を', /(?:鍵|財布|手帳|指輪|荷物|書類|資料|本|書|原因|解決策|証拠|店|場所|仕事)$/u, '見つかる', '見つける'],
+  ['を', /(?:石|岩|箱|荷物|机|椅子|板|車|家具|棒|蓋|容器|袋)$/u, '持ち上がる', '持ち上げる'],
+  ['を', /(?:温度|気温|室温|湿度|水位|数値|価格|料金|気圧|速度|音量|濃度|頭)$/u, '下がる', '下げる'],
+  ['を', /(?:膝|肘|腕|足|手|頭|肩|額|腰|体|車|自転車|ボール|球|石|箱)$/u, 'ぶつかる', 'ぶつける'],
+  ['を', /(?:順序|順番|予定|日程|方針|計画|方法|内容|色|場所|位置|設定|向き|名前|時間|速度)$/u, '変わる', '変える'],
+  ['を', /(?:本|皿|靴|椅子|机|商品|品物|器|箱|石|果物|野菜|花|荷物|写真|カード|数字|文字|名前|資料|人形)$/u, '並ぶ', '並べる'],
+  ['を', /(?:数|量|人員|距離|選択肢|人数|予算|時間|機会|収入|利益|在庫|資産|生産性|頻度|種類|面積|割合|枠|店舗)$/u, '増える', '増やす'],
+  ['を', /(?:明かり|灯り|光|照明|電灯|ライト|電気|火|炎|字|音|文字|記録|映像|動画|番組|音声|データ|履歴|画像|ファイル|書き込み|メモ|写真)$/u, '消える', '消す'],
+  ['を', /(?:財布|鍵|金|硬貨|小銭|紙幣|札|帽子|眼鏡|手袋|鞄|携帯|スマホ|端末|石|瓶|卵|荷物|荷|本|筆|鉛筆|ペン|皿|缶|指輪|切符|定期券)$/u, '落ちる', '落とす']
 ];
+const VOICE_BY_VERB = new Map<string, (typeof VOICE_PAIRS[number])[]>();
+for (const pair of VOICE_PAIRS) {
+  const entries = VOICE_BY_VERB.get(pair[2]) ?? [];
+  entries.push(pair);
+  VOICE_BY_VERB.set(pair[2], entries);
+}
+
+// この組で置換先となる一段・カ行・サ行・ラ行五段の活用。タ形・テ形の
+// 濁点が変わる場合だけ、助動詞・接続助詞まで置換範囲に含める。
+function voiceForm(base: string, verb: Token, suffix?: Token): { replacement: string; end: number } | undefined {
+  const stem = base.slice(0, -1);
+  const end = verb.end;
+  if (verb.surface === verb.baseForm) return { replacement: base, end };
+  if (!suffix || suffix.start !== end) return;
+  const [past, continuative, conditional, negative] = /(?:[えめれべじちけせげ]る|煮る)$/u.test(base) ? ['', '', 'れ', ''] :
+    base.endsWith('る') ? ['っ', 'り', 'れ', 'ら'] :
+    base.endsWith('く') ? ['い', 'き', 'け', 'か'] : ['し', 'し', 'せ', 'さ'];
+  if (/^連用/u.test(verb.conjugationForm) && (suffix.conjugation === '特殊・タ' || suffix.posDetail1 === '接続助詞') &&
+      /^[たてだで]$/u.test(suffix.surface)) {
+    const voiced = suffix.surface === 'だ' || suffix.surface === 'で';
+    return { replacement: stem + past + (voiced ? (suffix.surface === 'だ' ? 'た' : 'て') : ''), end: voiced ? suffix.end : end };
+  }
+  if (verb.conjugationForm === '連用形' && /^(?:ます|そう|たい|ながら|直す|次第|続ける)$/u.test(suffix.baseForm)) {
+    return { replacement: stem + continuative, end };
+  }
+  if (verb.conjugationForm === '仮定形' && suffix.surface === 'ば') return { replacement: stem + conditional, end };
+  if (verb.conjugationForm === '未然形' && /^(?:ない|ぬ)$/u.test(suffix.baseForm)) return { replacement: stem + negative, end };
+  return undefined;
+}
 
 function checkVoice(context: ParticleTokenContext, token: Token, head: string, next: number): ParticleFinding | undefined {
   if (token.posDetail1 !== '格助詞' || !/^[がを]$/u.test(token.surface)) return;
-  if (!VOICE_PAIRS.some(([marker, nouns]) => marker === token.surface && nouns.test(head))) return;
   const { tokens, index } = context;
-  if (token.surface === 'が') {
-    let i = nominal(context, index, -1, true).edge;
-    for (let count = 0; i >= 0 && count < 6; count++, i = step(context, i, -1)) {
-      if (tokens[i].pos === '記号' || tokens[i].isVerb()) break;
-      if (particleAt(context, i, 'を')) return;
-    }
-  }
   let i = next;
   for (let count = 0; i >= 0 && count < 4 && !tokens[i].isVerb(); count++) {
     const word = tokens[i];
-    if (!word.isAdverb() && !/^(?:突然|急|自然|勝手|に|も|時間|日|年|週間|分|秒|か月|ヶ月|[一二三四五六七八九十百０-９0-9]+つ?)$/u.test(word.surface)) return;
+    // 手段・移動先・副詞句は許すが、別の主語や目的語、節境界をまたがない。
+    if (word.isNoun()) {
+      const phrase = nominal(context, i - 1, 1, true);
+      if (phrase.edge - i > 6) return;
+      // 「冷蔵庫でよく冷えた」の「で」は助動詞と解析される場合がある。
+      const marker = particleAt(context, phrase.edge, 'で', 'に', 'へ', 'から', 'まで') ||
+        tokens[phrase.edge]?.surface === 'で' && /^(?:よく|自然|十分|急|突然)$/u.test(tokens[phrase.edge + 1]?.surface);
+      if (marker || /(?:週間|時間|日|年|分|秒|か月|ヶ月|どおり|通り|のため)$/u.test(phrase.surface)) {
+        i = marker || particleAt(context, phrase.edge, 'も') ? step(context, phrase.edge) : phrase.edge;
+        continue;
+      }
+    }
+    if (!word.isAdverb() && !(word.pos === '形容詞' && word.surface.endsWith('く')) &&
+        !/^(?:突然|急|自然|勝手|無事|十分|に|も|ずつ|[一二三四五六七八九十百０-９0-9]+つ?)$/u.test(word.surface)) return;
     i = step(context, i);
   }
   const verb = tokens[i];
-  if (!verb) return;
-  const pair = VOICE_PAIRS.find(([marker, nouns, base, stem]) =>
-    marker === token.surface && nouns.test(head) && verb.baseForm === base && verb.surface === stem);
+  if (!verb?.isVerb()) return;
+  const pairs = VOICE_BY_VERB.get(verb.baseForm);
+  if (!pairs) return;
+  // 「餌を目当てに」の「を」は「集める」の目的語ではない。
+  const purpose = verb.baseForm === '集める' && /(?:鳥|猫|犬|動物|人々|観光客|見物客|客)$/u.test(head) &&
+    tokens[index - 2]?.surface === 'に' && tokens[index - 3]?.surface === '目当て' &&
+    particleAt(context, index - 4, 'を') && tokens[index - 4].end + '目当てに'.length === tokens[index - 1].start;
+  const pair = pairs.find(([marker, nouns]) => token.surface === marker && (purpose || nouns.test(head)));
   if (!pair) return;
+  if (token.surface === 'が') {
+    let before = purpose ? step(context, index - 4, -1) : nominal(context, index, -1, true).edge;
+    for (let count = 0; before >= 0 && count < 6; count++, before = step(context, before, -1)) {
+      if (tokens[before].pos === '記号' || tokens[before].isVerb()) break;
+      if (particleAt(context, before, 'を')) return;
+      // 「私でも扉が開けた」のように、能力を表す「開ける」も「が」を取る。
+      if (verb.baseForm === '開ける' && particleAt(context, before, 'でも', 'なら', 'も')) return;
+    }
+  }
   const suffix = step(context, i);
-  if (!/^[たて]$/u.test(tokens[suffix]?.surface ?? '')) return;
-  const following = tokens[step(context, suffix)];
-  if (following?.isNoun() && !/^(?:の|ため|ので|とき|時|まま|直後|せい|こと|間)$/u.test(following.surface)) return;
-  return fix(verb, pair[4], '動作を受ける物と、自然に変化する物のどちらを指すか確認してください。', true);
+  const form = voiceForm(pair[3], verb, tokens[suffix]);
+  if (!form) return;
+  const following = tokens[verb.surface === verb.baseForm ? suffix : step(context, suffix)];
+  // 「窓が閉めてある」は意図的な動作の結果を述べるため、他動詞でよい。
+  if (token.surface === 'が' && tokens[suffix]?.surface === 'て' && /^(?:ある|有る|おく|置く)$/u.test(following?.baseForm ?? '')) return;
+  // 接続助詞の後ろの名詞は次の節に属する。「壊した部品」のような連体節だけを除く。
+  if (tokens[suffix]?.posDetail1 !== '接続助詞' && tokens[suffix]?.surface !== '次第' &&
+      following?.isNoun() && !/^(?:の|ため|ので|とき|時|まま|直後|せい|こと|間|瞬間|前|後|あと|予定|時間|時期|理由|方法|動機|方針)$/u.test(following.surface)) return;
+  return fix(verb, form.replacement, '動作を受ける物と、自然に変化する物のどちらを指すか確認してください。', true, form.end);
 }
 
 function checkLocalCase(context: ParticleTokenContext, token: Token, head: string, next: number): ParticleFinding | undefined {
+  const verb = context.tokens[next];
+  const after = context.tokens[step(context, next)];
+  if (token.surface === 'を' && verb.isVerb() && !/^(?:れる|られる|せる|させる)$/u.test(after?.baseForm ?? '')) {
+    if (verb.baseForm === '異なる' && (!after?.isNoun() || /^(?:こと|の|場合)$/u.test(after.surface) ||
+        /^(?:従来|前回|前年|予想|想定)$/u.test(head))) {
+      return fix(token, 'と', '比較する相手は「と」で示します。', true);
+    }
+    if (verb.baseForm === '恵まれる' && /(?:天候|天気|晴天|好天|友人|家族|仲間|友達|機会|人材|環境|自然|才能|運|条件|縁|資源|出会い)$/u.test(head) ||
+        verb.baseForm === '沿う' && verb.surface === '沿っ' && after?.surface === 'て') {
+      return fix(token, 'に', 'この述語で基準や対象を示すときは「に」を使います。', true);
+    }
+    if (verb.baseForm === 'できる' && head === 'こと' && !/^(?:限り|かぎり|だけ)$/u.test(after?.surface ?? '') &&
+        context.tokens[step(context, step(context, context.index, -1), -1)]?.isVerb()) {
+      return fix(token, 'が', '可能な動作を「〜ことができる」で表します。', true);
+    }
+    if (verb.baseForm === 'すぎる' && after?.baseForm === 'ない' &&
+        /(?:例|一部|一端|一環|一員|代表|手段|噂|うわさ|仮説|推測|可能性|助手|見習い|学生|素人|一人|個人|参考|目安|だけ|のみ|ばかり)$/u.test(head)) {
+      return fix(token, 'に', '範囲や程度を限定する場合は「にすぎない」を使います。', true);
+    }
+    if (verb.baseForm === 'する' && /^(?:[春夏秋冬]|平日|休日|初日|初回|初めて|はじめて|子ども|子供|新人|素人|初心者|[一-龠]{1,4}車)$/u.test(head) &&
+        /^しては(?!いけ|なら|だめ|駄目|禁止|困)[一-龠]/u.test(phraseTail(context, next))) {
+      return fix(token, 'に', '予想との違いを表す場合は「にしては」を使います。', true);
+    }
+  }
+  if (token.surface === 'に' && /(?:代金|料金|利用料|診察料|使用料|手数料|入場料|会費|費用|修理費|旅費|学費|医療費|運賃|賃金|家賃|給料|税金|報酬)$/u.test(head) &&
+      /^(?:支払う|払う|納める)$/u.test(verb.baseForm) && !/^(?:れる|せる)$/u.test(after?.baseForm ?? '')) {
+    return fix(token, 'を', '支払う金額や料金を示すときは「を」を使います。', true);
+  }
   if (token.surface === 'に' && /(?:広場|公園|校庭|店|会場|教室|和室|広間|木陰|中庭|駅|室内|屋外|会館|ロビー|玄関|図書館|講堂)$/u.test(head) &&
       /^[^、。がは]{1,12}(?:と待ち合わ|を(?:食べ|習[いうっ]|学[ぶびん]|練習し|演奏し))/u.test(phraseTail(context, next))) {
     return fix(token, 'で', '活動の場所を示す場合は「で」を使います。', true);
@@ -569,15 +712,42 @@ const CONNECTORS = [
   'を通じて', 'を通して', 'として', 'だった', 'でした', 'ですが', 'があり', 'がある', 'ができ',
 ];
 const DUPLICATED = new Map(CONNECTORS.map(expression => [expression + expression, expression]));
+// 入力途中で先頭から連語を打ち直した場合。単独でも使える短い助詞や、正用の「とともに」は除く。
+for (const expression of CONNECTORS) {
+  if (!/^に(?:ついて|よって|とって|おいて|対して|限って)$/u.test(expression)) continue;
+  for (let n = 2; n < expression.length; n++) DUPLICATED.set(expression.slice(0, n) + expression, expression);
+}
 DUPLICATED.set('とともにともに', 'とともに');
 DUPLICATED.set('においていて', 'において');
 DUPLICATED.set('ですがが', 'ですが');
-DUPLICATED.set('によりに', 'により');
 const MAX_LENGTH = Math.max(...Array.from(DUPLICATED.keys(), x => x.length));
+
+const TIME_POINT = /^(?:[春夏秋冬朝昼夜]|午前|午後|早朝|夕方|深夜|前日|当日|翌日|昨日|今日|明日)$/u;
 
 function repeatedConnector({ tokens, index }: ParticleTokenContext): ParticleFinding | undefined {
   const start = tokens[index];
   if (!start.isParticle() && start.pos !== '助動詞') return undefined;
+  const next = tokens[index + 1];
+  const previous = tokens[index - 1];
+  const after = tokens[index + 2];
+  if (next?.start === start.end && previous?.end === start.start && previous.isNoun()) {
+    // 最初は格助詞、次は断定の助動詞となるため同一助詞の重複判定から外れる。
+    const repeatedDe = start.surface === 'で' && next.surface === 'で' && next.baseForm === 'だ' &&
+      after?.start === next.end && /^(?:は|も)$/u.test(after.surface) &&
+      (!/^(?:ない|無い|ある|ござる|ありません|あり)$/u.test(tokens[index + 3]?.baseForm ?? '') ||
+        // 「車でではなく徒歩で」は正当。後半で時点を「に」で示す対比だけを扱う。
+        (TIME_POINT.test(previous.surface) && after.surface === 'は' && tokens[index + 3]?.surface === 'なく' &&
+          TIME_POINT.test(tokens[index + 4]?.surface ?? '') && tokens[index + 5]?.surface === 'に' &&
+          tokens[index + 5].start === after.end + 2 + tokens[index + 4].surface.length));
+    // 数量の「とも」と、共同の動作を表す「とともに」を区別する。
+    const repeatedTo = start.surface === 'と' && next.surface === 'とも' && next.posDetail1 === '副助詞' &&
+      previous.posDetail1 === '接尾' && tokens[index - 2]?.posDetail1 === '数' &&
+      tokens[index - 2].end === previous.start && after?.surface !== 'に';
+    if (repeatedDe || repeatedTo) {
+      return { ...fix(start, next.surface, '助詞の先頭を重ねていないか確認してください。', false, next.end),
+        code: 'particle-sequence' };
+    }
+  }
   if (tokens[index + 1]?.isParticle() && start.surface === tokens[index + 1].surface) {
     // 一語ずつの重複は既存の二重助詞ルールと、そのクイックフィックスを使う。
     return undefined;
@@ -606,6 +776,18 @@ export function checkContextualParticle(context: ParticleTokenContext): Particle
   const token = tokens[index];
   const repeated = repeatedConnector(context);
   if (repeated) return repeated;
+  const relation = relatedCase(tokens, index);
+  if (relation) {
+    const correction = fix(token, relation.suggestion, relation.message, true, relation.end);
+    return relation.sequence ? { ...correction, code: 'particle-sequence' } : correction;
+  }
+  if (token.surface === 'ため' && token.posDetail1 === '非自立' && tokens[index + 1]?.surface === 'に') {
+    const noun = tokens[index - 1];
+    if (noun?.end === token.start && (noun.posDetail1 === '代名詞' ||
+        /^(?:たち|達|ら)$/u.test(noun.surface) && tokens[index - 2]?.posDetail1 === '代名詞' && tokens[index - 2].end === noun.start)) {
+      return fix(token, 'のため', '代名詞と、目的や受益者を示す「ために」を「の」でつなぎます。', true);
+    }
+  }
   if (!token.isParticle() || !/^(?:を|が|に|へ|で|と|から|の|に対して|に当たり|にあたり|にとって|に関する|についての|に対する)$/u.test(token.surface)) {
     return undefined;
   }
@@ -615,6 +797,15 @@ export function checkContextualParticle(context: ParticleTokenContext): Particle
     return fix(token, 'に', '準拠するものや変化の条件には「に従って」を使います。', !STANDARD.test(head));
   }
   if (!head) {
+    const prev = step(context, index, -1);
+    const previous = tokens[prev];
+    const predicate = tokens[step(context, prev, -1)];
+    if (token.surface === 'を' && tokens[next] && previous &&
+        (previous.isAdverb() && /^(?:初めて|はじめて)$/u.test(previous.surface) ||
+         previous.posDetail1 === '副助詞' && /^(?:だけ|のみ|ばかり)$/u.test(previous.surface) &&
+           (predicate?.isVerb() || predicate?.pos === '助動詞' || predicate?.pos === '形容詞'))) {
+      return checkLocalCase(context, token, previous.surface, next);
+    }
     return undefined;
   }
   const predicate = predicateAt(context, next);

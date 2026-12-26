@@ -7,6 +7,20 @@ import { DEFAULT_ADVANCED_RULES_CONFIG, Sentence } from '../../../../shared/src/
 describe('条文の部分引用と階層番号', () => {
   const rule = new BracketQuoteMismatchRule();
 
+  it.each(['と改める', 'に改正した', 'に置き換える', 'と読み替える'])(
+    '改正文の二つの引用内だけを除外する %s', verb => {
+      const text = '📝「緑若しくは赤」を「緑」に変更し、「春若しくは秋」を「春」' + verb + '。山若しくは谷。';
+      const hits = new MatawaWakushikuwaRule().check([], {
+        documentText: text, config: DEFAULT_ADVANCED_RULES_CONFIG,
+        sentences: [new Sentence({ text, start: 0, end: text.length, tokens: [] })]
+      });
+      expect(hits.map(hit => hit.range.start.character)).toEqual([text.lastIndexOf('若しくは')]);
+    });
+
+  it('二語を比べただけの引用は改正文にしない', () => {
+    expect(Array.from(legislativeQuotes('「入口若しくは出口」を「通路」と比較する。'))).toEqual([]);
+  });
+
   it('読替前後に共通する閉じ括弧だけを除き、後続の位置は原文のままにする', () => {
     const text = '第八号中「特例）」とあるのは、「特例）（当分の間に限る。）」とする。📘）';
     expect(maskSharedClosingBrackets(text)).toHaveLength(text.length);

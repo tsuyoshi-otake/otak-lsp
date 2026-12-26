@@ -79,4 +79,42 @@ describe('文脈に基づく約物の診断', () => {
     expect(checkPunctuationEvenCount(context('ロゴの i―Link、標示板２７―Ｃと規則九―三を参照。'), settings)).toEqual([]);
     expect(checkPunctuationEvenCount(context('計画―継続の判断。'), settings)).toHaveLength(1);
   });
+
+  it.each([
+    '項目(3)～(5)を参照。', '手順（１２） 〜 （１６）を確認。', '第２条～第５条に掲げるもの。',
+    '様式第３号（総括表～添付資料）の項目を確認する。', '別紙（申込書 〜 世帯の構成員）を提出する。',
+    '第七号書式(住所欄～代表者の氏名)に記入。',
+    '雨天時は順延（午後５時半～）。', '相談会 14:15 ～ 受付', '上映は午前九時三十分〜',
+    '🎫午前１０：００～\r\n会議室で実施します。',
+    '開催期間は7月～8月です。', '午前９時〜午後３時に受け付ける。', '三月〜五月に実施した。',
+    '長さは1.5cm～2.5cmです。', '定員は１０　〜　２０名。', '三〜五件を確認。'
+  ])('範囲をつなぐ単独の波線を維持する %s', text => {
+    expect(checkPunctuationEvenCount(context(text), { evenLeader: false, evenDash: false, evenWave: true })).toEqual([]);
+  });
+
+  it.each(['あ〜、そうだ。', '練習～(5)です。', '手順(1)～未定。', '7月～休館。', '7月～～～8月。', '２～\n７日。', '3件～8箱。'])(
+    '範囲に当たらない奇数個の波線だけを指摘する %s', sample => {
+      const prefix = '😀期間は2月～4月。';
+      const result = checkPunctuationEvenCount(context(prefix + sample), { evenLeader: true, evenDash: true, evenWave: true });
+      const start = prefix.length + sample.search(/[〜～]/u);
+      expect(result).toMatchObject([{ code: 'even-wave', range: { start: { character: start } } }]);
+    }
+  );
+
+  it.each(['書式（開始～）を見た。', '友人は「待って～帰って」と叫んだ。', '別表（図表～一覧)を引用。', '添付の説明（最初～最後）を読む。'])(
+    '通常の括弧や不完全な範囲で波線の指摘を残す %s', text => {
+      expect(checkPunctuationEvenCount(context(text), { evenWave: true, evenDash: false, evenLeader: false })).toHaveLength(1);
+    });
+
+  it('題名の副題を示す一対の線と、本文の単独ダッシュを区別する', () => {
+    const text = '📖著書『水辺の街―運河の歴史―』を刊行。次は―東京だ。';
+    const start = text.lastIndexOf('―');
+    const options = { evenLeader: false, evenWave: false, evenDash: true };
+    expect(checkPunctuationEvenCount(context(text), options)).toMatchObject([
+      { code: 'even-dash', range: { start: { character: start }, end: { character: start + 1 } } },
+    ]);
+    for (const sample of ['「おはよう―元気か―」と話す。', '映画「故郷―川沿いの町」を公開。', '映画『故郷―川沿いの町―」を公開。']) {
+      expect(checkPunctuationEvenCount(context(sample), options).length).toBeGreaterThan(0);
+    }
+  });
 });

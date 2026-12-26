@@ -3,9 +3,12 @@ import { ANCHORED_EXPRESSIONS } from './idiomAnchoredExpressions';
 import { BODY_PARTS, BODY_EXPRESSIONS } from './idiomBodyExpressions';
 import { LEXICAL_VARIANTS } from './idiomLexicalVariants';
 import { PROVERBS } from './idiomProverbs';
+import { REACTION_SENSES } from './idiomSenses';
+import { predicateForms } from './idiomVerbForms';
 import { escapeRegex, ProofreadingDiagnostic, ProofreadingRuleContext } from './proofreadingRuleTypes';
 
 interface SlotConditions {
+  before?: RegExp;
   accepted?: readonly string[];
   alternativeSuggestions?: readonly string[];
   context?: RegExp;
@@ -34,6 +37,7 @@ const NOUN = '(?:' + HAN + '{1,5}|' + KANA + '{2,7}|' + HAN + '{1,4}' + KANA + '
 const PHRASE_NOUN = '(?:' + NOUN + '|' + HAN + '{0,3}' + KANA + '{1,4}' + HAN + '{1,4}'
   + KANA + '{0,3}|[0-9０-９]{1,4}' + HAN + '{1,3})';
 const PHRASE_START = /(?<=^|[\s、，。！？!?「『（(：:]|は|が|も|に|を|と|て|で|から|なら|まるで|まさしく|いわゆる|これぞ|まさに|れば|ならば|えば|けば|げば|せば|てば|ねば|べば|めば)/;
+const PROVERB_START = new RegExp('(?:' + PHRASE_START.source + '|(?<=ず|こそ|言わば|いわば|ようやく|やっと|どうにか|なんとか|何とか|ついに|とうとう))');
 const END = /(?:[、，。！？!?」』）)]|$|だ|です|で(?:あ|し|[、，。]|$)|と(?:は|思|感じ|知|言|いう|考|信|して)|のよう|みたい)/;
 // 句末に名詞を取る形では、格助詞・連体修飾・述語の始まりを置換の後に残す。
 const PARTICLE_CONTINUATION = new RegExp('[のをがはへもやにでと](?=' + WORD + ')', 'u');
@@ -95,8 +99,14 @@ function phraseSlots(
     const [replacement, ...accepted] = part.forms;
     // 句末は「お湯だ」の「だ」などを候補に巻き込まないよう、最短の語境界を先に試す。
     const surface = parts[index + 1] === NOMINAL_END || parts[index + 1] === SAYING_END ? SLOT : PHRASE_NOUN;
+    const before = sources.slice(0, index);
+    // 読点なしの連用中止の直後でも句頭が正用形そのものなら後続語を調べる。
+    // 語頭を補う検査に広げると「聞き耳」の途中を別の名詞として拾ってしまう。
+    if (index > 1 && (parts[0] === PHRASE_START || parts[0] === PROVERB_START)) {
+      before[0] = '(?:' + before[0] + '|(?<=[一-龠][いきぎしちびみり]))';
+    }
     const entry = slot(
-      new RegExp(sources.slice(0, index).join('')),
+      new RegExp(before.join('')),
       replacement,
       new RegExp(sources.slice(index + 1).join('')),
       preferred,
@@ -106,7 +116,7 @@ function phraseSlots(
     // 別の語の全表記を索引に登録する。活用や長さの異なる表記でも必須の語が一致すればよい。
     const fixed = parts.find((word, i): word is CanonicalWord => i !== index && !(word instanceof RegExp));
     entry.fixedWord = fixed?.forms;
-    if (index === 1 && parts[0] === PHRASE_START) {
+    if (index === 1 && (parts[0] === PHRASE_START || parts[0] === PROVERB_START)) {
       // 「作業が湯の泡」の最初の解「作業が湯」が品詞検査で落ちても「湯」を調べられるようにする。
       entry.initial = true;
       entry.pattern = new RegExp('(?=' + entry.pattern.source + ')', 'gmu');
@@ -164,7 +174,110 @@ const PICTURE_LITERAL = /(?:この|その|下の)(?:絵|イラスト)|これは|
 const BLOCKED_LIMBS = /寝袋|布団|毛布|袖口|長袖|すそ|衣装|拘束|包帯|麻痺|ギプス|手錠|かくれんぼ|はみ出|体操|箱の中|穴から|水面|水中|浴槽|潜水/;
 const ANIMAL_SURFACE = /(?:犬|いぬ|イヌ|猿|さる|サル|熊|くま|クマ|虎|とら|トラ|獅子|ライオン|馬|うま|ウマ|牛|うし|ウシ|豚|ぶた|ブタ|兎|うさぎ|ウサギ|鼠|ねずみ|ネズミ|狐|きつね|キツネ|狸|たぬき|タヌキ|狼|おおかみ|オオカミ|蛙|かえる|カエル|鳥|とり|トリ)/;
 
+// 感情を示す語と、反対の意味になる動作の活用形を組み合わせる。
+// 「張った→落とした」の促音便と丁寧語を保ち、否定や仮定には適用しない。
+function reactionSlots(): SlotEntry[] {
+  const entries: SlotEntry[] = [];
+  for (const { expressions, meanings, before, literal } of REACTION_SENSES) {
+    for (const [direction, cue] of before.entries()) {
+      if (!cue) continue;
+      const preferred = expressions[direction];
+      const forms = predicateForms(preferred);
+      const prefix = new RegExp('(?:' + cue.source + ')(?:[、，]?)(?:思わず|大きく|小さく|ゆっくりと|そっと|深く|何度も|しきりに|さらに|一段と)?$', 'u');
+      for (const [index, phrase] of expressions.entries()) {
+        if (Math.min(index, 1) === direction) continue;
+        const source = predicateForms(phrase);
+        for (const i of [0, 5, 6, 2]) {
+          const right = i === 2 ? /(?:ます|ました|ながら|、|，)/ : /(?!(?:まい|な[いかく]|ず|ぬ|べきではな|わけではな|ことはな|こともな|振り|ふり))/;
+          entries.push({
+            ...slot(/(?<![一-龯々])/, forms[i].surface, right, preferred, meanings[direction], {
+              before: prefix, surface: source[i].surface,
+              literal: new RegExp(literal.source + '|演技|振付|役作り|演じ|ポーズ|写真撮影|人形|イラスト|練習問題|言葉の意味|例文|という表現|とは限らない', 'u'),
+            }),
+            fixedWord: [source[i].surface],
+          });
+        }
+      }
+    }
+  }
+  return entries;
+}
+
 const ENTRIES: readonly SlotEntry[] = [
+  ...reactionSlots(),
+  // 慣用句が成立する語の並びと、置き換えられた語の意味のまとまりを併せて調べる。
+  bodyPartSlot(/(?:猫|ねこ|ネコ)の/, '手', /も(?:借|か)りた(?:い|かっ|く)/,
+    '猫の手も借りたい', '人手が足りないほど忙しい', {
+      literal: /ぬいぐるみ|動物病院|獣医|ペット|肉球|足跡|前脚|後ろ脚|人形|模型|写真撮影|イラスト|かぶり物/,
+    }),
+  bodyPartSlot(/寝/, '耳', /に(?:水|みず)(?=だ|です|の(?:知|報|発|話|連絡|出来事)|と(?:い|言|は|思)|で[、，]|[。！？])/,
+    '寝耳に水', '不意の知らせや出来事に驚く', {
+      literal: /注い|水滴|コップ|シャワー|風呂|入浴|水泳|水鉄砲|水をかけ|水がかか/,
+    }),
+  slot(/(?:焼|や)/, 'け', /石に(?:水|みず)(?:だ|です|と(?:は|言|い)|で(?:は|し|ある)|[。！？])/,
+    '焼け石に水', 'わずかな対策では効果がほとんどない', {
+      surface: '(?:いた|けた|き|いている|きたての|いたばかりの)',
+      literal: /加熱|実験|調理|焼き肉|石焼|蒸気|サウナ|やけど|熱湯|水をかけ|注[いぐ]|冷や/,
+    }),
+  slot(/(?:泣|な)きっ?/, '面', /に(?:蜂|ハチ|はち)(?:だ|です|で|と[はい言]|の|[。、！？])/,
+    '泣きっ面に蜂', '悪いことが重なって起きる', {
+      surface: '(?:' + BODY_PART_SURFACE + '|声|ごえ|音|涙|顔面|笑い)',
+      literal: /養蜂|ハチの巣|蜂の巣|刺され|昆虫|鳴き声|飛んで|蜜蜂|ミツバチ/,
+    }),
+  slot(PHRASE_START, '灯台', /(?:下|もと)(?:暗|くら)し/,
+    '灯台下暗し', '身近なことほど気づきにくい', {
+      surface: '(?:[燈灯](?:籠|篭|火|明|油|具)|行灯|行燈|提灯|街灯|電灯|照明|ろうそく|蝋燭|懐中電灯)',
+      literal: /実際に|照度|直下|光量|影が|陰が|言葉遊び/,
+    }),
+  slot(/(?<![第〇一二三四五六七八九十百])二の/, '足', /を(?:踏|ふ)(?:[まみむめも]|ん[だで])/,
+    '二の足を踏む', '決断をためらう', {
+      surface: '(?:橋|足場|一歩|歩|段|階段|脚|靴|下駄|踵|趾|爪先|指|手|頭|腰|背|肩)',
+      literal: /渡[りっる]|橋脚|木橋|吊り橋|板橋|城内|街道|石段|境内|遊歩道|踏み外|踏み抜|踏み鳴ら|義足|人形|模型|体操|足元を/,
+    }),
+  slot(/(?<![第〇一二三四五六七八九十百])二の/, '舞',
+    /(?:を(?:演[じず]|避け|繰り返)|には?な(?:ら|り|る|れ|っ)|(?:だけ)?は(?:避け|ごめん|嫌)|だ(?:ぞ|ろう|った|[。！？])|です)/,
+    '二の舞', '前の人と同じ失敗をする', {
+      surface: '(?:前|枚|米|幕|番|代|回|度|足|役|手|歩)',
+      context: /失敗|前回|前任|失言|失態|同じ轍|繰り返|演じ|避け|ごめん|ならないよう/,
+      literal: /算数|番号|数字|順番|演劇|舞台|上演|演目|歌舞伎|踊り|配役|俳優|役者|主演|劇場/,
+    }),
+  slot(/(?<![一-龯々])途/, '方', /に(?:暮|く)れ(?:る|た|て|ま[しす]|れば|ず|な[いかくけ])/,
+    '途方に暮れる', 'どうしたらよいか分からず困る', {
+      surface: '(?:端|中|上|程|路|道|先|法|報|芳|放|向)',
+      literal: /日が暮|日暮れ|日没|夕暮|夕方|夕日|夕焼|空が|辺りが|年が暮|歳が暮/,
+    }),
+  slot(PHRASE_START, '身', /も(?:蓋|ふた|フタ)も(?:な[いかくけ]|無[いかくけ]|ありません)/,
+    '身も蓋もない', '言い方があまりに直接的で含みがない', {
+      surface: '(?:実|味|見|美|未|耳|目|手|底|中身|殻|具|種)',
+      literal: /瓶|びん|ビン|容器|食器|鍋|箱|器の|缶|弁当|中身を|果実|果物|空っぽ|棚に|食べ|詰め/,
+    }),
+  slot(/後ろ/, '盾', /(?:を(?:失|得|求め|頼|探|必要)|の(?:存在|おかげ)|が(?:あ|な|必要|欲し)|と(?:な|し)|にな|なし|だ|です)/,
+    '後ろ盾', '支えてくれる人や組織', {
+      surface: '(?:建て|立て|縦|建|立|館|楯て|たてて|建物)',
+      literal: /工事|建築|構造|間取り|建具|建て方|建て替|建物|柱|壁|家屋|模型|舞台装置/,
+    }),
+  slot(/(?<=の)|(?<=^|[\s、，。！？!?「『（(：:]|は|が|も|に|を|と|て|で|から)/, 'と', /ばっちり(?:を(?:食|く|受|被|こうむ)|が(?:来|く|及|降|い|回)|で|の|だ)/,
+    'とばっちり', '無関係の人にまで災いが及ぶ', {
+      surface: '(?:ど|た|だ|つ|ず)',
+      literal: /写真|撮影|カメラ|ピント|準備は|相性|メイク|映っ|写っ|大成功|うまくいっ/,
+    }),
+  slot(/しっ/, 'ぺ', /返し(?:を(?:食|く|恐|受|心配|警戒|覚悟|避け)|が(?:来|く|及|待|回)|され|する|だ)/,
+    'しっぺ返し', '自分のしたことに対して仕返しをされる', {
+      surface: '(?:ぽ|ぱ|ぷ|ぴ|べ|ぼ|ば|び|ぶ|へ|ほ)',
+      literal: /動物|尻尾|しっぽを|犬|子犬|猫|ねこ|きつね|キツネ|さる|猿|格闘|技名|必殺技|ゲーム/,
+    }),
+  slot(/肩の/, '荷', /(?:が|も)(?:下|降|お)り(?:る|た|て|ま[しす]|な[いかくけ]|ず|れば)/,
+    '肩の荷が下りる', '責任や重圧から解放される', {
+      surface: '(?:重[りし]|錘|重荷|負担|重圧|重み|足かせ|圧力|おもり)',
+      context: /ほっと|ほっ[と、]|安心|安堵|気[持分]|合格|任期|退任|解決|解放|一段落|責任|済[みん]|終[了えわれ]|引[き継]|笑[み顔っ]|やっと|ようやく/,
+      literal: /担[いぐ]|リュック|荷物|荷台|訓練|筋トレ|トレーニング|バーベル|ダンベル|装置|重力|治療|運搬|体操|筋肉|ベルト|リハビリ/,
+    }),
+  slot(/借りて(?:き|来)た/, '猫', /(?:のよう|みたい|同然|そのもの|だ|です)/,
+    '借りてきた猫', '普段と違い緊張しておとなしくなる', {
+      surface: ANIMAL_SURFACE.source,
+      context: /おとなしい|人見知り|黙[りるっ]|静か[でなに]|口数|会話|緊張|強気|人前|初対面|初日|よそ行き|隅に座|一言も|無口|普段は/,
+      literal: /から借り|ペット|飼[いっう]|散歩|しつけ|吠え|動物|獣医|犬種|首輪|訓練|保護犬|リード|写真|ぬいぐるみ/,
+    }),
   // 緊迫した場面が明示された「手に水を握る」は語句ルールが扱う。
   // ここでは、その手掛かりのない定型表現と、実際に液体を手にする動作を区別する。
   slot(/(?<![一-龠々])手に/, '汗', /を(?:握|にぎ)(?:[らりるれろ]|っ[たて])/, '手に汗を握る', '緊張しながら見守る', {
@@ -186,8 +299,9 @@ const ENTRIES: readonly SlotEntry[] = [
     surface: 'に', context: /話|言[いうっ]|意見|交渉|相談|会議|議論|途中|議題|会話|口論|もめ|けんか|説明|発言|介入|解決/,
     literal: /箸|紙を|紙片|くわえ|加え|クリップ|袋|財布|食[べ事]|くちびる|歯で|パン|ペン|たばこ|タバコ|鉛筆/,
   }),
-  slot(/(?:の|だけ|ばかり|いつも)肩/, 'を', /(?:持|も)(?:[たちつてと]|っ[たて])/, '肩を持つ', '一方の味方をする',
-    { surface: 'に', literal: /荷物|かばん|バッグ|担[いぐ]|運[ぶん]|持ち上|手を|肩に持って[い行く来]/ }),
+  slot(/(?:の|だけ|ばかり|いつも|無条件で|一方的に|やたらと|ひたすら)肩/, 'を', /(?:持|も)(?:[たちつてと]|っ[たて])/, '肩を持つ', '一方の味方をする',
+    // 移動する「持ってくる」と、受益を表す「持ってくれる」を分ける。
+    { surface: 'に', literal: /荷物|かばん|鞄|バッグ|担[いぐ]|運[ぶん]|持ち上|手を|肩に持って(?:[い行来]|くる|き[たてま]|こな)/ }),
   slot(/(?<![\p{Script=Han}々])足/u, 'が', /出(?:る|た|て|な|ま|ず|れ)/, '足が出る', '支出が予算を超える', {
     surface: 'を', context: /予算|費用|経費|会計|出費|代金|料金|赤字|会費|負担|送料|値段|金額|費[だ用]|単価|割り勘|精算|宿泊|金銭|追加|[一二三四五六七八九十0-9]泊/,
     literal: /歩行|足を出る血|外[にへ]|出る前/,
@@ -566,11 +680,16 @@ const ENTRIES: readonly SlotEntry[] = [
   })),
   ...BODY_EXPRESSIONS.map(([part, tail, phrase, meaning, context, literal]) =>
     bodyPartSlot(/(?:(?<=皆)|(?<![\p{Script=Han}々ァ-ヺー]))/u, part, tail, phrase, meaning, { context, literal })),
-  ...PROVERBS.flatMap(({ preferred, meaning, parts, context, literal }) => {
-    const words = parts.map(word => word instanceof RegExp ? word : phraseWord(word));
+  ...PROVERBS.flatMap(({ preferred, meaning, prefix, parts, context, literal }) => {
+    const words = parts.map(word => word instanceof RegExp ? word :
+      'surface' in word ? phraseWord(word.forms, word.surface.source) : phraseWord(word));
+    if (prefix) words.unshift(new RegExp(prefix.map(escapeRegex).join('|'), 'u'));
     // 末尾の名詞は後続の助詞や述語に食い込ませない。動詞等の活用条件は各項目に置く。
     if (!(words[words.length - 1] instanceof RegExp)) words.push(SAYING_END);
-    return phraseSlots(preferred, meaning, [PHRASE_START, ...words], { context, literal });
+    const entries = phraseSlots(preferred, meaning, [PROVERB_START, ...words], { context, literal });
+    // 可変語が一つだけでも、確定した語頭を索引に使って本文全体の再走査を避ける。
+    if (prefix) for (const entry of entries) entry.fixedWord ??= prefix;
+    return entries;
   }),
 ];
 
@@ -697,12 +816,17 @@ export function checkIdiomSlots(ctx: ProofreadingRuleContext, tokens: readonly T
   const selected = selectPhrases(ctx.text);
   for (const entry of ENTRIES) {
     if (entry.fixedWord && !selected.has(entry)) continue;
+    // ほぼすべての規則が一致しない短文では、毎回 matchAll 用の正規表現を
+    // 複製しない。ヒットした場合は先頭に戻し、辞書の状態を次の文へ持ち越さない。
+    if (!entry.pattern.test(ctx.text)) continue;
+    entry.pattern.lastIndex = 0;
     // 同じパターンの出現位置は単調増加なので、形態素の探索も前にだけ進める。
     let tokenIndex = 0;
     for (const match of ctx.text.matchAll(entry.pattern)) {
       const [, anchor, actual] = match;
       const start = match.index + anchor.length;
       const end = start + actual.length;
+      if (entry.before && !entry.before.test(ctx.text.slice(Math.max(0, start - CONTEXT_LIMIT), start))) continue;
       if (seenStarts.has(start)) {
         continue;
       }
@@ -711,6 +835,7 @@ export function checkIdiomSlots(ctx: ProofreadingRuleContext, tokens: readonly T
         continue;
       }
       if (entry.nominal) {
+        while (tokenIndex < tokens.length && tokens[tokenIndex].end <= start) tokenIndex++;
         // 「とは寝耳に水」のように一つ前の助詞を含む位置からも照合できる正用を守る。
         if (/^[はもがにでとを]/u.test(actual) &&
             (actual.slice(1) === entry.replacement || entry.accepted?.includes(actual.slice(1)))) continue;
@@ -721,9 +846,15 @@ export function checkIdiomSlots(ctx: ProofreadingRuleContext, tokens: readonly T
           if (LEADING_PARTICLE.test(actual)) continue;
           const forms = [entry.replacement, ...(entry.accepted ?? [])];
           if (forms.some(form => actual.endsWith(form) &&
-              /(?:[はがをにもとでてば]|から|なら|まさに|まるで|いわゆる)$/u.test(actual.slice(0, -form.length)))) continue;
+              /(?:[はがをにもとでてば]|から|なら|まさに|まるで|いわゆる|[一-龠ぁ-ゖ]る)$/u.test(actual.slice(0, -form.length)))) continue;
+          // 読点のない連用中止では「驚き／棚から…」などが一語のように見える。
+          // 形態素の境界から正用が始まるなら、直前の述語を置換範囲に含めない。
+          const prior = tokens[tokenIndex];
+          if (prior?.start === start && tokens[tokenIndex + 1]?.start === prior.end &&
+              forms.includes(ctx.text.slice(prior.end, end)) &&
+              (prior.conjugationForm.startsWith('連用') ||
+               (prior.isNoun() && /[一-龠][いきぎしちびみり]$/u.test(prior.surface)))) continue;
         }
-        while (tokenIndex < tokens.length && tokens[tokenIndex].end <= start) tokenIndex++;
         const safe = tokens.length > 0
           ? coversOnlyNominalSlot(tokens, tokenIndex, start, end, entry.initial === true)
           : !AMBIGUOUS_SHORT_FRAGMENT.test(ctx.text.slice(start, end + 2));

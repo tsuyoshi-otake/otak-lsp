@@ -1,4 +1,5 @@
 import { escapeRegex } from './proofreadingRuleTypes';
+import { IDIOM_HEADWORDS } from './idiomHeadwords';
 
 // 一字違いの四字熟語は、残りの三字が一致し、かつ独立して用いられたものに絞る。
 // 表記が揺れる位置、数字や名詞の取り替えが自然な位置は可変位置に含めない。
@@ -20,13 +21,13 @@ const compounds: readonly Compound[] = [
   ['半信半疑', [1, 3], '本当かどうか判断がつかない'],
   ['大器晩成', [1, 2, 3], '大人物は遅れて頭角を現す'],
   ['起死回生', [1, 2], '危機を脱して立ち直る'],
-  ['前代未聞', [1, 2], 'これまでに聞いたことがない'],
+  ['前代未聞', [1, 2, 3], 'これまでに聞いたことがない'],
   ['切磋琢磨', [0, 1, 2, 3], '互いに励まし合って腕を磨く'],
   ['一心不乱', [2, 3], '一つのことに集中する'],
   ['本末転倒', [1, 3], '重要なこととそうでないことを取り違える'],
   ['自業自得', [1, 3], '自分の行いの結果を自分で受ける'],
   ['不言実行', [2], '言葉に出さず実際に行う'],
-  ['単刀直入', [1, 2], '前置きなしに要点を述べる'],
+  ['単刀直入', [0, 1, 2], '前置きなしに要点を述べる'],
   ['意気投合', [1, 2], '互いに気が合う'],
   ['意味深長', [3], '表面の意味の奥に深い意味がある'],
   ['一朝一夕', [1, 3], 'ごく短い期間である'],
@@ -44,7 +45,7 @@ const compounds: readonly Compound[] = [
   ['危急存亡', [1, 2, 3], '存続するか滅びるかの瀬戸際にある'],
   ['一喜一憂', [1, 3], '状況の変化に喜んだり心配したりする'],
   ['臥薪嘗胆', [0, 1, 2, 3], '目的のために長く苦労に耐える'],
-  ['暗中模索', [0, 2, 3], '手掛かりがないまま方法を探す'],
+  ['暗中模索', [0, 2, 3], '手掛かりがないまま方法を探す', /暗中摸索/u],
   ['温故知新', [0, 1, 2], '過去を学んで新たな知見を得る'],
   ['四面楚歌', [2, 3], '周りに味方がいない'],
   ['喜怒哀楽', [0, 1, 2, 3], 'さまざまな感情をまとめて表す'],
@@ -54,9 +55,15 @@ const compounds: readonly Compound[] = [
   ['威風堂々', [0, 1], '堂々として立派な様子である'],
 ];
 
+// 「無病息災」と「無事息災」のような一字違いの正用同士を文脈に関係なく保護する。
+const validCompounds = IDIOM_HEADWORDS.filter(phrase => /^[一-龠々]{4}$/u.test(phrase));
 export const COMPOUND_ENTRIES = compounds.map(([preferred, positions, meaning, literal]) => {
-  const variants = positions.map(index =>
-    escapeRegex(preferred.slice(0, index)) + '(?!' + preferred[index] + ')[一-龠]' + escapeRegex(preferred.slice(index + 1)));
+  const variants = positions.map(index => {
+    const left = preferred.slice(0, index), right = preferred.slice(index + 1);
+    const valid = validCompounds.filter(word => word.startsWith(left) && word.endsWith(right));
+    const accepted = new Set([preferred[index], ...valid.map(word => word[index])]);
+    return escapeRegex(left) + '(?![' + [...accepted].join('') + '])[一-龠]' + escapeRegex(right);
+  });
   return {
     preferred, meaning, literal, replacement: preferred,
     pattern: new RegExp('(?<![一-龠々])(?:' + variants.join('|') + ')(?=型(?![一-龠々])|[^一-龠々]|$)', 'gu'),

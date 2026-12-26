@@ -10,6 +10,7 @@
  */
 
 import { Token, DiagnosticSeverity } from '../../../../shared/src/types';
+import { inCulturalName } from '../documentReferences';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -51,17 +52,77 @@ type ExclusionReason = 'proper_noun' | 'jinmei_kanji' | 'surname' | 'place_name'
  */
 type ProperNounType = 'person' | 'place' | 'organization' | null;
 
-// 辞書にない地名でも、地形や行政区画の接尾辞に対象区域が続く場合は
-// 地名の範囲だけを保護する。事業の名称や後続の一般名詞まで除外しない。
-function isRegionalName(text: string, position: number): boolean {
+// 年号に続けて西暦を併記する場合もある。「三年分」「年間支給額」などの数量表現は含めない。
+const HISTORICAL_DATE = /^(?:年間(?!\p{Script=Han})|(?:元|[0-9０-９一二三四五六七八九十]{1,3})(?:\([0-9０-９]{4}\)|（[0-9０-９]{4}）)?年(?!間|分|目|度))/u;
+
+// 施設名や古い元号は、辞書では一般名詞や未知の一文字に分かれる。
+// 手掛かりにした「開園」や「年間」の前にある名称の範囲だけを保護する。
+function isHistoricalName(text: string, position: number): boolean {
   const from = Math.max(0, position - 10);
-  const fragment = text.slice(from, position + 12);
-  const names = /(?<![一-龯々ヶ])[一-龯々ヶ]{1,6}(?:(?:が丘|ヶ丘|台|丘|浦|浜|沢|谷|川|島|洲|坂|町|村|郷)(?=地区|地域|学区|流域|沿岸|周辺|一帯|団地|自治会|町内会|小学校|中学校)|(?:諸島|列島|群島|半島)(?=[をはにものがでへと、。]|及び|周辺|沖|近海)|洲(?=(?:で|において)(?:開催|開[かく]|行わ|実施)))/gu;
+  const fragment = text.slice(from, position + 16);
+  if (!/[園館年]/u.test(fragment)) return false;
+  const names = /(?<![\p{Script=Han}々])(?:[\p{Script=Han}々]{2,5}[園館](?<record>記碑?|誌|碑)?(?!\p{Script=Han})|(?<era>\p{Script=Han}{2}))/gu;
   for (const match of fragment.matchAll(names)) {
+    const start = from + match.index!;
+    const end = start + match[0].length;
+    if (start > position || position >= end) continue;
+    if (match.groups?.record) return true;
+    const after = text.slice(end, end + 72);
+    if (match.groups?.era) {
+      if (HISTORICAL_DATE.test(after)) return true;
+      // 「西暦（元号＋年数）年」とする併記では閉じ括弧の外に「年」がある。
+      const date = /[0-9０-９]{3,4}([（(])$/u.exec(text.slice(Math.max(0, start - 5), start));
+      const ordinal = /^(?:元|[0-9０-９一二三四五六七八九十]{1,3})([）)])年/u.exec(after);
+      return !!date && ordinal?.[1] === (date[1] === '（' ? '）' : ')');
+    }
+    return /^(?:の(?:語源|由来|名称|開[園館])|を(?:訪れ|訪ね|訪問|見学)|[ではがも][^。！？\r\n]{0,60}(?:開園|開館|施設|史跡|名勝|庭園|文化財))/u.test(after);
+  }
+  return false;
+}
+
+// 碑文などからの直接の引用では表記も原文の一部。会話や単なる強調、対応しない括弧は含めない。
+function isSourceQuotation(text: string, position: number): boolean {
+  const opening = /(?:記|誌|録|碑|書|文|集|典|歌|詩)(?:に(?:記された|書かれた|刻まれた|詠まれた)|から(?:引用|抜粋)した)([「『])[^「」『』。\r\n]*$/u
+    .exec(text.slice(Math.max(0, position - 96), position));
+  if (!opening) return false;
+  const closing = /^[^「」『』。\r\n]*([」』])/u.exec(text.slice(position, position + 96));
+  return closing?.[1] === (opening[1] === '「' ? '」' : '』');
+}
+
+// 「村役場」「市議会」が一語になったり、「○市」の一部だけが地域名になったりする。
+// 直後に官署・例規・住民などの手掛かりを要求し、その手前の地名だけを照合する。
+const MUNICIPALITY = new RegExp(
+  '(?<![\\p{Script=Han}々ヶ])[\\p{Script=Han}々ヶ]{1,10}(?:[府県区町村]|市(?!場|販|街|価))' +
+  '(?=役所|役場|議会|庁舎|教育委員会|立[\\p{Script=Han}々ヶァ-ヺー]{0,12}(?:学校|大学|館|病院|研究所|学園|センター)|' +
+  '\\p{Script=Han}{1,10}(?:課|局|本部|委員会)(?:[のではがにへとを、。]|から|より|$)|' +
+  '(?:規則|条例|告示|訓令|公告)第[0-9０-９〇一二三四五六七八九十百千]{1,8}[号条]|' +
+  'の(?:住民|住民票|議会|条例|職員|広報誌)|に(?:住[むんみ]|在住|転入|転居|移住))', 'gu'
+);
+
+// 設置者と機関の種別がそろった名称だけを対象にする。説明や所蔵品は含めない。
+const INSTITUTION = /(?:[国公都道府県市区町村]立|(?:公益|一般)(?:社団|財団)法人|(?:学校|医療|独立行政)法人)[\p{Script=Han}々ヶァ-ヺー]{1,12}?(?:学校|大学|学園|図書館|博物館|美術館|公民館|病院|研究所|協会|機構|センター)/gu;
+// 地形や城郭を示す末尾と、由来、別名、所在地、読みのいずれかがそろう範囲。
+const HISTORICAL_SITE = /(?<![一-龯々ヶ])[一-龯々ヶ]{1,9}(?:城跡?|山|峠|川|湖|池|沼|島|寺|神社)(?=の(?:名前|名称|由来|別名|跡地|遺構|歴史)|を(?:築|攻め|包囲|治め)|（(?:[ぁ-ゖァ-ヶー]{2,18}）|[一-龯々ヶ]{1,10}(?:川|山|城|湖|沼|県|市|町|村|区)[、，:：）])|\((?:[ぁ-ゖァ-ヶー]{2,18}\)|[一-龯々ヶ]{1,10}(?:川|山|城|湖|沼|県|市|町|村|区)[、，:：)]))/gu;
+const GEOGRAPHIC_LIST = /[一-龯々ヶ]{1,8}[川山湖沼島][や・][一-龯々ヶ]{1,8}[川山湖沼島](?=(?:等|など)?の(?:河川|山々|山地|湖沼|島々|諸島|水系|流域))/gu;
+// 証明書の表題をそのまま使って発行・交付等の手続を案内する場合。
+const CERTIFICATE = /[\p{Script=Han}々]{1,10}(?:証明書|許可証|認定証)(?=[のを](?:(?:郵送|窓口|オンライン)で)?(?:発行|交付|申請|再発行|再交付|取得|提出|添付|提示|写し|請求)|に(?:記載|印字|訂正|汚れ|破損|誤記|誤り|不備))/gu;
+
+function inNameSpan(text: string, position: number, pattern: RegExp): boolean {
+  const from = Math.max(0, position - 28);
+  const fragment = text.slice(from, position + 36);
+  for (const match of fragment.matchAll(pattern)) {
     const start = from + match.index!;
     if (start <= position && position < start + match[0].length) return true;
   }
   return false;
+}
+
+// 辞書にない地名でも、地形や行政区画の接尾辞に対象区域が続く場合は
+// 地名の範囲だけを保護する。事業の名称や後続の一般名詞まで除外しない。
+function isRegionalName(text: string, position: number): boolean {
+  if (inNameSpan(text, position, HISTORICAL_SITE) || inNameSpan(text, position, GEOGRAPHIC_LIST)) return true;
+  const names = /(?<![一-龯々ヶ])[一-龯々ヶ]{1,6}(?:(?:が丘|ヶ丘|台|丘|浦|浜|沢|谷|川|島|洲|坂|町|村|郷)(?=地区|地域|学区|流域|沿岸|周辺|一帯|団地|自治会|町内会|小学校|中学校)|(?:諸島|列島|群島|半島)(?=[をはにものがでへと、。]|及び|周辺|沖|近海)|洲(?=(?:で|において)(?:開催|開[かく]|行わ|実施)))/gu;
+  return inNameSpan(text, position, names) || inNameSpan(text, position, MUNICIPALITY);
 }
 
 /**
@@ -210,11 +271,29 @@ function getTokenWordReading(text: string, token: Token, previousToken?: Token, 
     if (token.reading.startsWith('ユガ')) initialReading = 'ゆが';
     if (token.reading.startsWith('ヒズ')) initialReading = 'ひず';
   }
+  // 辞書の括弧は送り仮名の説明。原形と実際の読みを照合してから、活用した語尾を残す。
+  // 個別の語に対して既に決めた置換範囲（「貰っ」など）は変更しない。
+  let fromAnnotation = false;
+  if (!initialReading && !replacement && /^(?:動詞|形容詞|副詞)$/u.test(token.pos) &&
+      /^\p{Script=Han}[ぁ-ゖ]+$/u.test(word)) {
+    const annotated = /^([ぁ-ゖ]+)（([ぁ-ゖ]+)）$/u.exec(getAlternative(word[0])?.hiragana ?? '');
+    if (annotated && token.baseForm === word[0] + annotated[2]) {
+      const reading = token.reading.replace(/[ァ-ヶ]/gu, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+      if (reading === annotated[1] + word.slice(1)) {
+        initialReading = annotated[1];
+        fromAnnotation = true;
+      }
+    }
+  }
   if (initialReading && word[0] === token.baseForm[0] && /^[ぁ-ゖ]+$/u.test(word.slice(1))) {
     // 活用語尾は表層形を残し、隣接する「ます」は「まとめます」のように候補へ含める。
     if (nextToken?.pos === '助動詞' && token.end === nextToken.start &&
         ((token.baseForm === '纏める' && nextToken.surface === 'ます') ||
          (['滲む', '歪む', '窪む', '庇う'].includes(token.baseForm) && nextToken.baseForm === 'た'))) {
+      word += nextToken.surface;
+    } else if (fromAnnotation && nextToken?.start === token.end && /[っんい]$/u.test(word) &&
+        /^(?:た|だ|て|で|たり|だり)$/u.test(nextToken.surface) &&
+        (nextToken.pos === '助動詞' || nextToken.posDetail1 === '接続助詞' || nextToken.posDetail1 === '並立助詞')) {
       word += nextToken.surface;
     }
     replacement = `${initialReading}${word.slice(1)}`;
@@ -267,6 +346,22 @@ const ADDRESS_KEYWORDS = [
 export class JouyouKanjiRule implements AdvancedGrammarRule {
   // 固有名詞として解析されなかった場合も、名称であると判断できる範囲だけを除く。
   private isNameInContext(text: string, position: number): boolean {
+    if (inCulturalName(text, position, position + 1)) return true;
+    if (inNameSpan(text, position, /(?<![一-龯々])[一-龯々]{1,9}(?:神社|大社|神宮|八幡宮|天満宮|寺院|寺)(?=の(?:参詣|参拝|由来|本殿|境内|祭礼|門前|社殿|歴史)|[にへ](?:参詣|参拝|奉納|お参り))/gu)) return true;
+    // 説明文の主題が「銘菓」「特産品」等であると明示される場合。材料・製法に登場する別の漢字は保護しない。
+    const start = Math.max(0, position - 16);
+    const subject = /(?:^|[。！？\n「『])([一-龯々ァ-ヶー]{1,6}の[一-龯々ァ-ヶー]{1,6})[」』]?は/u.exec(text.slice(start, position + 18));
+    if (subject && (start === 0 || /^[。！？\n「『]/u.test(subject[0]))) {
+      const left = start + subject.index + subject[0].indexOf(subject[1]);
+      const end = left + subject[1].length;
+      if (position >= left && position < end &&
+          /^[」』]?は[^。！？\n]{1,80}(?:銘菓|銘酒|特産品|名産品|郷土菓子)(?:です|だ|で[あす]|として)/u.test(text.slice(end, end + 96))) return true;
+    }
+    if (inNameSpan(text, position, CERTIFICATE)) return true;
+    // 遺構名を列挙して史跡を説明しているときは、現地で使う分類名をそのまま残す。
+    if (inNameSpan(text, position, /(?:竪|横|空|障子|畝状竪)堀|竪穴(?:式)?(?:住居|建物)|(?:物見|隅|門)櫓/gu) &&
+        /^(?:[^。、\r\n]{0,20})(?:等|など)の(?:遺構|遺跡|史跡|文化財)/u.test(text.slice(position, position + 28))) return true;
+    if (inNameSpan(text, position, INSTITUTION) || isHistoricalName(text, position) || isSourceQuotation(text, position)) return true;
     // 条項の見出しと、履行の対象となる責任の正式名称の内側だけに適用する。
     const before = text.slice(Math.max(0, position - 40), position);
     const after = text.slice(position, position + 28);
@@ -601,9 +696,9 @@ export class JouyouKanjiRule implements AdvancedGrammarRule {
         // 常用漢字外の漢字を検出
         // 単字の訓読みを熟語の音読みに当てはめない。熟語全体の既知の読みは優先する。
         const alternative = getAlternative(char);
-        const suggestion = alternative && !wordReading && /\p{Script=Han}{2}/u.test(token.surface) &&
-          token.reading && token.reading !== '*' &&
-          !token.reading.includes(alternative.hiragana.replace(/[ぁ-ゖ]/gu, c => String.fromCharCode(c.charCodeAt(0) + 0x60)))
+        const suggestion = alternative && !wordReading && (alternative.hiragana.includes('（') ||
+          /\p{Script=Han}{2}/u.test(token.surface) && token.reading && token.reading !== '*' &&
+          !token.reading.includes(alternative.hiragana.replace(/[ぁ-ゖ]/gu, c => String.fromCharCode(c.charCodeAt(0) + 0x60))))
           ? undefined : alternative;
 
         // 旧字体の場合は新字体も提案

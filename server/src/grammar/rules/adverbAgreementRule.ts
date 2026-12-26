@@ -246,7 +246,8 @@ function scopedCue(sentence: Sentence, tokens: Token[], index: number): string |
   const token = tokens[index];
   // 限定の係助詞だけを対象にする。名詞の「しか」や「もしかすると」は除く。
   if (token.surface === 'しか' && token.posDetail1 === '係助詞' && tokens[index - 1]?.end === token.start &&
-      (tokens[index - 1].isNoun() || /^(?:に|で|へ|まで|から)$/u.test(tokens[index - 1].surface)) &&
+      (tokens[index - 1].isNoun() || /^(?:に|で|へ|まで|から)$/u.test(tokens[index - 1].surface) ||
+        tokens[index - 1].isVerb() && tokens[index - 1].conjugationForm === '基本形' && tokens[index + 1]?.baseForm === 'ある') &&
       (tokens[index + 1]?.isVerb() || tokens[index + 1]?.posDetail1 === 'サ変接続')) return 'しか';
   const end = token.end - sentence.start;
   const tail = sentence.text.slice(Math.max(0, end - 11), end);
@@ -332,7 +333,12 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
       // 禁止されている文末表現をチェック
       for (const forbidden of rule.forbiddenEndings) {
         if (sentenceWithoutPunctuation.endsWith(forbidden)) {
-          const adverbToken = adverbTokens[0];
+          const adverbToken = adverbTokens[adverbTokens.length - 1];
+          // 「必ずしも十分とは言えない状況です」の呼応は、連体節の中で完結する。
+          // 前の節の否定や「ない」を含む別の単語は数えない。
+          if (rule.requiredEndings.includes('ない') && sentence.tokens.some(token =>
+            token.start >= adverbToken.end && (token.pos === '助動詞' || token.pos === '形容詞') &&
+            NEGATION.has(token.baseForm))) break;
           results.push({
             adverb: rule.adverb,
             expectedEnding: rule.requiredEndings.join('、'),
@@ -377,16 +383,43 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
         ? previous.surface + token.surface : token.surface;
       const exceptional = 'よほどのことがない限り';
       const relativeEnd = token.end - sentence.start;
-      if (!question && token.baseForm === '言える' && token.surface === token.baseForm &&
+      if (!question && (token.baseForm === '言える' || token.baseForm === '限る') && token.surface === token.baseForm &&
           /^(?:[。！？!]|と(?:[聞教思習言]|いう)|$)/u.test(sentence.text.slice(relativeEnd, relativeEnd + 3))) {
-        const local = sentence.text.slice(Math.max(0, relativeEnd - token.surface.length - 28), relativeEnd - token.surface.length);
-        const cue = /(?:必ずしも[^、。\s「」]{1,18}とは|(?:とは)?一概に)$/u.exec(local);
-        if (cue) {
-          errors.push(agreementError(cue[0].startsWith('必ずしも') ? '必ずしも' : '一概に', '言えない', token.surface,
-            token.start, token.end, '言えない'));
+        const local = sentence.text.slice(Math.max(0, relativeEnd - token.surface.length - 40), relativeEnd - token.surface.length);
+        const cue = /(?:必ずしも[^、。\s「」]{1,32}とは|(?:とは)?一概に)$/u.exec(local);
+        const negative = plainNegative(token, false);
+        if (cue && negative && (token.baseForm === '言える' || cue[0].endsWith('とは'))) {
+          errors.push(agreementError(cue[0].startsWith('必ずしも') ? '必ずしも' : '一概に', negative, token.surface,
+            token.start, token.end, negative));
+        }
+      }
+      // 否定を要求するのは回数の「一度も」と経験の「たことがある」が同じ節にある場合。
+      // 「一度も間違えなかったことがある」のように経験の内容が否定ならそのまま残す。
+      if (!question && token.surface === 'ある' && token.isVerb() && /^(?:[。！!]|が[一-龠]|$)/u.test(sentence.text.slice(relativeEnd, relativeEnd + 2))) {
+        const local = sentence.text.slice(Math.max(0, relativeEnd - 48), relativeEnd);
+        const experience = /(一度も|一回も|一遍も)([^、。！？\s「」]{1,32})[ただ]ことがある$/u.exec(local);
+        if (experience && !/ない|なかっ|ず|ぬ|ません|なく|無かっ/u.test(experience[2])) {
+          // 「一度もらったことがある」の「も」は動詞の語頭。
+          const end = token.end - experience[0].length + experience[1].length;
+          let particle = index - 1;
+          while (particle >= 0 && tokens[particle].end > end) particle--;
+          if (tokens[particle]?.end === end && tokens[particle].surface === 'も' && tokens[particle].isParticle()) {
+            errors.push(agreementError(experience[1], 'ない', token.surface, token.start, token.end, 'ない'));
+          }
         }
       }
       const cue = scopedCue(sentence, tokens, index);
+      // 数量と目的語が明示された肯定文では、述語を否定せず限定の助詞を直す方法もある。
+      const past = tokens[index + 2];
+      if (cue === 'しか' && !question && previous?.posDetail1 === '接尾' &&
+          tokens[index - 2]?.posDetail1 === '数' && next?.isVerb() && next.end === past?.start &&
+          past.conjugation === '特殊・タ' && /^[ただ]$/u.test(past.surface) &&
+          /を[一二三四五六七八九十百千万0-9０-９]+[^\s。、]{1,3}しか$/u.test(sentence.text.slice(Math.max(0, relativeEnd - 16), relativeEnd)) &&
+          /^(?:らしい|そうだ)?[。！!\s]*$/u.test(sentence.text.slice(past.end - sentence.start))) {
+        errors.push(agreementError(cue, 'ない', 'しか', token.start, token.end, 'だけ'));
+        adverb = undefined;
+        continue;
+      }
       if (token.surface === '限り' && sentence.text.slice(Math.max(0, relativeEnd - exceptional.length), relativeEnd) === exceptional) {
         adverb = exceptional;
         adverbStart = token.end - exceptional.length;
@@ -410,6 +443,15 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
       }
 
       if (!adverb) continue;
+      // 主題があり、比喩の連体形の直後で文が終わる場合だけ終止形を提案する。
+      if (adverb === 'まるで' && !question && token.surface === 'な' && token.baseForm === 'だ' &&
+          previous?.surface === 'よう' && tokens[index - 2]?.surface === 'の' && tokens[index - 3]?.isNoun() &&
+          /[はが]$/u.test(sentence.text.slice(Math.max(0, adverbStart - sentence.start - 1), adverbStart - sentence.start)) &&
+          /^。\s*$/u.test(sentence.text.slice(relativeEnd))) {
+        errors.push(agreementError(adverb, 'ようだ', 'ような', previous.start, token.end, 'ようだ'));
+        adverb = undefined;
+        continue;
+      }
       if (REQUEST_INTRODUCTIONS.has(adverb)) {
         // 他の人の行動を述べる文は、読み手への依頼と判断しない。
         if (token.pos === '助詞' && (token.surface === 'が' || token.surface === 'は') && previous?.pos === '名詞') {
@@ -553,7 +595,9 @@ export class AdverbAgreementRule implements AdvancedGrammarRule {
         const contextual = CONTEXTUAL_NEGATION.has(error.adverb) || CONTEXTUAL_CUES.has(error.adverb) || error.adverb === '必ず' || error.adverb === 'いくら';
         diagnostics.push(new AdvancedDiagnostic({
           range: error.range,
-          message: `${error.adverb === 'しか' ? '係助詞' : '副詞'}「${error.adverb}」は「${error.expectedEnding}」などと呼応します。${location}「${error.actualEnding}」との呼応を確認してください。`,
+          message: error.adverb === 'しか' && error.suggestion === 'だけ'
+            ? '「しか」は否定と呼応します。肯定形で数量を限定する場合は「だけ」を使えます。'
+            : `${error.adverb === 'しか' ? '係助詞' : '副詞'}「${error.adverb}」は「${error.expectedEnding}」などと呼応します。${location}「${error.actualEnding}」との呼応を確認してください。`,
           code: 'adverb-agreement',
           ruleName: this.name,
           severity: contextual ? DiagnosticSeverity.Information : undefined,

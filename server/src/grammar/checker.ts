@@ -9,6 +9,7 @@ import { Token, Diagnostic, Range, GrammarError, GrammarErrorType } from '../../
 import { computeLineStarts, offsetToLineAndCharacter } from '../utils/lineStarts';
 import { isNotEmpty } from '../utils/arrayUtils';
 import { areAdjacent, checkContextualParticle, ParticleTokenContext } from './contextualParticleRule';
+import { isTransitiveIreru } from './caseParticleFrames';
 
 /**
  * 文法ルールインターフェース
@@ -36,7 +37,7 @@ const INTRANSITIVE_VERBS = new Set([
 // 「路地裏」のように複数の形態素に分かれる経路名は、連続する名詞句の末尾で判定する。
 const PATH_NAMES = /(?:路地裏?|小径|小みち|石畳|路肩|坂|並木道|高架下|アーケード|遊歩道|歩道橋|山すそ|山裾|土手|堤防|トンネル|横断歩道|参道|遊歩廊|砂地|砂利道|草地|湿地|雪原|河岸|砂浜|湖畔|峠|尾根|海岸|河畔|水辺|川辺|稜線|渓谷|日陰|木陰|日なた|日向|浜辺|海辺|湖岸|河原|山腹|山麓|坂道|小道|街角|商店街|砂丘)$/u;
 const PATH_VERBS = new Set(['行く', '帰る', '通う', '歩く', '走る']);
-const LAND_ROUTES = /(?:道|通り|路|公園|広場|街|町|中|沿い|周り|辺り|周辺|前|横|廊下|階段|橋|線|区間|周|山|森|浜|庭|庭園|敷地|[市区町村県都府道域園場構境館校]内|市街地|住宅街|郊外|河川敷|野原|草原|砂漠|コース|ルート|トラック|マラソン|距離|キロ|メートル|歩|ここ|そこ|あそこ)$/u;
+const LAND_ROUTES = /(?:道|通り|路|公園|広場|街|町|中|沿い|周り|辺り|周辺|前|横|廊下|階段|橋|線|国境|県境|境界|区間|周|山|森|浜|庭|庭園|敷地|[市区町村県都府道域園場構境館校]内|市街地|住宅街|郊外|河川敷|野原|草原|砂漠|コース|ルート|トラック|マラソン|距離|キロ|メートル|歩|ここ|そこ|あそこ)$/u;
 const MOTION_ROUTES = new Map<string, RegExp>([
   ['入る', /(?:玄関|門|改札|入口|入り口|出入口|通用口|勝手口|裏口|正面口|扉|ドア|ゲート)$/u],
   ['立つ', /(?:席|座|場所|場)$/],
@@ -46,7 +47,7 @@ const MOTION_ROUTES = new Map<string, RegExp>([
   ['歩く', LAND_ROUTES],
   ['走る', LAND_ROUTES],
   ['飛ぶ', /(?:空|空中|上|上空|中|間|距離|キロ|メートル)$/],
-  ['泳ぐ', /(?:海|川|沖|湖|水中|中|海峡|湾|入江|入り江|池|沼|水路|運河|コース|距離|キロ|メートル)$/]
+  ['泳ぐ', /(?:海|川|沖|湖|水中|中|海峡|湾|入江|入り江|池|沼|水路|運河|水槽|浅瀬|深み|水域|水面|海域|河口|本流|支流|潟|コース|距離|キロ|メートル)$/]
 ]);
 
 const MOTION_DESTINATION = /(?:駅|空港|港|会場|目的地|終点|ホテル|病院|学校|美術館|博物館|図書館|映画館|劇場|動物園|保育園|幼稚園|研究室|会議室)$/u;
@@ -374,6 +375,15 @@ class VerbParticleMismatchRule implements GrammarRule {
 
     // 「を」+ 動詞のパターンをチェック
     if (current.surface === 'を' && next.isVerb()) {
+      if (isTransitiveIreru(current, next, following)) return null;
+      // 「街を住みよい場所にする」「犬を走って追う」では「を」は後ろの述語に係る。
+      if (following?.start === next.end && next.conjugationForm.startsWith('連用')) {
+        const head = context.tokens[context.index + 3];
+        if (head?.start === following.end &&
+            ((head.isNoun() && /^(?:よい|良い|やすい|にくい|づらい)$/u.test(following.surface)) ||
+             (following.posDetail1 === '接続助詞' && /^[てで]$/u.test(following.surface) &&
+              /^(?:追う|追いかける|追い越す|捕まえる|越える|渡る|横切る|迎える|探す)$/u.test(head.baseForm)))) return null;
+      }
       // 「立ち上げる」「飛び越える」の格は、前半の自動詞だけでは決まらない。
       if (next.end === following?.start && following.isVerb() && following.posDetail1 === '非自立' &&
           /^(?:立ち上げる|飛び越える|走り抜ける|歩き通す|落ち着かせる)$/u.test(next.surface + following.baseForm)) return null;

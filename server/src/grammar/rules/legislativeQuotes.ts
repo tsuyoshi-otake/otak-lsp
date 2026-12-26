@@ -3,8 +3,13 @@
 const QUOTE = /「([^「」\r\n]*(?:「[^「」\r\n]*」[^「」\r\n]*)*)」/u;
 const PAIR = new RegExp(`${QUOTE.source}とある(?:のは|のを|を)[、 　]*${QUOTE.source}`, 'gu');
 
+// 改正文は引用を対にして元の文言を示す。単に二語を引用して並べた説明には適用しない。
+const REVISION = new RegExp(QUOTE.source + 'を[、， 　]*' + QUOTE.source +
+  '(?=(?:と|に)(?:改め|改正|変更|置き換え|読み替え|改定|修正))', 'gu');
+const QUOTED_WORDING = new RegExp(PAIR.source + '|' + REVISION.source, 'gu');
+
 export function legislativeQuotes(text: string) {
-  return text.matchAll(PAIR);
+  return text.matchAll(QUOTED_WORDING);
 }
 
 // 引用が原文の注記の途中から始まる場合だけ、先頭側に閉じ括弧が余る。

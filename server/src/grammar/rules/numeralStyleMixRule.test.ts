@@ -35,6 +35,61 @@ describe('NumeralStyleMixRule', () => {
   });
 
   describe('Detection of numeral style mix', () => {
+    it.each([
+      '三原空港で3人に会った。', '北九州の五島飛行場へ2回行く。',
+      '二輪小型自動車を3台展示する。', '大型四輪と小型二輪を3台積む。',
+      'その八郷へ引っ越して3年になる。', '「城跡三号史跡」内で12枚の写真を撮る。',
+    ])('施設・地名・車種の識別に使う漢数字を数量と比較しない %s', async text => {
+      const numbers = rule.findNumerals(text, await new MeCabAnalyzer().analyze(text));
+      expect(numbers.kanji).toEqual([]);
+      expect(numbers.arabic).toHaveLength(1);
+    });
+
+    it.each([
+      '三輪の菊を2鉢買った。', '二十歳以上の参加者が3人いる。', 'この三池を2年間で整備する。',
+      '今日は二時間駅で待ってから3人と会った。', '「市内黒川保存地区」内で二十人と8台の車を確認した。',
+    ])('類似した表記でも実際の数量を残す %s', async text => {
+      const numbers = rule.findNumerals(text, await new MeCabAnalyzer().analyze(text));
+      expect(numbers.kanji).toHaveLength(1);
+      expect(numbers.arabic).toHaveLength(1);
+    });
+
+    it.each([
+      '温度の第２四分位数と四分位範囲を2回測った。',
+      '第90百分位点を3回調べた。',
+      '距離の二乗和と二乗平均を4回求めた。',
+      '別紙第三、四及び五の標本を21件調べた。',
+      '第十二、十三又は十四項の図面を2枚用意した。',
+      '野外活動安全七則のうち2項目を改めた。',
+      '七ツ原城跡の調査は3回目です。',
+      '四ツ谷遺跡で2件を発掘した。',
+      '北陸三大民謡を2曲聴いた。',
+      '条例（昭和十九年県総企第三十三号）を2部所蔵する。',
+    ])('項目番号や地名の一部を数量の混在とはしない %s', async text => {
+      const numbers = rule.findNumerals(text, await new MeCabAnalyzer().analyze(text));
+      expect(numbers.kanji).toEqual([]);
+      expect(numbers.arabic).toHaveLength(1);
+    });
+
+    it.each(['第一、二百個の荷物を3便で送る。', '四ツの資料を2枚ずつ配る。', '作業手順七則を二十部と図面3枚を渡す。',
+      '第2四分位数を二十回、平均を4回調べた。'])(
+      '列挙や名称に似ていても通常の個数を残す %s', async text => {
+        const numbers = rule.findNumerals(text, await new MeCabAnalyzer().analyze(text));
+        expect(numbers.kanji).toHaveLength(1);
+        expect(numbers.arabic).toHaveLength(1);
+      });
+    it('「一定」が数詞と名詞に分かれても数量だけを比較する', async () => {
+      const analyzer = new MeCabAnalyzer();
+      const text = '一定量を定め、当該一定量を超えると一定数を除く。一件につき12枚とする。';
+      const tokens = await analyzer.analyze(text);
+      const start = text.indexOf('一件');
+      expect(rule.findNumerals(text, tokens).kanji).toEqual([{ value: '一', index: start }]);
+      expect(rule.check(tokens, createContext(text))).toMatchObject([{
+        range: { start: { character: start }, end: { character: start + 1 } },
+        suggestions: ['アラビア数字「1」に変更して統一する']
+      }]);
+    });
+
     it('基数変換で比較する値を数量に混ぜず、同じ文章中の数量は引き続き検査する', async () => {
       const analyzer = new MeCabAnalyzer();
       for (const text of [

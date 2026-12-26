@@ -7,6 +7,7 @@
  */
 
 import { Token } from '../../../../shared/src/types';
+import { inCoissuedNumber, inReferencedTitle } from '../documentReferences';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -23,6 +24,47 @@ const FULLWIDTH_DIGITS = '０１２３４５６７８９';
  * 半角数字
  */
 const HALFWIDTH_DIGITS = '0123456789';
+
+interface NumberRun {
+  value: string;
+  index: number;
+  isFullwidth: boolean;
+}
+type NumberLevel = 'body' | 'article' | 'item' | 'appendix';
+
+// 本文の数量、条項番号、条項内の小項目にはそれぞれ別の組版が使われる。
+// 「第１条と第2条」のような同じ階層での幅の不一致は引き続き比較する。
+function referenceLevel(text: string, num: NumberRun): NumberLevel {
+  const left = text.slice(Math.max(0, num.index - 24), num.index);
+  const right = text.slice(num.index + num.value.length, num.index + num.value.length + 8);
+  if (/(?:別紙|別表|別添|別冊|別記|様式|附表|付表)第?$/u.test(left) &&
+      /^(?:[号表「『（(、。のがはをにとや・]|及び|又は|並びに|若しくは|$)/u.test(right)) return 'appendix';
+  if (/[条項号編章節][イ-ヺ]?[（(]$/u.test(left) && /^[）)]/u.test(right)
+      || left.endsWith('〈') && right.startsWith('〉')) return 'item';
+  if (/第[ 　]*$/u.test(left) && /^(?:[条項号編章節款目]|の第|[、，]|及び|又は|並びに|若しくは|[-―－][0-9０-９])/u.test(right)) return 'article';
+  if (/(?:第|規則|通達|通知)[0-9０-９]+[-―－]$/u.test(left)
+      || /(?:規則|通達|通知)$/u.test(left) && /^[-―－][0-9０-９]/u.test(right)
+      || /[条項号](?:の[0-9０-９]+)*の$/u.test(left) && /^(?:の[0-9０-９]|第|[にを、。])/u.test(right)) return 'article';
+  return 'body';
+}
+
+// １桁は全角、複数桁は半角という組版は日付や条項のほか、複数の単位が
+// 並ぶ統計にも見られる。数の途中で幅が変わる場合や孤立した数字には適用しない。
+function consistentDigitWidths(text: string, runs: readonly NumberRun[], article: boolean): boolean {
+  const units = new Set<string>();
+  let datesOnly = true;
+  for (const { value, index, isFullwidth } of runs) {
+    const end = index + value.length;
+    if ((value.length === 1) !== isFullwidth ||
+        /[0-9０-９]/u.test(text[index - 1] ?? '') || /[0-9０-９]/u.test(text[end] ?? '')) return false;
+    if (article) continue;
+    const unit = /^(?:地点|施設|資産|団体|地域|地区|事業|世帯|[年月日時分秒都道府県市町村区件人社校点名回個つ種冊台戸棟])/u.exec(text.slice(end, end + 3))?.[0];
+    if (!unit) return false;
+    if (!/[年月日時分秒]/u.test(unit)) datesOnly = false;
+    units.add(unit);
+  }
+  return article || (datesOnly && units.size > 1) || units.size >= 3;
+}
 
 /**
  * 全角半角数字混在バリデーター
@@ -80,59 +122,43 @@ export class NumberWidthMixRule implements AdvancedGrammarRule {
   /**
    * テキスト内の数字を検出
    */
-  findNumbers(text: string): Array<{ value: string; index: number; isFullwidth: boolean }> {
-    const results: Array<{ value: string; index: number; isFullwidth: boolean }> = [];
-
-    // 全角数字の検出
-    const fullwidthPattern = /[０-９]+/g;
-    let match: RegExpExecArray | null;
-    while ((match = fullwidthPattern.exec(text)) !== null) {
-      results.push({
-        value: match[0],
-        index: match.index,
-        isFullwidth: true
-      });
-    }
-
-    // 半角数字の検出
-    const halfwidthPattern = /[0-9]+/g;
-    while ((match = halfwidthPattern.exec(text)) !== null) {
-      results.push({
-        value: match[0],
-        index: match.index,
-        isFullwidth: false
-      });
-    }
-
-    return results.sort((a, b) => a.index - b.index);
+  findNumbers(text: string): NumberRun[] {
+    return Array.from(text.matchAll(/[０-９]+|[0-9]+/gu), match => ({
+      value: match[0], index: match.index!, isFullwidth: this.isFullwidthDigit(match[0][0]),
+    }));
   }
 
   /**
    * 文法チェックを実行
    */
   check(tokens: Token[], context: RuleContext): AdvancedDiagnostic[] {
-    const diagnostics: AdvancedDiagnostic[] = [];
-    const numbers = this.findNumbers(context.documentText);
-
-    // 全角と半角の両方が存在するかチェック
-    const hasFullwidth = numbers.some(n => n.isFullwidth);
-    const hasHalfwidth = numbers.some(n => !n.isFullwidth);
-
-    // 混在していない場合は問題なし
-    if (!hasFullwidth || !hasHalfwidth) {
-      return diagnostics;
-    }
-
+    if (context.config.proofreadingPreferredNumeral === 'mix') return [];
+    const all = this.findNumbers(context.documentText);
+    if (!all.some(n => n.isFullwidth) || !all.some(n => !n.isFullwidth)) return [];
+    const numbers = all.filter(({ index, value }) => {
+      const end = index + value.length;
+      return !inCoissuedNumber(context.documentText, index, end) && !inReferencedTitle(context.documentText, index, end);
+    });
+    const groups: Record<NumberLevel, NumberRun[]> = { body: [], article: [], item: [], appendix: [] };
+    const levels = numbers.map(num => referenceLevel(context.documentText, num));
+    numbers.forEach((num, i) => groups[levels[i]].push(num));
     const preferred = context.config.proofreadingPreferredNumeral;
-    if (preferred === 'mix') return diagnostics;
-
-    // 多数派を判定
-    const fullwidthCount = numbers.filter(n => n.isFullwidth).reduce((sum, n) => sum + n.value.length, 0);
-    const halfwidthCount = numbers.filter(n => !n.isFullwidth).reduce((sum, n) => sum + n.value.length, 0);
-    const dominantIsFullwidth = preferred ? preferred === 'full' : fullwidthCount > halfwidthCount;
-
-    // 少数派を警告
-    for (const num of numbers) {
+    const widths: Partial<Record<NumberLevel, boolean>> = {};
+    for (const level of ['body', 'article', 'item', 'appendix'] as const) {
+      const runs = groups[level];
+      let full = 0, half = 0;
+      for (const run of runs) {
+        if (run.isFullwidth) full += run.value.length;
+        else half += run.value.length;
+      }
+      if (!full || !half || consistentDigitWidths(context.documentText, runs, level === 'article' || level === 'appendix')) continue;
+      widths[level] = preferred ? preferred === 'full' : full > half;
+    }
+    const diagnostics: AdvancedDiagnostic[] = [];
+    for (let i = 0; i < numbers.length; i++) {
+      const num = numbers[i];
+      const dominantIsFullwidth = widths[levels[i]];
+      if (dominantIsFullwidth === undefined) continue;
       if (num.isFullwidth !== dominantIsFullwidth) {
         const suggestion = num.isFullwidth
           ? this.toHalfwidth(num.value)

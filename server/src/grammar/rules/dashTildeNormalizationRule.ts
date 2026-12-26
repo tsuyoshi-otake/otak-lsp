@@ -46,6 +46,19 @@ interface RangeExpression {
   symbolIndex: number;
 }
 
+// 枝番号・図表番号・規則番号ではハイフンも識別子の一部になる。
+// 「10-15ページ」や「第3-5章」のような範囲と区別できる根拠を要求する。
+function isReference(text: string, match: RegExpExecArray): boolean {
+  if (!/^[0-9０-９]+[-−—–][0-9０-９]+$/u.test(match[0])) return false;
+  const left = text.slice(Math.max(0, match.index - 20), match.index);
+  const right = text.slice(match.index + match[0].length, match.index + match[0].length + 40);
+  if (/(?:別表|図表|図|表|別紙|様式|資料|規則|告示|通知|通達|項目|条文|設問|問|番号)[ 　]*(?:第)?$/u.test(left)
+      && !/^(?:ページ|頁|件|日|年|時間|人|分|秒|章|条|項|節)/u.test(right)) return true;
+  if (/^[-−—–][0-9０-９]/u.test(right) || /[0-9０-９][-−—–]$/u.test(left)) return true;
+  return /^(?:の|に)(?:取扱い?|取り扱い|規定|定め|掲げ|準じ|従い|適用|例に|ただし書|本文|解釈|趣旨)/u.test(right)
+    && /第|条|項|号|章|節|通達|規則|令|告示|適用|同法/u.test(left + right);
+}
+
 /**
  * ダッシュチルダ正規化器
  */
@@ -83,6 +96,7 @@ export class DashTildeNormalizationRule implements AdvancedGrammarRule {
         while (dateIndex < dateRanges.length && dateRanges[dateIndex].end <= match.index) dateIndex++;
         if (dateIndex < dateRanges.length && dateRanges[dateIndex].start < match.index + match[0].length) continue;
         const symbol = match[2];
+        if (isReference(text, match)) continue;
 
         // 推奨記号以外の場合のみ記録
         if (symbol !== RECOMMENDED_SYMBOL) {

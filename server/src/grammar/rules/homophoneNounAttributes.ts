@@ -57,8 +57,23 @@ register('鉱山',
   /分か|わか|知[るりっ]|調べ|記録|推定|確認|測定|見積も|見学|探[しす]|比較|増[え加]|減[っ少]/u,
   '高山');
 
+// 元号・地名の「安政」は医療上の指示と状態の程度の両方があるときだけ再検討する。
+uses.set('安静', [{
+  geographicAlias: '安政',
+  matches: ({ leftClause, right }) => /(?:絶対|絶対的な|完全な)$/u.test(leftClause) &&
+    /^(?:を(?:指示|命じ|勧め|求め|保)|が必要|に(?:する|して))/u.test(right)
+}]);
+
+// 地名と同じ読みでも、前の節が通知の対象を、後の格がその信号の扱いを示す場合に限る。
+uses.set('合図', [{
+  geographicAlias: '会津',
+  matches: ({ surface, leftClause, right }) => surface === '会津' &&
+    /(?:発車|出発|出航|乗船|開始|終了|到着|交代)を(?:知らせる|告げる|示す)$/u.test(leftClause) &&
+    /^(?:を(?:出|送|待|確認|聞|見|[一-龯]{1,6}に)|が(?:鳴|出|あ[るりっ])|で(?:開始|出発|動き出))/u.test(right)
+}]);
 export function hasCommonNounReading(word: string, observed: string, expected: string): boolean {
-  return word === '高山' && observed === 'タカヤマ' && expected === 'コウザン';
+  return (word === '高山' && observed === 'タカヤマ' && expected === 'コウザン') ||
+    (word === '会津' && (observed === 'アイヅ' || observed === 'アイズ') && expected === 'アイズ');
 }
 
 export function matchesAttribute(word: string, context: NounContext, region?: string): boolean {

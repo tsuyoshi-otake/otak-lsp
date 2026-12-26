@@ -10,7 +10,10 @@ import { findHtmlTagRanges } from '../technicalTextRanges';
 import { activeTechnicalNames, localTechnicalNames, localTechnicalSpelling, technicalName, technicalSpelling } from '../../dictionaries/technicalSpelling';
 import { technicalKanaSpelling } from '../../dictionaries/technicalKanaSpelling';
 import { technicalKanjiSpelling } from '../../dictionaries/technicalKanjiSpelling';
+import { technicalTermSpellings } from '../../dictionaries/technicalTermSpelling';
 import { technicalContrasts } from '../../dictionaries/technicalConcepts';
+import { contextualTerms } from '../../dictionaries/contextualTerms';
+import { relationSuggestions } from '../../dictionaries/technicalRelations';
 import {
   AdvancedGrammarRule,
   AdvancedRulesConfig,
@@ -81,8 +84,6 @@ const TECHNICAL_CONTEXT = [
     replacement: '増分バックアップ', purpose: '最後の完全バックアップではなく直前の取得分を基準にする場合' },
   { pattern: /(?:社内端末|利用者|クライアント)(?:の代理で|に代わって)[^。！？\r\n]{0,26}?(リバースプロキシー?)/gu,
     replacement: 'フォワードプロキシ', purpose: 'クライアント側で通信を中継する場合' },
-  { pattern: /(?:サーバー?|クラウド)[^。！？\r\n]{0,22}?(?:手元|ローカル|自分の端末)[^。！？\r\n]{0,12}?(?:取り込|取得|保存)[^。！？\r\n]{0,14}?(アップロード)/gu,
-    replacement: 'ダウンロード', purpose: 'サーバーから端末にデータを受け取る場合' },
   { pattern: /(?:ルートディレクトリー?|ファイルシステムのルート)から(?:始まる|の)(相対パス)/gu,
     replacement: '絶対パス', purpose: '起点が作業ディレクトリに依存しない場合' },
   { pattern: /(?:文字数|長さ)(?:が|は)(?:ゼロ|[0０零])(?:文字)?の(ヌル|NULL)(?!文字)/gu,
@@ -316,6 +317,13 @@ export class TermNotationRule implements AdvancedGrammarRule {
         }
       }
 
+      // 標準ライブラリの小文字モジュール名は大文字のファイル形式名と区別する。
+      if (/^(?:csv|json|xml|html|http|sqlite3)$/u.test(tokens[i].value) &&
+          /^モジュール/u.test(text.slice(tokens[i].end, tokens[i].end + 5)) &&
+          !this.customRules.has(tokens[i].value) && !config.customNotationRules?.has(tokens[i].value)) {
+        i++;
+        continue;
+      }
       if (best) {
         const start = tokens[i].start;
         const end = tokens[best.endIndex].end;
@@ -369,6 +377,11 @@ export class TermNotationRule implements AdvancedGrammarRule {
     }
 
     if (config.enableWebTechDictionary) {
+      // 和語を挟む複合名は辞書語全体に対応する場合に限る。
+      for (const match of text.matchAll(/(?<![ァ-ヺー])[ァ-ヺー]{2,12}[ぁ-ん]{2,4}[ァ-ヺー]{2,16}(?![ァ-ヺー])/gu)) {
+        const correct = technicalKanaSpelling(text, match.index!, match[0]);
+        if (correct) results.push({ incorrect: match[0], correct, index: match.index! });
+      }
       // 片仮名に似た漢字を語中に一つ含む OCR 誤記も、辞書の候補がある場合だけ扱う。
       for (const match of text.matchAll(/[ァ-ヺー]+(?:[夕卜力口工二](?!\p{Script=Han})[ァ-ヺー]*)?|[入出]カ(?![ァ-ヺー])\p{Script=Han}*|\p{Script=Han}{2,}/gu)) {
         const incorrect = match[0];
@@ -377,6 +390,20 @@ export class TermNotationRule implements AdvancedGrammarRule {
           ? technicalKanaSpelling(text, index, incorrect)
           : technicalKanjiSpelling(text, index, incorrect));
         if (correct) results.push({ incorrect, correct, index });
+      }
+      // 先に得た辞書・明示表記・単一文字種の候補を優先し、同じ文字範囲に二度提案しない。
+      const occupied = new Set<number>();
+      for (const { incorrect, index } of results) {
+        for (let i = 0; i < incorrect.length; i++) occupied.add(index + i);
+      }
+      const excluded = (start: number, length: number) => this.isInExcludedRegion(start, length, excludedRanges);
+      for (const entry of technicalTermSpellings(text, excluded)) {
+        if (this.customRules.has(entry.incorrect) || config.customNotationRules?.has(entry.incorrect)) continue;
+        let overlap = false;
+        for (let i = 0; i < entry.incorrect.length; i++) {
+          if (occupied.has(entry.index + i)) { overlap = true; break; }
+        }
+        if (!overlap) results.push(entry);
       }
     }
     return results;
@@ -531,6 +558,23 @@ export class TermNotationRule implements AdvancedGrammarRule {
         diagnostics.push(new AdvancedDiagnostic({
           range: { start: { line: 0, character: start }, end: { line: 0, character: end } },
           message: `説明に照らして「${text.slice(start, end)}」と「${replacement}」のどちらが適切か確認してください。`,
+          severity: DiagnosticSeverity.Information,
+          code: 'term-notation',
+          ruleName: this.name,
+          suggestions: relationSuggestions(text.slice(start, end), replacement)
+        }));
+      }
+      const excluded = (a: number, b: number) => this.isInExcludedRegion(a, b - a, excludedRanges);
+      const spelling = normalizeRanges(errors.map(e => ({ start: e.index, end: e.index + e.incorrect.length })));
+      for (const { start, end, replacement, inferred } of contextualTerms(text, excluded)) {
+        if (reported.has(start) || anyRangeOverlaps(spelling, start, end)) continue;
+        if (this.customRules.has(text.slice(start, end)) || context.config.customNotationRules?.has(text.slice(start, end))) continue;
+        reported.add(start);
+        diagnostics.push(new AdvancedDiagnostic({
+          range: { start: { line: 0, character: start }, end: { line: 0, character: end } },
+          message: inferred
+            ? `文脈から「${replacement}」を候補に挙げました。「${text.slice(start, end)}」の用法を確認してください。`
+            : `前後の説明には「${replacement}」がよく合います。「${text.slice(start, end)}」の用法を確認してください。`,
           severity: DiagnosticSeverity.Information,
           code: 'term-notation',
           ruleName: this.name,

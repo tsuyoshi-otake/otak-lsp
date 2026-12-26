@@ -1,0 +1,16 @@
+用語予測に使う分野別の共起統計
+
+出典　日本語版ウィキペディアの執筆者（Japanese Wikipedia contributors）
+2026年12月1日版 https://dumps.wikimedia.org/jawiki/20261201/
+対象記事のページIDを weights.ids に1行ずつ記載しています。
+各記事 https://ja.wikipedia.org/?curid=ページID
+各記事の履歴と執筆者 https://ja.wikipedia.org/w/index.php?curid=ページID&action=history
+
+改変内容　技術分野の一部を抽出して表記を正規化し、語、記事内の出現箇所、
+周囲の文字と分類の関係を集計して量子化しました。記事本文は含みません。
+weights.bin と weights.ids には CC BY-SA 4.0 を適用します。
+https://creativecommons.org/licenses/by-sa/4.0/
+https://creativecommons.org/licenses/by-sa/4.0/legalcode.ja
+
+usage.bin は otak-lsp の開発用正用例から別に計算した重みです。
+出典、加工方法、再生成手順は docs/technical-context.md に記載しています。

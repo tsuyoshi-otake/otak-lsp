@@ -370,6 +370,7 @@ function* politePastVariants(canonical: string) {
 function* mistypedEnding(canonical: string) {
   yield* repeat(canonical);
   yield* transpose(canonical);
+  yield* substitute(['ただ', 'しじ', 'ょよ', 'うぅ'])(canonical);
   // 「また」は副詞との区別を含めた専用の判定で扱う。
   if (canonical === 'ました') return;
   for (let i = 1; i < canonical.length - 1; i++) {
@@ -395,7 +396,8 @@ const POLITE_ENTRIES = [
   ...compileForms([{
     canonical: 'ます', excludeBefore: /いたし|ござい/u, after: POLITE_STATEMENT_END, preceding: POLITE_CONTINUATIVE,
   }], politeAuxiliaryVariants),
-  ...compileForms([{ canonical: 'します', after: POLITE_STATEMENT_END, preceding: POLITE_ACTION_NOUN }], transpose),
+  ...compileForms([{ canonical: 'します', after: POLITE_STATEMENT_END, preceding: POLITE_ACTION_NOUN }], typingVariants('', ['しますす'])),
+  ...compileForms([{ canonical: 'しました', after: POLITE_STATEMENT_END, preceding: POLITE_ACTION_NOUN }], substitute(['しぃい'])),
   ...compileForms(['ました', 'ません', 'ましょう'].map(canonical => ({
     canonical,
     excludeBefore: /いたし|ござい/u,
@@ -429,7 +431,7 @@ const POLITE_ENTRIES = [
   // 「服が濡れてくさい」のような臭気の記述は別の意味。「くだいさ」は既存の依頼表記規則で扱う。
   ...compileForms(['ください', '下さい'].map(canonical => ({
     canonical, before: REQUEST_BEFORE, after: POLITE_STATEMENT_END,
-  })), typingVariants('い', ['くだいさ'])),
+  })), typingVariants('い', ['くだいさ'], substitute(['くぐ', 'ただ', 'さざ', 'いぃ']))),
 ];
 
 const NEGATIVE_PAST_FOLLOW = /$|[\r\n、。，．！？!?」』）)]|ら|り|が|ので|のに|から|けれど|こと|ため|と(?:き|いう|思|聞)|って|\p{Script=Han}/u;

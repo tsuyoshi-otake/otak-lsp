@@ -76,11 +76,57 @@ function statistic(term: string, values: number[], result: number): string | und
 const division = new RegExp('(' + numeral + ')(?:を| *÷ *)(' + numeral + ')(?:で割| *[=＝])', 'u');
 const interval = new RegExp('(' + numeral + ')(' + unit + ')(?:から|[〜～])(' + numeral + ')\\2(?:まで|の範囲)', 'u');
 const limit = new RegExp('(' + numeral + ')$', 'u');
+const byteUnits = ['バイト', 'キロバイト', 'メガバイト', 'ギガバイト', 'テラバイト', 'ペタバイト'];
+export const storageUnits = byteUnits.flatMap(unit => [unit, unit.replace('バイト', 'ビット')]);
+const capacity = new RegExp('(' + numeral + ')(' + storageUnits.join('|') + ')(?:を|は|が|分を|分は|分が)(?:まとめて|合わせて|ひとまとめにして|一組として|あわせて)?(' + numeral + ')$', 'u');
+
+// 同じ接頭語ならビットとバイトの比は常に8。十進と二進の接頭語の解釈が
+// 分かれる場合には換算を提案しない。数量そのものを直す式とは区別する。
+export function storageUnitConcept(word: string, left: string, right: string): string | undefined {
+  if (!storageUnits.includes(word) || !/^(?:と(?:呼|言|い|定義|数え)|に相当|である|です|だ)/u.test(right)) return;
+  const m = capacity.exec(left);
+  if (!m || /[0-9０-９.．]/u.test(left[m.index - 1] ?? '')) return;
+  const source = valueOf(m[1]);
+  const result = valueOf(m[3]);
+  if (!Number.isSafeInteger(source) || !Number.isSafeInteger(result) || source <= 0 || result <= 0) return;
+  if (source === result * 8 && m[2].endsWith('ビット')) return m[2].replace('ビット', 'バイト');
+  if (result === source * 8 && m[2].endsWith('バイト')) return m[2].replace('バイト', 'ビット');
+}
 const repetitions = new RegExp('(' + numeral + ')(?:度|回)(?:出現した|登場した|現れた)(' + numeral + ')[がはを]$', 'u');
 const chord = new RegExp('(?:中心|原点).{0,6}(通[りる]|から).{0,12}?(?:長さ|距離|まで|弦|線分)(?:の長さ)?(?:が|は|の)?(' + numeral + ')(' + unit + ')', 'u');
 
+// 整列した標本の個数と順位から中央値かどうかを調べる。
+const rank = new RegExp('(' + numeral + ')(?:個|つ|件|人|点|本|台|要素|枚).{0,22}?(?:並べ|整列|ソート)[^0-9０-９一二三四五六七八九十]{0,8}(' + numeral + ')番目', 'u');
+function indicatesMedian(description: string): boolean {
+  if (!/並べ|整列|ソート/u.test(description) || /(?:含めず|除く|除い|ずつ|件目から|番目から|順不同)/u.test(description)) return false;
+  const position = rank.exec(description);
+  if (position) {
+    const count = valueOf(position[1]);
+    return count >= 3 && count % 2 === 1 && valueOf(position[2]) === (count + 1) / 2;
+  }
+  return /(?:中央|真ん中|真中|まんなか)(?:の|にある)(?:数|値|要素|データ|記録)/u.test(description) ||
+    /(?:中央|真ん中|真中)の?[2２二](?:つ|個|件).{0,12}(?:平均|足して[2２二]で割)/u.test(description);
+}
+
+// 「八ビットを一単位とする」と「一単位を八ビットとする」の両方向を区別する。
+function binaryUnit(left: string, right: string): string | undefined {
+  const unitFirst = /^(?:を単位と|を.{1,16}とし|とは|は.{1,20}(?:相当|単位))/u.test(right);
+  if (!unitFirst && !/^(?:に相当|と(?:数え|呼|い|する|し)|単位で|です|だ|である|を使)/u.test(right)) return;
+  const count = limit.exec(left);
+  if (count && valueOf(count[1]) !== 1) return;
+  const description = unitFirst ? right : left;
+  if (/(?:変換|換算|以上|未満|ずつ増|対応表|符号化|丸め|境界|切り上げ)/u.test(description)) return;
+  const bit = /[2２二]進(?:数|法)(?:の|で)(?:[1１一]桁|桁数)|[0０零](?:か|と|または|又は)[1１一]の?[1１一]桁/u.test(description);
+  const octet = /[1１一]オクテット|[2２二]進(?:数|法)の[8８八]桁|[8８八]桁の[2２二]進(?:数|法)|(?<![0-9０-９一二三四五六七八九十])[8８八]ビット(?:ずつ|分|のまとまり|とし|を[1１一])/u.test(description);
+  return bit === octet ? undefined : bit ? 'ビット' : 'バイト';
+}
+
 /** 説明中の例示が一方の用語にだけ合う場合に、その用語を返す。 */
 export function quantityConcept(term: string, left: string, right: string): string | undefined {
+  if (term === 'ビット' || term === 'バイト') return binaryUnit(left, right);
+  if (/^(?:平均値|最頻値|中央値)$/u.test(term) &&
+      /^(?:と(?:して|呼|い)|の欄|に(?:なる|なり)|です|だ|である|を求め)/u.test(right) &&
+      indicatesMedian(left)) return '中央値';
   const { value: result, suffix } = resultValue(right);
   if (/^(?:昇順|降順|最[大小頻]値|平均値|中央値)$/u.test(term)) {
     const values = series(left, suffix);

@@ -55,6 +55,13 @@ describe('OrthographyVariantRule', () => {
     expect(rule.check(tokens, createContext(text))).toHaveLength(0);
   });
 
+  it('命名した表記と複合語内の「事」を残し、通常の「有り」は指摘する', () => {
+    const text = '宿を「有り明け」と名づけた。考え事も有り。';
+    const tokens = [createNoun(text, '考え事', '一般')];
+    const hits = rule.check(tokens, createContext(text));
+    expect(hits.map(hit => hit.range.start.character)).toEqual([text.lastIndexOf('有り')]);
+  });
+
   it('独立した形式名詞の物には表記を提案する', () => {
     const text = '結果は本人に通知する物とする。';
     const token = createNoun(text, '物', '非自立');
@@ -70,6 +77,22 @@ describe('OrthographyVariantRule', () => {
     const text = '必要な物を持参する。';
 
     expect(rule.check([createNoun(text, '物', '非自立')], createContext(text))).toHaveLength(0);
+  });
+
+  it.each([
+    '製造された物をいう。',
+    '新たに購入した資材のうち、不要になった物を除く。',
+    '毒性を有する物に限る。',
+    '対象は特定の成分を含有する物をいう。',
+    '保管物とは、施設に搬入された物をいい、次の各号に掲げる。',
+  ])('定義で扱う具体物を両ルールから保護する %s', text => {
+    const object = createNoun(text, '物', '非自立');
+    object.start = text.lastIndexOf('物');
+    object.end = object.start + 1;
+    object.reading = 'モノ';
+    const context = createContext(text);
+    expect(rule.check([object], context)).toEqual([]);
+    expect(new KanjiOpeningRule().check([object], context)).toEqual([]);
   });
 
   it('置き場所が明示された具体物には両ルールで漢字を残す', () => {

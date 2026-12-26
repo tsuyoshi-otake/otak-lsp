@@ -32,6 +32,10 @@ export function checkSpaceAfterQuestionExclamation(ctx: ProofreadingRuleContext,
     if (/[\s?!？！]/u.test(next) || isClosingBracket(next)) {
       continue;
     }
+    // 欧文の名称末尾の感嘆符は、補足括弧や格助詞の前では文末記号ではない。
+    if (/[!！]/u.test(match[0]) &&
+        /[A-ZＡ-Ｚ][A-ZＡ-Ｚ0-9０-９]{1,30}[ \t　]?[!！]{1,3}$/u.test(ctx.text.slice(Math.max(0, index - 35), index + 1)) &&
+        /^(?:[（(をのがには]|として|という|から|まで)/u.test(ctx.text.slice(index + 1, index + 5))) continue;
 
     diagnostics.push({
       range: {

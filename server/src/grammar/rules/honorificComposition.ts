@@ -64,6 +64,28 @@ function correctionAt(tokens: Token[], index: number, text: string, before: stri
   const suffix = politeSuffix(text, verb.end);
   const prefixed = honorificStem(tokens, index);
 
+  // 「お＋連用形」に直接「になる」「ください」を接続する。
+  // 「お読みになり」「お持ちください」など、動詞ごとの連用形を原形から作る。
+  if (previous?.pos === '接頭詞' && /^[お御]$/u.test(previous.surface) && previous.end === verb.start &&
+      verb.isVerb() && /^\p{Script=Han}/u.test(verb.surface)) {
+    const stem = verbContinuative(verb);
+    const tail = text.slice(verb.end, verb.end + 10);
+    if (stem && verb.surface === verb.baseForm && /^(?:にな(?:[るりれっらろ])|ください|下さい|いただ[くきけい])/u.test(tail)) {
+      return { start: verb.start, end: verb.end, replacement: stem };
+    }
+    if (stem && verb.conjugationForm === '連用タ接続' && /^[てで]おりま[すしせ]/u.test(tail)) {
+      return { start: verb.start, end: verb.end + 1, replacement: stem + 'して' };
+    }
+  }
+  if (verb.baseForm === 'する' && prefixed && previous.posDetail1 === 'サ変接続' && verb.surface === 'する' &&
+      /^(?:にな[るりれっらろ]|ください|下さい|いただ[くきけい]|の[一-龠])/u.test(text.slice(verb.end, verb.end + 6))) {
+    return { start: prefixed.start, end: verb.end, replacement: prefixed.surface };
+  }
+  if (verb.baseForm === 'する' && verb.surface === 'し' && suffix && !prefixed && previous?.end === verb.start &&
+      previous.isVerb() && previous.conjugationForm === '連用形' && /^(?:承る|伺う|賜る|参る|存じる)$/u.test(previous.baseForm)) {
+    return { start: previous.start, end: verb.end, replacement: previous.surface };
+  }
+
   if (verb.surface === 'さん' && previous?.posDetail1 === '固有名詞' && previous.end === verb.start &&
       next?.surface === '様' && next.start === verb.end) return { start: verb.start, end: next.end, replacement: '様' };
 
@@ -107,8 +129,15 @@ function correctionAt(tokens: Token[], index: number, text: string, before: stri
       return { start: verb.start, end: verb.end + benefactive[0].length, replacement: 'いたし' + benefactive[1], uncertain: true };
     }
   }
+  if (side === 'speaker' && !prefixed && suffix && verb.baseForm === 'なさる' &&
+      /(?:私(?:ども|たち)?|わたくし|わたし|僕|弊社|当社)[がはも](?:[^、。がは]{0,14})$/u.test(before) &&
+      (previous?.posDetail1 === 'サ変接続' || /^[がはも]$/u.test(previous?.surface ?? '')) &&
+      !/^[か？?]/u.test(text.slice(verb.end + suffix.length))) {
+    return { start: verb.start, end: verb.end, replacement: 'いたし', uncertain: true };
+  }
 
   if (side === 'speaker' && suffix && verb.baseForm === 'なる' && previous?.surface === 'に' && previous.end === verb.start) {
+    if (/^[か？?]/u.test(text.slice(verb.end + suffix.length))) return undefined;
     const stem = honorificStem(tokens, index - 1);
     if (stem && /(?:に|へ|から|より|を)/u.test(before)) {
       const receiving = stem.surface === 'お受け取り' && /(?:から|より)$/u.test(before.slice(0, -stem.surface.length - 1));
@@ -137,7 +166,8 @@ export function detectHonorificCompositions(tokens: Token[], text: string): Hono
   const auxiliaries = new Set(['する', 'いたす', 'なさる', 'なる', 'くださる', 'いただく', '申し上げる', '参る', '賜る']);
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
-    if (token.surface !== 'さん' && (token.pos !== '動詞' || !auxiliaries.has(token.baseForm))) continue;
+    if (token.surface !== 'さん' && (token.pos !== '動詞' ||
+        (!auxiliaries.has(token.baseForm) && tokens[index - 1]?.pos !== '接頭詞'))) continue;
     const before = text.slice(Math.max(0, token.start - 120), token.start).split(/[。！？!?「」『』（）()\r\n]|[ \t　]+/u).pop() ?? '';
     const correction = correctionAt(tokens, index, text, before);
     if (!correction) continue;

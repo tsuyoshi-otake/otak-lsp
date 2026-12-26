@@ -3,6 +3,7 @@
  * 名称の前半（地名・事業分野・機器の用途）は未知でもよい。
  */
 import { Token } from '../../../../shared/src/types';
+import { inNumberedPrinciple } from '../documentReferences';
 
 // 組織・役職などの中心語は末尾にある場合だけ保護する。
 // 例: 「…事業者」自体と「…事業者情報変更承認依頼」は区別する。
@@ -15,8 +16,8 @@ const CREDENTIAL = /(?:認定|登録|免許|受給者|資格者|従事者|専門
 const PROGRAM = /(?:推進|基本|整備|振興|実施|保全|促進|支援|防止)(?:計画|方針|会議|事業|地域)$|制度$|(?:重点|指定|特別|対象|保護)地域$|(?:基礎|実態|統計|動向)調査$|関連情報$|(?:課税|扶養|対象)世帯$|(?:共済|保険|公益|福祉)事業$/u;
 const TECHNICAL_HEAD = /(?:システム|ネットワーク|データベース|プラットフォーム|センサー|装置|機器|規格|方式|プロトコル|アルゴリズム|モジュール|警戒(?:報|アラート))$/u;
 const MEASURE = /(?:合計|総|基準|負担|支給|控除|課税|限度)(?:額|量|率)$|(?:摂取|排出|消費|使用|供給|生産|処理|貯蔵)量$/u;
-const OFFICE_UNIT = /(?:省|庁|都|府|県|市|区|町|村|局|部|本部|委員会).+(?:局|部|室|課|係|班|支部)$/u;
-const DISTRICT = /(?:禁止|制限|規制|指定|保護|対象|重点|調整|促進)(?:区域|地区)(?:内|外)?$/u;
+const OFFICE_UNIT = /(?:省|庁|都|府|県|市|区|町|村|局|部|本部|委員会|事務所|管理所|出張所|支所|課|室).+(?:局|部|室|課|係|班|支部)$/u;
+const DISTRICT = /(?:禁止|制限|規制|指定|保護|保存|保全|対象|重点|調整|促進)(?:区域|地区)(?:内|外)?$/u;
 const DESIGNATED_SHOP = /^(?:指定|登録|認定|公認|委託).+店$/u;
 // 法令・制度で定義される団体、資格者、業務や文書。末尾に別の作業名が続く場合は含めない。
 const LEGAL_ENTITY = /(?:連合会|組合|協会|広域連合|団体|機関|機構|事業団|組織|署長|安定所|当局|委員|職員|主任者|従業者|保険者|営業者|技術者)$/u;
@@ -43,11 +44,15 @@ const LEGAL_HEAD = /(?:(?:事業|実施|運営|技術|管理|基本)指針|報�
 // 作業や手続を重ねた列まで、末尾が役職や装置というだけで許容しない。
 const PROCESS = /(?:作業|手順|変更|確認|申請|承認|決裁|依頼|検討|作成|報告|結果|提出|実績|通知|指示|要請|連絡先)/gu;
 
+export function hasMultipleProcedures(name: string): boolean {
+  return (name.match(PROCESS)?.length ?? 0) >= 2;
+}
+
 // 引用内では、表記揺れや仮名の地名による形態素の分割にかかわらず題名全体を照合する。
 export function isQuotedPolicyTitle(title: string): boolean {
   return title.length <= 48 &&
-    /^[\p{L}\p{N}]{2,}(?:計画|戦略|構想|方針|基準)(?:[0-9０-９〇一二三四五六七八九]{4}(?:年度?)?版?)?等?$/u.test(title) &&
-    (title.match(PROCESS)?.length ?? 0) < 2;
+    /^[\p{L}\p{N}]{2,}(?:計画|戦略|構想|方針|基準|宣言|憲章|マニュアル|手引き|ガイドライン|プロジェクト|キャンペーン|プログラム|ビジョン)(?:[0-9０-９〇一二三四五六七八九]{4}(?:年度?)?版?)?等?$/u.test(title) &&
+    !hasMultipleProcedures(title);
 }
 
 // 分野や名称の末尾が未知でも、直前の根拠規定や直後の指定・適用などで
@@ -59,7 +64,7 @@ const CLASSIFIED_NAME = /^(?:当該|認定|登録|対象|指定|特定|管轄|�
 
 // 定義された呼称の再出現だけを同じ文書内で扱う。単に列挙・引用した語は記憶しない。
 export function isDefinedTerm(name: string, before: string, after: string): boolean {
-  if (name.length > 48 || PROCEDURAL_END.test(name) || (name.match(PROCESS)?.length ?? 0) >= 2) return false;
+  if (name.length > 48 || PROCEDURAL_END.test(name) || hasMultipleProcedures(name)) return false;
   return (/^[（(][^（）()。！？\r\n]{1,96}を(?:いう|言う)(?=[。）)])/u.test(after) ||
     (/^(?:とは|[」』]とは)[、，]?[^。！？\r\n]{1,96}を(?:いう|言う)/u.test(after) &&
       (!/^[」』]/u.test(after) || /[「『]$/u.test(before))) ||
@@ -68,6 +73,21 @@ export function isDefinedTerm(name: string, before: string, after: string): bool
 
 function isNameInContext(name: string, before: string, after: string): boolean {
   if (PROCEDURAL_END.test(name)) return false;
+  // 法令の適用範囲・組織の宛名・書類の写し。末尾の接辞と直後の用途の両方を確かめる。
+  if (/(?:法律|法|政令|府令|省令|規則|条例|規程|[一-龯]{2,}令)上$/u.test(name) &&
+      /^(?:[、，。]|は|の|も|で|に)/u.test(after)) return true;
+  if (/(?:委員会|協議会|本部|事務所|事務局)[一-龯]{1,8}(?:長|官|代表)$/u.test(name) &&
+      /^(?:[殿様宛]|あて|に(?:おかれ|対し|通知|要請)|へ(?:の|通知))/u.test(after)) return true;
+  if (/(?:書|書面|証|状|票|簿)$/u.test(name) && /^の(?:写し|原本|正本|副本|抄本|謄本|控え|複写)/u.test(after)) return true;
+  // 制度における区分や等級。数量と異なり、分類記号と選定等を表す述語が対応する。
+  if (/(?:基準|評価|審査|検査)[一-龯]{0,6}項目$/u.test(name) &&
+      /^(?:を|が|として)(?:追加|設定|改定|削除|指定|選定)/u.test(after)) return true;
+  if (/[0-9０-９]{1,3}[A-ZＡ-Ｚ]{1,3}(?:類|種|級|区分|群)$/u.test(name) &&
+      /^(?:に|と|として)(?:選定|分類|区分|指定|登録|認定|該当)/u.test(after)) return true;
+  if (/(?:推進|基本|実施|振興|促進|整備|事業|支援|防災)(?:プラン|計画|方針|戦略)(?:策定|改定|改訂)$/u.test(name) &&
+      /^(?:に(?:向け|当た|係る|関し)|を(?:進め|行|予定)|のため)/u.test(after)) return true;
+  if (/(?:券|チケット|クーポン)$/u.test(name) &&
+      /^(?:(?:又は|または|及び|および|や|、)[^。、「」\r\n]{1,24}(?:券|チケット|クーポン))?(?:の|が|を)(?:購入|販売|発行|配布|交付|利用|使用|申込)/u.test(after)) return true;
   // 「～をいう」「～に限る」等を含む括弧書き。単なる括弧や引用だけでは除外しない。
   if (/^[（(][^（）()。！？\r\n]{1,96}(?:を(?:含む|除く)|に限る|を含まない|とする)(?=[。）)])/u.test(after) ||
       /^[（(](?:以下|次|前|この|第)[^。！？（）()\r\n]{0,64}(?:同じ|同様|という)(?=[。）)])/u.test(after)) return true;
@@ -90,6 +110,39 @@ function isNameInContext(name: string, before: string, after: string): boolean {
 
 // 「計画」「区域」だけでは正式名称とは限らない。指定を示す語や区分、後続の手続も確かめる。
 function isRegulatedName(name: string, after: string): boolean {
+  if (/(?:鉄道|路線|運行|航路|乗換|航空)時刻表上$/u.test(name) && after.startsWith('で')) return true;
+  // 用途を示す修飾語と機材・部材の種別までが一続きの名称。
+  if (/(?:供給|提供|運搬|運送|輸送|巡視|作業|調査|旅客|貨物|業務|防災|救助)用(?:船舶|車両|航空機|機器|装置|設備)$/u.test(name)) return true;
+  if (/(?:取付|固定|接合|補強|接続|溶接|保護)用$/u.test(name) &&
+      /^(?:(?:当|底|側|鋼|補強|支持)板|金具|部材|部品|継手|配管|ボルト|ねじ)/u.test(after)) return true;
+  // 型・血清型を表す英数字は名称から切り離さない。
+  if (/(?:菌|ウイルス|病原体)[A-ZＡ-Ｚ]{1,3}[0-9０-９]{1,4}(?:型|株)?$/u.test(name)) return true;
+  if (/(?:主義|原則|制度)$/u.test(name) && /^を(?:廃止|導入|採用|維持|適用|改正|定め)/u.test(after)) return true;
+  if (/(?:支援|指導|補助|専門|推進|調査|相談|監視|安全|管理)員$/u.test(name) &&
+      /^について[、，]?(?:その)?(?:名称|職務|任務|資格|任期|要件|権限)/u.test(after)) return true;
+  if (/(?:会長|局長|理事長|長官|知事|代表者)(?:あて|宛て?)(?:別添|別紙|別表|別記)[0-9０-９一二三四五六七八九十]{1,4}$/u.test(name)) return true;
+  if (/(?:課|係|支所|部|局|センター)(?:受付|相談)?窓口$/u.test(name) &&
+      /^[にへで][一-龯]{1,12}(?:書|票|証|届|用紙)を(?:ご?提出|交付|持参|申請|受領|提示)/u.test(after)) return true;
+  if (/[市区町村][\p{Script=Han}ヶ々]{1,12}(?:地区|大字|字)[\p{Script=Han}ヶ々]{1,10}(?:峠|橋|駅|公園|交差点|バス停)$/u.test(name) &&
+      /^(?:から|まで|を経由|の間)/u.test(after)) return true;
+  // 付与される権利・制限や支配関係が分類の一部になる会計用語。
+  if (/(?:制限|条件|請求権|条項|議決権)付(?:き)?(?:種類|優先|普通)?株式$/u.test(name) ||
+      /(?:支配|連結|最終|間接|直接|持株|完全)(?:親|子)会社$/u.test(name)) return true;
+  if (/(?:性|系)(?:有機|無機|芳香族|脂肪族|金属|高分子)?化合物$/u.test(name)) return true;
+  if (/(?:資格者?|技能|技術|能力|認定|適性)検定$/u.test(name) &&
+      /^(?:の(?:受検|受験|申込|合格|試験|実施|手続|手数料)|を(?:受け|実施)|に(?:合格|申込))/u.test(after)) return true;
+  if (/(?:課長|局長|部長|知事|長官|大臣|委員長|担当者|責任者|代表者)(?:あて|宛て?)(?:通知|通達|文書|依頼)$/u.test(name)) return true;
+  if (/用(?:施設|設備|建物|工作物)(?:建築|設置|建設|造成)$/u.test(name) &&
+      /^のための(?:転用|用途変更|許可|申請|届出)/u.test(after)) return true;
+  // 分類体系に対する位置付けや追加、除外があれば、基準と分類名は一つの項目名。
+  if (/(?:基準|規格|指針|検査|調査|評価|審査|監視)\p{Script=Han}{1,12}(?:項目|区分|分類)$/u.test(name) &&
+      /^(?:として(?:位置[付づ]け|定め|扱)|に(?:追加|指定|分類|該当|含め)|から(?:除外|削除)|を(?:設定|追加|改正|定め))/u.test(after)) return true;
+  // 平均・総計などの集計方法と、数値の単位をどちらも含む指標。
+  if (/(?:年|月|週|日|期|期間)(?:間)?(?:平均|累計|合計|総)\p{Script=Han}{1,8}(?:額|量|率|数|時間|単価)$/u.test(name)) return true;
+  if (inNumberedPrinciple(name, 0, name.length)) return true;
+  if (/^[0-9０-９]{4}年度?[ァ-ヺー]{4,28}$/u.test(name) &&
+      /^(?:の(?:実現|達成|推進|目標|策定|宣言)|を(?:目指|宣言|達成|推進|掲げ))/u.test(after)) return true;
+  if (/(?:法|法律|条例|規則|政令|省令)(?:改正|公布|施行|制定)時$/u.test(name)) return true;
   // 人名・担当分野を冠した役職や、設置・所掌の対象となる官署や会議体。
   if (/(?:大臣|政務官|副大臣)$/u.test(name) && /^(?:[はがのに]|を務め)/u.test(after)) return true;
   if (/(?:庁|省|局|本部|会議)$/u.test(name) && /^(?:の(?:所掌|所管)|を(?:設置|置く|開催))/u.test(after)) return true;
@@ -113,8 +166,8 @@ function isRegulatedName(name: string, after: string): boolean {
   if (/^(?:の[\p{Script=Han}\p{Script=Katakana}ー]{1,16})?に関する(?:法律|政令|省令|条例|規則|(?:臨時|特別|緊急)?措置法)/u.test(after)) return true;
   // 組織を定める法令名、組織の構成員、複数の組織の関係を示す「…間」。
   if (/(?:法|間)$/u.test(name) && ORGANIZATION.test(name.slice(0, -1))) return true;
-  const entity = name.replace(/(?:員(?:期間)?|間|相互)$/u, '');
-  if (name !== entity && LEGAL_ENTITY.test(entity)) return true;
+  const entity = name.replace(/(?:員(?:期間)?|間|相互|全体)$/u, '');
+  if (name !== entity && (LEGAL_ENTITY.test(entity) || ORGANIZATION.test(entity))) return true;
   // 中黒の前に法人種別、後ろに組織名の末尾がある場合は同一の組織。
   if (/法人.+$/u.test(name) && /^[・･][\p{Script=Han}\p{Script=Katakana}ー]{1,24}(?:機構|法人|協会|大学|研究所|センター)/u.test(after)) return true;
   if (/(?:記録|書面|書類)$/u.test(name) && /^の(?:保存|保管|閲覧|開示|内容|写し|有効期間)/u.test(after)) return true;
@@ -152,6 +205,30 @@ function isRegulatedName(name: string, after: string): boolean {
   return /区域[内外]?$/u.test(name) && /^(?:[をの](?:指定|管理)|にお(?:ける|いて)|を管轄)/u.test(after);
 }
 
+// 所蔵元などの愛称は途中までが名詞になり得る。館種と仮名の愛称の両方があり、
+// その直後で出典や訪問先として使われたときだけ、名詞列の外まで照合する。
+function isNamedFacility(name: string, after: string): boolean {
+  if (/(?:社団|財団|学校|医療|行政|福祉|宗教)法人[\p{Script=Han}ァ-ヺー々]{2,24}(?:連盟|連合会|協会|学会|学園|大学|病院|機構)$/u.test(name)) return true;
+  if (/[都道府県市区町村]立?[\p{Script=Han}々ヶァ-ヺー]{1,18}(?:収蔵館|資料館|歴史館|博物館|美術館|図書館|展示館)$/u.test(name) &&
+      /^[にでへ](?:展示|保管|所蔵|収蔵|寄贈|見学|寄託|貸出|保存|移管|寄附)/u.test(after)) return true;
+  // 法人種別と事業拠点の種別がそろう施設名。所在地や運営者の表記は限定しない。
+  const branch = /(?:株式会社|有限会社|合同会社|合名会社|合資会社|法人|組合)[\p{Script=Han}々ヶァ-ヺー]{1,14}(?:第[一二三四五六七八九十0-9０-９]{1,4})?(?:支店|支社|支局|営業所|製作所|製造所|発電所|変電所|油槽所|工場|事業所|物流拠点|倉庫|研究所)$/u;
+  const rest = /^第[一二三四五六七八九十0-9０-９]{1,4}\p{Script=Han}{2,5}/u.exec(after)?.[0] ?? '';
+  if (branch.test(name + rest) && NOMINAL_END.test(after.slice(rest.length))) return true;
+  const facility = /^[\p{Script=Han}々ヶ]{1,8}[都道府県市区町村][立民]\p{Script=Han}{1,10}(?:館|園|センター)[ぁ-ゖァ-ヺー]{2,20}(?:(?:所蔵|刊行|発行)(?=の|資料|[。、]|$)|(?=を訪|で開催))/u
+    .exec(name + after);
+  return !!facility && facility[0].length >= name.length;
+}
+
+// 代数・役職に続く人名が列の末尾にあるときに限る。人名の後ろの作業は除かない。
+function isNumberedTitle(tokens: Token[], name: string, before: string): boolean {
+  if (!before.endsWith('第')) return false;
+  const person = tokens.findIndex(token => token.posDetail2 === '人名');
+  if (person <= 0 || !tokens.slice(person).every(token => token.posDetail2 === '人名')) return false;
+  const title = name.slice(0, tokens[person].start - tokens[0].start);
+  return /^[0-9０-９一二三四五六七八九十百]{1,5}代\p{Script=Han}{1,6}$/u.test(title);
+}
+
 // 業務や行為に接尾辞が付く役職・部署・業種名を扱う。
 // 「作業」の末尾を「業」として切り出さない。「検査官」のように一語になる官職もある。
 function hasActivityHead(tokens: Token[], name: string, after: string): boolean {
@@ -160,6 +237,12 @@ function hasActivityHead(tokens: Token[], name: string, after: string): boolean 
   const limit = (tokens[0]?.start ?? 0) + name.length;
   while (end >= 0 && tokens[end].end > limit) end--;
   const head = tokens[end]?.surface ?? '';
+  // 「歴史的建築物群」では「的」「物」「群」も名詞に数えられる。
+  if (head === '群' && tokens[end].posDetail1 === '接尾' && /的\p{Script=Han}{1,6}物群$/u.test(name)) return true;
+  // 地域名を冠した災害名。辞書にない地域でも地形と現象が組になった呼称は保つ。
+  if (/^(?:地震|津波|豪雨|噴火)$/u.test(head) &&
+      (tokens.some(token => token.posDetail2 === '地域') ||
+       /(?:断層帯?|海溝|半島|沖|沿岸)型?$/u.test(name.slice(0, -head.length)))) return true;
   // 「研修生」のように接尾辞まで一語になるときは、人を対象とする動作も確認する。
   if (tokens[end]?.posDetail1 === '一般' && /^\p{Script=Han}{2,4}生$/u.test(head) &&
       /^を(?:募集|受け入れ|受入|採用|選考|派遣|育成)/u.test(after)) return true;
@@ -189,7 +272,7 @@ function hasActivityHead(tokens: Token[], name: string, after: string): boolean 
         /^(?:を(?:定め|控除|計算|乗じ|合算|加算|算出|納付)|の(?:合計|総額|算出|計算|納付)|に(?:満た|相当))/u.test(after))) return true;
   }
   return /^\p{Script=Han}{2,4}官$/u.test(head) ||
-    (/^(?:業|業者|事業|業務|者|許可|免許|認可|契約|官|室|課|局|班|所|場|器)$/u.test(head) &&
+    (/^(?:業|業者|事業|業務|者|許可|免許|認可|契約|官|室|課|局|班|所|場|器|隊(?:員|長)?|本部|要領)$/u.test(head) &&
      activity?.posDetail1 === 'サ変接続');
 }
 
@@ -200,7 +283,12 @@ export function isNamedCompound(tokens: Token[], chain: string, after = '', befo
   const name = chain.replace(/(書|書面|証書)[0-9０-９一二三四五六七八九十]{1,4}(?:通|ページ目?|頁目?)$/u, '$1')
     .replace(/(?:等|ら|ごと|毎|たる者|以外){1,2}$/u, '');
   const application = APPLICATION.exec(name);
-  const regulated = application !== null || isRegulatedName(name, after) || isNameInContext(name, before, after);
+  const geographic = tokens.some(token => token.posDetail1 === '固有名詞') &&
+    (/(?:公園|緑地|貯水池|用水路|遊水地|調整池|保護区|保存地区|敷地|運動場|飛行場)[内外]$/u.test(name) ||
+      (/(?:遺跡|古墳|墓|城跡|窯跡|石造物|建造物)群$/u.test(name) &&
+       /^(?:[（(]|が|を|は|の)[^。！？\r\n]{0,44}(?:史跡|指定|文化財|登録|遺産|保護|保存)/u.test(after)));
+  const regulated = geographic || application !== null || isNumberedTitle(tokens, name, before) || isNamedFacility(name, after) ||
+    isRegulatedName(name, after) || isNameInContext(name, before, after);
   const head = regulated || ORGANIZATION.test(name) || OFFICE.test(name) || OFFICE_UNIT.test(name)
     || PROGRAM.test(name) || FUNDING.test(name) || TECHNICAL_HEAD.test(name) || MEASURE.test(name)
     || DISTRICT.test(name) || DESIGNATED_SHOP.test(name) || hasActivityHead(tokens, name, after)
@@ -223,6 +311,17 @@ export function isNamedCompound(tokens: Token[], chain: string, after = '', befo
 }
 
 const AMOUNT = '[0-9０-９〇零一二三四五六七八九十百千万億兆]{1,18}';
+
+/** 「第」は接頭詞として独立する。順位と分割数を含む統計量の境界を表記と名詞列で共有する。 */
+export function inQuantileName(text: string, start: number, end: number): boolean {
+  const base = Math.max(0, start - 6);
+  const pattern = /(?:第[0-9０-９〇一二三四五六七八九十百千]{1,5})?(?:[二三四五十百千]|[0-9０-９]{1,4})分位(?:数|点|値|範囲|偏差|間範囲|区間)/gu;
+  for (const match of text.slice(base, end + 10).matchAll(pattern)) {
+    const left = base + match.index!;
+    if (left <= start && end <= left + match[0].length) return true;
+  }
+  return false;
+}
 const ADDRESS = new RegExp(
   `^[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}々ー]{0,24}` +
   `(?:${AMOUNT}丁目(?:${AMOUNT}番地?(?:${AMOUNT}号)?)?|${AMOUNT}番地?${AMOUNT}号)$`, 'u'
@@ -243,7 +342,10 @@ const COUNTER_LIMIT = /^(?:当たり|当り|以上|以下|以内|未満|超|程�
 // 特殊な単位を列挙せず、辞書が助数詞と判定した語に直結する数詞を確認する。
 function hasCountedTail(tokens: Token[]): boolean {
   let i = tokens.length - 1;
-  if (COUNTER_LIMIT.test(tokens[i]?.surface ?? '')) i--;
+  if (COUNTER_LIMIT.test(tokens[i]?.surface ?? '')) {
+    if (/^(?:以上|以下|未満|超)$/u.test(tokens[i].surface) && tokens[i - 1]?.surface === '程度') i--;
+    i--;
+  }
   if (tokens[i]?.posDetail2 !== '助数詞' || tokens[i - 1]?.posDetail1 !== '数') return false;
   while (tokens[i - 1]?.posDetail1 === '数') i--;
   // 先頭は計量の対象。数詞を除いて長い説明文が残る場合は許容しない。
@@ -264,6 +366,7 @@ const FISCAL_SPAN = new RegExp(
   `^(?:当該)?(?:当|同|本|次|翌々?|前々?)?((?:事業|会計|営業|財政)?年度)(?:以降|以後|前|後)${AMOUNT}\\1(?:間|内)?$`, 'u'
 );
 const RELATIVE_SPAN = new RegExp(
+  '^(?:決定|基準|登録|採用|申請|交付|発行|取得|指定|契約|施行|開始|終了|満了)日[前後][0-9０-９〇一二三四五六七八九十百]{1,6}(?:日|週|[ヶか箇]?月|年)間$|' +
   `^(?:(?:最近|直近|過去|設立後|開始後|施行後)${AMOUNT}(?:連結)?(?:会計|事業|営業)?年度?|` +
   `(?:提出|申請|登録|施行|指定|認定|通知|開始)日以[前後]${AMOUNT}(?:年|月|日)|` +
   `(?:事業|会計|営業)年度(?:開始|終了)${AMOUNT}日[前後]|${AMOUNT}(?:日|年|月)目以(?:前|後|降))(?:内|間)?$`, 'u'
@@ -285,10 +388,12 @@ const COORDINATE = new RegExp(
 /** 辞書が一桁ずつ分割する数量・分数・住居表示を一続きに扱う。 */
 export function isQuantity(chain: string, after = '', tokens: Token[] = []): boolean {
   if (chain.length > 64) return false;
+  if (/^(?:予想|観測|推定)?(?:最大|最小)?震度(?:[0-7０-７零一二三四五六七]|[56５６五六][弱強])(?:以上|以下|未満|程度|相当)?$/u.test(chain)) return true;
   if (QUANTITY.test(chain) || FRACTION.test(chain) || COORDINATE.test(chain) || DIGITS.test(chain)
       || RATIO.test(chain) || RATE_CHANGE.test(chain) || BILATERAL.test(chain)
       || DECIMAL_PLACE.test(chain) || FISCAL_SPAN.test(chain) || RELATIVE_SPAN.test(chain)) return true;
   if (chain.match(PROCESS)) return false;
+  if (/^[一-龯]{2,8}別[一二三四五六七八九十0-9０-９]{1,4}(?:区域|区画|場所|単位|品目|種類|施設)(?:ごと|毎)$/u.test(chain)) return true;
   if (ADDRESS.test(chain) || ITEM_COUNT.test(chain) || MEASURED_FIELD.test(chain) || hasCountedTail(tokens)) return true;
   if (!/[0-9０-９]/u.test(chain)) return false;
   const measured = METRIC_AMOUNT.exec(chain + after);

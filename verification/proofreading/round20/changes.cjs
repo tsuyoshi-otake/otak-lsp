@@ -11,13 +11,14 @@ function change({ bad, good }) {
   return JSON.stringify([bad.slice(i, bad.length - j), good.slice(i, good.length - j)]);
 }
 
-function splitChanges(rows, summarize = require('../score.cjs').summarize) {
+function splitChanges(rows, summarize = require('../score.cjs').summarize, extraHistory = []) {
   const seen = new Set();
   const add = list => list.forEach(r => seen.add(change(r)));
   for (const name of ['round10/pairs', 'round12/pairs', 'round18/pairs', 'round19/holdout', 'round19/sealed']) {
     add(fs.readFileSync(path.join(__dirname, '..', name + '.jsonl'), 'utf8').trim().split('\n').map(JSON.parse));
   }
   add(require('../round17/holdout.cjs'));
+  add(extraHistory);
   const groups = [
     ['名詞', rows.filter(r => r.category === '同音異義語' && r.kind.startsWith('名詞・'))],
     ['技術用語', rows.filter(r => r.kind === '用語の取り違え')],

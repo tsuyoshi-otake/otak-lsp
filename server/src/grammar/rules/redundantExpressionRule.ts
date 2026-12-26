@@ -199,8 +199,11 @@ function expressesPermission(text: string, verb: Token): boolean {
   if (AUTHORITY.test(clause) && /(?:執行|調査|検査|審理|審問|取調べ|開票|開札)に立ち会う$/u.test(clause)) return true;
   if (/(?:者|人|員|士|官) ?(?:は|が|も)/u.test(clause) &&
       /(?:証言|宣誓|供述|陳述|提出|開示|提示)を(?:拒む|拒否する)$/u.test(clause)) return true;
-  if (/(?:範囲内(?:において|で)|限度として|(?:この|別)表に定める)/u.test(clause) &&
-      /(?:算入|合算|通算|控除|繰入れ|加算)する$/u.test(clause)) return true;
+  if (/(?:範囲内(?:において|で)|限度として|上限として|(?:この|別)表に定める)/u.test(clause) &&
+      /(?:(?:算入|合算|通算|控除|繰入れ|加算|計上|充当|振替)する|繰り?越す|振り?替える|繰り?入れる)$/u.test(clause)) return true;
+  // 条件を満たす場合だけ認められる会計処理。単に計算できるという機能説明は対象外。
+  if (/(?:と認められる|に該当する|と認める)場合に(?:は|限り)[、，]/u.test(clause) &&
+      /(?:計上|損金算入|益金算入|控除|合算|算入|適用|償却)する$/u.test(clause)) return true;
   return PROCEDURE.test(clause) && (AUTHORITY.test(clause) ||
     /(?:規定により|に基づき|の定めるところにより|必要があると認めるときは|許可を受けて|承認を得て)/u.test(clause));
 }

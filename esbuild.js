@@ -6,6 +6,17 @@ const { buildPackedDictionary } = require('./scripts/contextual-nouns/kuromoji.c
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
 
+// 用語図鑑は本体と校正ワーカーで同じ配布ファイルを読み込む。
+// ソース側の相対パスはバンドル後の server/out では使えない。
+const sharedGlossary = {
+  name: 'shared-glossary',
+  setup(build) {
+    build.onResolve({ filter: /^(\.\/|\.\.\/hover\/)generatedGlossaryData$/ }, () => ({
+      path: './generatedGlossaryData', external: true
+    }));
+  }
+};
+
 /**
  * Server build configuration
  */
@@ -26,7 +37,8 @@ async function buildServer() {
     define: { OTAK_PACKED_IPADIC: 'true' },
     // ブラウザー向けの内蔵ローダーを避け、WASM 専用の CommonJS 版を固定する。
     alias: { 'onnxruntime-web/wasm': require.resolve('onnxruntime-web/wasm') },
-    external: ['vscode', 'kuromoji', './generatedGlossaryData'],
+    external: ['vscode', 'kuromoji'],
+    plugins: [sharedGlossary],
     logLevel: 'warning'
   });
 
@@ -59,6 +71,7 @@ async function buildAdvancedRulesWorker() {
     platform: 'node',
     outfile: 'server/out/advancedRulesWorker.js',
     external: ['vscode', 'kuromoji'],
+    plugins: [sharedGlossary],
     logLevel: 'warning'
   });
 
@@ -138,6 +151,17 @@ async function buildClient() {
   }
 }
 
+async function verifyTechnicalWeights() {
+  const { createHash } = require('node:crypto');
+  const base = path.join(__dirname, 'resources/technical-context');
+  const expected = JSON.parse(fs.readFileSync(path.join(base, 'manifest.json'), 'utf8'));
+  for (const name of ['weights.bin', 'usage.bin', 'weights.ids']) {
+    const digest = createHash('sha256');
+    for await (const bytes of fs.createReadStream(path.join(base, name))) digest.update(bytes);
+    if (digest.digest('hex') !== expected[name]) throw new Error(name + ' の用語予測資材が一致しません。');
+  }
+}
+
 async function buildNounAssets() {
   // モデルと、各行列のファイル内位置を記録した配置情報の取り違えを防ぐ。
   const { createHash } = require('node:crypto');
@@ -159,7 +183,7 @@ async function buildNounAssets() {
 
 async function main() {
   try {
-    await Promise.all([buildServer(), buildNounAssets(), buildPackedDictionary(), buildAdvancedRulesWorker(), buildDictionaryWorker(), buildClient()]);
+    await Promise.all([buildServer(), buildNounAssets(), verifyTechnicalWeights(), buildPackedDictionary(), buildAdvancedRulesWorker(), buildDictionaryWorker(), buildClient()]);
     if (!watch) {
       console.log('Build completed successfully');
     }
