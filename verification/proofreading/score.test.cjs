@@ -262,6 +262,22 @@ test('第23回の追加試験では調整した組と別の担当が作った組
   assert.deepEqual(fresh['別作の公用文への指摘'], [40, 0, 0]);
 });
 
+test('第31回は新しい正誤文・公文書に対する両製品の実測を照合する', () => {
+  const output = execFileSync(process.execPath, [require.resolve('./score.cjs'), '--round31'],
+    { encoding: 'utf8', timeout: 30000, windowsHide: true });
+  assert(output.includes('全体 3000 [ 1395, 1318, 68 ] [ 1068, 422, 261 ]'));
+  assert(output.includes('全体 未出 1050 [ 360, 334, 21 ] [ 343, 117, 82 ]'));
+  assert(output.includes('技術用語の取り違え 未出 95 [ 8, 6, 2 ] [ 0, 0, 11 ]'));
+  assert(output.includes('otak 公文書 300 指摘・誤・保留 109 18 10'));
+  assert(output.includes('jr 公文書 300 指摘・誤・保留 122 28 24'));
+  const { load } = require('./independent.cjs');
+  const rows = load(path.join(__dirname, 'round31/pairs.jsonl'));
+  const { change } = require('./round20/changes.cjs');
+  const edits = new Set(rows.filter(r => r.novel).map(change));
+  assert.equal(edits.size, 222);
+  assert(rows.every(r => edits.has(change(r)) === r.novel));
+});
+
 test('第22回は両製品の実測を集計し、第20回と第21回の訂正も既出として扱う', () => {
   const output = execFileSync(process.execPath, [require.resolve('./score.cjs'), '--round22'],
     { encoding: 'utf8', timeout: 15000, windowsHide: true });
@@ -272,27 +288,24 @@ test('第22回は両製品の実測を集計し、第20回と第21回の訂正�
   assert.match(output, /jr 公文書 300 指摘・誤・保留 129 36 18/);
 });
 
-test('第22回の正誤文・原典・抜粋は過去の直接比較と重複せず、公文書の判定には根拠がある', () => {
+function checkFreshComparison(round, history, prior) {
   const read = (n, name) => readFileSync(path.join(__dirname, 'round' + n, name + '.jsonl'), 'utf8')
     .trimEnd().split('\n').map(JSON.parse);
   const sources = n => require('./round' + n + '/sources.json');
   const normalize = s => s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
-  const history = [10, 12, 18, 20];
-  const prior = [...history.flatMap(n => read(n, 'pairs')), ...require('./round17/holdout.cjs'),
-    ...read(19, 'holdout'), ...read(19, 'sealed'), ...read(21, 'holdout')];
   const texts = new Set(prior.flatMap(r => [normalize(r.bad), normalize(r.good)]));
-  for (const r of read(22, 'pairs')) {
+  for (const r of read(round, 'pairs')) {
     for (const s of [normalize(r.bad), normalize(r.good)]) {
       assert(s && !texts.has(s), r.id);
       texts.add(s);
     }
   }
   const oldSources = history.flatMap(sources);
-  for (const s of sources(22)) {
+  for (const s of sources(round)) {
     assert(!oldSources.some(p => p.url === s.url || p.sha256 === s.sha256), s.source);
   }
   const hashes = new Set(history.flatMap(n => read(n, 'public').map(r => r.sha256)));
-  for (const [i, r] of read(22, 'public').entries()) {
+  for (const [i, r] of read(round, 'public').entries()) {
     assert(!hashes.has(r.sha256), r.id);
     assert.equal(r.source, 1 + Math.floor(i / 6), r.id);
     assert.equal(r.id, 'R' + String(i + 1).padStart(4, '0'));
@@ -301,6 +314,18 @@ test('第22回の正誤文・原典・抜粋は過去の直接比較と重複せ
       assert.equal(product.status === '誤', product.reason.length > 0, r.id);
     }
   }
+}
+
+test('第22回の正誤文・原典・抜粋は過去の直接比較と重複せず、公文書の判定には根拠がある', () => {
+  const read = (n, name) => readFileSync(path.join(__dirname, 'round' + n, name + '.jsonl'), 'utf8')
+    .trimEnd().split('\n').map(JSON.parse);
+  const history = [10, 12, 18, 20];
+  checkFreshComparison(22, history, [...history.flatMap(n => read(n, 'pairs')), ...require('./round17/holdout.cjs'),
+    ...read(19, 'holdout'), ...read(19, 'sealed'), ...read(21, 'holdout')]);
+});
+
+test('第31回は追加試験の全文と第28回までの公文書も重複検査に含める', () => {
+  checkFreshComparison(31, [10, 12, 18, 20, 22, 24, 25, 26, 27, 28], require('./independent.cjs').history());
 });
 
 test('未出の差分では共通の文字を二度消費せず、既出との合計が全件と一致する', () => {
